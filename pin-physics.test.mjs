@@ -1,45 +1,69 @@
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import {STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs';
-const solve=[['side','gold'],['water','gold'],['route','gold'],['drain','water','gold'],['drain','water','gold','exit']];
-const run=(l,s,n)=>{for(let i=0;i<n;i++)stepPin(l,s);return s;};
-const snap=s=>JSON.stringify(s,(_k,v)=>v instanceof Set?[...v]:v);
-assert.equal(STEP,1/120);
-for(const [i,l] of levels.entries()){
- const idle=run(l,initialPin(l),1200);assert.equal(idle.collected,0);assert.equal(idle.heat,true);assert.equal(idle.phase,'play');
- const wrong=initialPin(l);pullPin(l,wrong,'gold');assert.equal(wrong.phase,'play');run(l,wrong,840);assert.equal(wrong.phase,'lost');assert.equal(wrong.losses,1);assert.match(wrong.message,/불에 닿았어요/);
- for(const timing of [0,104,341]){
-  const s=run(l,initialPin(l),timing);
-  for(const id of solve[i]){
-   assert.equal(pullPin(l,s,id),true);
-   assert.equal(pullPin(l,s,id),false);
-   assert.equal(s.phase,'play'); // clicks cannot directly win
-   run(l,s,240);
-  }
-  run(l,s,750);
-  assert.equal(s.phase,'won');assert.equal(s.collected,l.coins);assert.equal(s.events.filter(e=>e.type==='coin').length,l.coins);
-  assert.equal(s.bodies.some(b=>b.kind==='gold'&&b.active),false);
+import {levels,initialPin,pullPin,stepPin,STEP} from './pin-rules.mjs';
+const script=[
+ [['gold',.4]],
+ [['water',.4],['gold',2.25]],
+ [['route',.4],['gold',.9]],
+ [['gold',.4],['weight',2.9]],
+ [['right',.4],['water',.9],['gold',2.65],['exit',5.1]],
+];
+const time=(l,s,n)=>{for(let i=0;i<Math.round(n/STEP)&&s.phase==='play';i++)stepPin(l,s);};
+function sim(idx,moves,end=16){
+ const l=levels[idx],s=initialPin(l);
+ for(let i=0;i<Math.round(end/STEP)&&s.phase==='play';i++){
+  for(const [id,t] of moves)if(i===Math.round(t/STEP))assert.ok(pullPin(l,s,id),id);
+  stepPin(l,s);
  }
+ return s;
 }
-const l=levels[0],a=initialPin(l),b=initialPin(l);
-for(const s of [a,b]){
- assert.equal(pullPin(l,s,'stranger'),false);
- pullPin(l,s,'side');run(l,s,80);pullPin(l,s,'gold');
- const g=s.bodies[0];const y=g.y;stepPin(l,s);assert(g.y>y);
- run(l,s,650);assert(s.collected>0);
-}
-assert.equal(snap(a),snap(b));
-const contact={coins:1,pins:[],geometry:[{x1:10,y1:170,x2:300,y2:170}],goal:{x:300,y:300,w:10,h:10},heat:{x:300,y:300,w:10,h:10}};
-const drop=initialPin(contact),coin=drop.bodies[0];coin.y=100;
-let bounced=false;for(let i=0;i<190;i++){stepPin(contact,drop);if(coin.vy<-12)bounced=true;assert(coin.y<170);}
-assert(bounced);
-for(const i of [3,4]){
- const l=levels[i],s=initialPin(l);pullPin(l,s,'water');assert.equal(s.phase,'play');run(l,s,320);assert.equal(s.phase,'lost');assert.match(s.message,/넘쳤어요/);assert.equal(s.collected,0);
-}
-const last=levels[4],s=initialPin(last);
-for(const p of ['drain','water','gold']){pullPin(last,s,p);run(last,s,350);}
-assert.equal(s.phase,'play');assert.equal(s.collected,0);assert.equal(s.heat,false);
-pullPin(last,s,'exit');assert.equal(s.phase,'play');run(last,s,900);assert.equal(s.phase,'won');
-const rescue=initialPin(last);
-for(const p of ['exit','drain','water','gold']){pullPin(last,rescue,p);run(last,rescue,160);}
-run(last,rescue,900);assert.equal(rescue.phase,'won'); // physical opening allows a different valid order
-console.log('PASS: five levels × three start timings, 116 actual coin contacts, all heat losses, closed drains, closed exit, second valid exit order, bounce, deterministic repeat, and no instant wins.');
+test('each of five distinct layouts physically delivers every coin with three timings',()=>{
+ assert.equal(new Set(levels.map(l=>l.paths[0].length+':'+l.paths[0][0].join(','))).size,5);
+ for(const [idx,l] of levels.entries())for(const factor of [1,1.27,1.72]){
+  const s=sim(idx,script[idx].map(([id,t])=>[id,t*factor]),22);
+  assert.equal(s.phase,'won',l.name+': '+s.message);
+  assert.equal(s.events.filter(e=>e.type==='coin').length,l.coins);
+  assert.equal(s.losses,0);
+ }
+});
+test('the first pin releases a visible stream rather than instant victory',()=>{
+ const l=levels[0],s=initialPin(l);
+ pullPin(l,s,'gold'); assert.equal(s.collected,0);
+ time(l,s,.45);
+ assert.equal(s.collected,0);
+ assert.ok(s.bodies.some(b=>Math.abs(b.x-b.prevX)+Math.abs(b.y-b.prevY)>.04));
+ time(l,s,5); assert.equal(s.phase,'won');
+});
+test('uncool fireplace and green-house without the bridge are unsafe',()=>{
+ for(const idx of [1,2]){
+  const s=sim(idx,[['gold',.35]]);
+  assert.equal(s.phase,'lost');
+  assert.equal(s.events.filter(e=>e.type==='ember').length,1);
+ }
+ const deck=sim(2,script[2]); assert.equal(deck.heat,true);
+});
+test('a weight opens the workshop floor after physically falling; gold can wait in its closed tray',()=>{
+ const l=levels[3],s=initialPin(l);
+ assert.ok(pullPin(l,s,'gold'));time(l,s,3.8);
+ assert.equal(s.collected,0);assert.equal(s.phase,'play');assert.equal(s.scaleDown,false);
+ assert.ok(pullPin(l,s,'weight'));assert.equal(s.scaleDown,false);
+ time(l,s,.18);assert.equal(s.scaleDown,false);
+ time(l,s,1.2);assert.equal(s.scaleDown,true);assert.equal(s.events.filter(e=>e.type==='scale').length,1);
+ time(l,s,8);assert.equal(s.phase,'won');
+ assert.equal(sim(3,[['weight',.25],['gold',1.5]]).phase,'won');
+});
+test('the right pocket is independent of the fire; the left must be cooled and either route can go first',()=>{
+ const right=sim(4,[['right',.5],['exit',.8]],10);
+ assert.equal(right.phase,'play');assert.equal(right.heat,true);assert.equal(right.collected,12);
+ assert.equal(sim(4,[['gold',.4]]).phase,'lost');
+ const earlyLeft=sim(4,[['water',.3],['gold',2.0],['right',3.4],['exit',5.8]]);
+ assert.equal(earlyLeft.phase,'won');
+});
+test('the final exit is a real physical stop and a fresh launch is always stage one state',()=>{
+ const moves=script[4].slice(0,-1);
+ const closed=sim(4,moves,10);
+ assert.equal(closed.phase,'play');assert.equal(closed.collected,0);
+ assert.ok(closed.bodies.some(b=>b.active&&b.kind==='gold'&&b.y>315&&b.y<349));
+ const l=levels[4];assert.ok(pullPin(l,closed,'exit'));time(l,closed,7);assert.equal(closed.phase,'won');
+ const fresh=initialPin();assert.equal(fresh.collected,0);assert.equal(fresh.bodies.length,12);assert.equal(fresh.pins.size,0);
+});

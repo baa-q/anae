@@ -6,3 +6,5 @@
 #world{display:block}
 
 .gateTag.selected{outline:2px solid #fff8ce;outline-offset:3px;box-shadow:0 0 18px 4px #ffeaa59a}
+
+.gateTag.barrier{background:linear-gradient(90deg,#714f2a var(--health,100%),#292d3c var(--health,100%));border-color:#ffcc77;box-shadow:0 0 8px #e28a5755;color:#fff5dc;letter-spacing:0;text-shadow:0 1px 2px #25202a}

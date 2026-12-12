@@ -43,3 +43,27 @@
 @keyframes pin-flame-fold{0%{transform:scale(.98,.91) skewX(-3deg)}100%{transform:scale(1.04,1.08) skewX(3deg)}}
 @keyframes pin-embers-rise{0%{opacity:0;transform:translateY(5px)}35%{opacity:.8}100%{opacity:0;transform:translateY(-9px)}}
 @media (prefers-reduced-motion: reduce){#pin-board :is(.pin-family,.pin-baby,.pin-blink,.pin-flame-outer,.pin-flame-heart,.pin-embers,.pin-celebration){animation:none}#pin-fire,#pin-fireglow{transition:none}}
+
+/* Depth and soft lighting, with the pin's active hit area kept independent. */
+.pin-page{max-width:500px}
+.pin-frame{border-color:#b7a4c95c;border-radius:18px;background:#263b58;box-shadow:0 15px 42px #0d122a70}
+.pin-frame svg{width:100%;aspect-ratio:3/4;height:auto}
+#pin-story-lead{margin:0 0 8px;color:#d2d9f1;letter-spacing:-.01em;font-size:.82rem}
+.pin-page .puzzle-meta{margin:12px 0 3px;color:#fff1d6;align-items:center}
+#pin-total{font-size:.72rem;color:#d4e3f6;font-weight:650}
+.pin-handle::before{width:23px;height:23px;box-shadow:none;border:0;background:transparent;border-radius:100%}
+.pin-handle:is(:focus-visible,:hover)::before{background:#dcefff35;box-shadow:0 0 14px 2px #d9f4ff8f}
+.pin-handle:focus-visible{outline:2px solid #effaff;outline-offset:-3px}
+.pin-track{transition:transform .235s cubic-bezier(.3,.76,.3,1),opacity .26s}
+.pin-track.is-pulled{transform:translate(var(--pin-dx),var(--pin-dy));opacity:0}
+.pin-label{fill:#fff3d3;font-size:8.8px;font-weight:850;stroke:#3e2843;stroke-width:2.5px}
+.pin-story-family,.pin-story-background{pointer-events:none}
+#pin-board[data-phase="won"] .pin-story-family{transform-box:fill-box;transform-origin:50% 95%;animation:pin-story-cheer .45s ease-in-out 2}
+@keyframes pin-story-cheer{50%{transform:translateY(-4px) rotate(-1deg)}}
+.pin-scale-lever{transform-box:fill-box;transform-origin:center;transition:transform .22s}
+.scale-is-down .pin-scale-lever{transform:translateY(5px) rotate(5deg)}
+.pin-weight-ghost{opacity:0;transition:opacity .2s}
+.scale-is-down .pin-weight-ghost{opacity:1}
+#pin-weight-lock,.pin-lock-light{transition:transform .22s,opacity .22s}
+.scale-is-down :is(#pin-weight-lock,.pin-lock-light){transform:translateX(-22px) rotate(8deg);opacity:0}
+@media (prefers-reduced-motion:reduce){#pin-board[data-phase="won"] .pin-story-family{animation:none}.pin-track,.pin-scale-lever,#pin-weight-lock,.pin-lock-light{transition:none}}
