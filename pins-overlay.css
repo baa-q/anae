@@ -1,0 +1,61 @@
+.pin-scene{
+ --pin-top:calc(var(--edge-t) + 88px);
+ --pin-bottom:calc(var(--edge-b) + 95px);
+ background:#1c3d67;touch-action:manipulation
+}
+.pin-backdrop,.pin-backdrop::after{position:absolute;inset:0;pointer-events:none}
+.pin-backdrop{
+ z-index:-2;background-image:var(--pin-scene-art,url("./pin-stage-snow.webp?v=8"));
+ background-size:cover;background-position:center 56%
+}
+.pin-backdrop::after{content:"";background:linear-gradient(180deg,#0f193e9c,#1c294025 20%,transparent 64%,#091530c9 100%)}
+.pin-playfield{
+ position:absolute;inset:var(--pin-top) var(--edge-r) var(--pin-bottom) var(--edge-l);
+ display:grid;place-items:center;container-type:size;pointer-events:none
+}
+.pin-scene .pin-frame{
+ position:relative;width:min(100%, calc((100vh - var(--pin-top) - var(--pin-bottom)) * .75), 560px);
+ width:min(100%, calc((100dvh - var(--pin-top) - var(--pin-bottom)) * .75), 560px);
+ aspect-ratio:3/4;overflow:visible;background:none;border:0;border-radius:0;box-shadow:none;
+}
+@supports(width:1cqh){.pin-scene .pin-frame{width:min(100%,75cqh,560px)}}
+.pin-scene .pin-frame svg{width:100%;height:100%;display:block;pointer-events:none}
+.pin-scene .pin-controls{inset:0;pointer-events:none}
+.pin-scene .pin-handle{pointer-events:auto}
+.pin-scene .pin-handle:disabled{pointer-events:none}
+.pin-info{
+ position:absolute;z-index:6;top:calc(var(--edge-t) + 51px);left:var(--edge-l);right:var(--edge-r);
+ max-width:740px;margin-inline:auto;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+ pointer-events:none;text-shadow:0 2px 4px #020811;line-height:1.18
+}
+.pin-stage-details{min-width:0}
+#pin-level{color:#fff5d7;font-size:clamp(11px,3.55vw,15px);display:block;line-height:1.2}
+.pin-info #pin-story-lead{color:#f2f7ff;font-size:clamp(9.5px,2.8vw,12px);margin:2px 0 0;line-height:1.1}
+.pin-scene .pin-tally{display:grid;grid-template-columns:auto;gap:2px;flex:none;margin:0;padding:4px 8px 3px;
+ border-radius:10px;background:#0e2239b8;border:1px solid #edf5ff46;color:#fff0cf;min-width:0;font-size:11px;line-height:1.1}
+.pin-tally b{color:#fff5bb}.pin-tally progress{height:4px;min-width:0;width:100%;padding:0;display:block}
+.pin-bottom{
+ position:absolute;z-index:8;inset:auto var(--edge-r) var(--edge-b) var(--edge-l);
+ pointer-events:none;display:grid;justify-items:center;gap:5px
+}
+.pin-scene #pin-message{
+ min-height:0;margin:0;display:block;max-width:min(100%,520px);min-width:0;font-size:clamp(11px,3.25vw,14px);
+ color:#fff4d4;text-align:center;line-height:1.18;padding:5px 9px;border-radius:11px;background:#0e1e3dd6;
+ box-shadow:0 2px 11px #07172b44
+}
+.pin-bottom .actions{margin:0;display:flex;gap:7px;justify-content:center;flex-wrap:nowrap}
+.pin-bottom .arcade-button{font:800 clamp(11px,3.6vw,14px)/1.1 system-ui,sans-serif}
+.pin-bottom #pin-next{background:#ffdd87;color:#39262d;border-color:#ffefc3;box-shadow:0 5px 18px #141b3768}
+.pin-scene button[hidden]{display:none!important}
+@media(orientation:landscape) and (max-height:600px){
+ .pin-scene{--pin-top:var(--edge-t);--pin-bottom:var(--edge-b)}
+ .pin-playfield{left:25%;right:25%}
+ .pin-info{top:calc(var(--edge-t) + 53px);right:auto;width:22%;margin:0;flex-wrap:wrap}
+ .pin-bottom{left:auto;width:22%}
+ .pin-bottom .actions{flex-wrap:wrap}
+}
+@media (max-height:480px) and (orientation:portrait){
+ .pin-scene{--pin-top:calc(var(--edge-t) + 70px);--pin-bottom:calc(var(--edge-b) + 80px)}
+ .pin-info #pin-story-lead{display:none}
+ .pin-playfield{left:0;right:0}
+}

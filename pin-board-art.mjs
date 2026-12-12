@@ -33,7 +33,7 @@ function weightScene(scale,lock){
  if(!scale)return '';
  return `<g id="pin-scale"><path d="M258 183v48M239 231h40" stroke="#663746" stroke-width="7" stroke-linecap="round"/><path d="M258 183v46M241 229h36" stroke="#ffd48f" stroke-width="4" stroke-linecap="round"/><g class="pin-scale-lever"><path d="M228 180q12-8 30 0 22-9 30 0" fill="none" stroke="#e5a15e" stroke-width="5" stroke-linecap="round"/><ellipse cx="257" cy="182" rx="25" ry="5" fill="#ab6745" stroke="#ffe0a0" stroke-width="2"/><path d="M233 183q23 15 48 0" fill="#edae61"/></g><path class="pin-weight-ghost" d="M246 168l7-4 9 3 4 8-5 7-12 1-5-6z" fill="url(#pin-stone)"/></g>
  <path id="pin-weight-lock" d="${line(lock)}" stroke="#e4aa69" stroke-width="8" stroke-linecap="round"/><path class="pin-lock-light" d="${line(lock)}" stroke="#ffe2ad" stroke-width="2" stroke-linecap="round"/>`;}
-export function boardArt(level,idx){
+export function boardArt(level,idx,{backdrop=true}={}){
  const rim=rims[idx], tubes=cavities[idx];
  const rails=level.paths.map(p=>`<path d="${path(p)}" fill="none" stroke="#512e46" stroke-opacity=".65" stroke-width="12"/><path d="${path(p)}" fill="none" stroke="url(#pin-rail)" stroke-width="8"/><path transform="translate(0 -1.9)" d="${path(p)}" fill="none" stroke="#ffe4c8" stroke-opacity=".48" stroke-width="2.15"/>`).join('');
  return `<defs>${artDefs}
@@ -46,8 +46,7 @@ export function boardArt(level,idx){
  <linearGradient id="pin-pin" x2="0" y2="1"><stop stop-color="#f5ffff"/><stop offset=".45" stop-color="#afeaff"/><stop offset="1" stop-color="#4f99dc"/></linearGradient>
  <linearGradient id="pin-eclipse" x2="0" y2="1"><stop stop-color="#101940" stop-opacity=".37"/><stop offset=".34" stop-color="#252241" stop-opacity=".06"/><stop offset="1" stop-color="#201838" stop-opacity=".11"/></linearGradient>
  <clipPath id="pin-jar-mask"><path d="${glass}"/></clipPath>
- </defs><rect width="360" height="480" fill="url(#pin-room)"/>
- ${sceneArt(idx,'background')}<rect width="360" height="480" fill="url(#pin-eclipse)"/>
+ </defs>${backdrop?`<rect width="360" height="480" fill="url(#pin-room)"/>${sceneArt(idx,'background')}<rect width="360" height="480" fill="url(#pin-eclipse)"/>`:''}
  ${sceneArt(idx,'family')}
  <g stroke-linecap="round" stroke-linejoin="round" class="pin-clay-tube">
  ${tubes.map(d=>`<path d="${d}" fill="#1e203d" opacity=".34" transform="translate(2 7)"/><path d="${d}" fill="url(#pin-tube)"/>`).join('')}

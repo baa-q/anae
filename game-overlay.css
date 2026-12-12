@@ -1,0 +1,31 @@
+/* Shared viewport safe areas for the arcade's in-scene HUD. */
+.arcade-stage{
+ --edge-l:max(12px,env(safe-area-inset-left,0px));
+ --edge-r:max(12px,env(safe-area-inset-right,0px));
+ --edge-t:max(10px,env(safe-area-inset-top,0px));
+ --edge-b:max(10px,env(safe-area-inset-bottom,0px));
+ --hud-bg:#10223de8;--hud-line:#d4e6ff63;
+ width:100%;height:100vh;height:100dvh;isolation:isolate;position:relative;overflow:hidden;
+ margin:0;max-width:none;box-shadow:none
+}
+.arcade-viewport{margin:0;overflow:hidden;overscroll-behavior:none}
+.arcade-stage .game-nav.game-nav--overlay{
+ position:absolute;z-index:12;inset:var(--edge-t) var(--edge-r) auto var(--edge-l);
+ min-height:44px;padding:0;align-items:center;gap:5px;
+ background:none;border:0;border-radius:0;box-shadow:none;pointer-events:none
+}
+.arcade-stage .game-nav--overlay :is(.game-back,.game-tool),.arcade-stage .arcade-button{
+ pointer-events:auto;min-height:44px;padding:0 11px;border-radius:12px;
+ background:var(--hud-bg);border:1px solid var(--hud-line);color:#f4f8ff;
+ box-shadow:0 4px 15px #0a173e72;white-space:nowrap;font-weight:820;
+ touch-action:manipulation
+}
+.arcade-stage .game-nav--overlay .game-heading{
+ justify-self:center;max-width:100%;display:block;margin:0;padding:0;color:#fff;text-shadow:0 2px 5px #050b21,0 0 10px #071326;
+ overflow:hidden;text-overflow:ellipsis
+}
+.arcade-stage .game-nav--overlay .game-heading small{display:none}
+.arcade-stage .arcade-button:focus-visible{outline:2px solid #e9f7ff;outline-offset:2px}
+@media (min-width:780px){
+ .arcade-stage{--edge-l:max(18px,env(safe-area-inset-left,0px));--edge-r:max(18px,env(safe-area-inset-right,0px));--edge-t:max(14px,env(safe-area-inset-top,0px))}
+}

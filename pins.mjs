@@ -1,13 +1,17 @@
 import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=8';
-import {boardArt,cargoArt} from './pin-board-art.mjs?v=8';
+import {boardArt,cargoArt} from './pin-board-art.mjs?v=9';
 const $=x=>document.getElementById(x),board=$('pin-board'),controls=$('pin-controls');
 const mark=(s)=>document.createElementNS('http://www.w3.org/2000/svg',s);
+const themes=['snow','hearth','greenhouse','workshop','dawn'];
+const backgroundFor=theme=>new URL('./pin-stage-'+theme+'.webp?v=8',import.meta.url).href;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let idx=0,state,particles=[],awarded=new Set(),total=0,coinNodes=new Map(),handleNodes=new Map(),pinBars=new Map();
 let last=0,acc=0,previousPhase='play',previousHeat=false,previousScale=false,displayedCoins=-1;
 function drawStage(){
- const level=levels[idx];state=initialPin(level);particles=[];last=0;acc=0;previousPhase='play';previousHeat=state.heat;previousScale=false;displayedCoins=-1;
- board.classList.remove('scale-is-down');board.dataset.phase='play';board.innerHTML=boardArt(level,idx);controls.replaceChildren();coinNodes=new Map();handleNodes=new Map();pinBars=new Map();
+ const level=levels[idx];
+ $('pin-backdrop').style.setProperty('--pin-scene-art','url("'+backgroundFor(themes[idx])+'")');
+ state=initialPin(level);particles=[];last=0;acc=0;previousPhase='play';previousHeat=state.heat;previousScale=false;displayedCoins=-1;
+ board.classList.remove('scale-is-down');board.dataset.phase='play';board.innerHTML=boardArt(level,idx,{backdrop:false});controls.replaceChildren();coinNodes=new Map();handleNodes=new Map();pinBars=new Map();
  for(const p of level.pins){
   const button=document.createElement('button');
   button.type='button';button.className='pin-handle';button.dataset.pin=p.id;

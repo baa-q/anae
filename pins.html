@@ -1,10 +1,21 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#231729"><title>돈통 핀 퍼즐 · 아내가한다</title><link rel="stylesheet" href="./arcade.css?v=3"><link rel="stylesheet" href="./pins.css?v=8"><link rel="stylesheet" href="./game-nav.css?v=6"></head>
-<body><main class="pad pin-page"><header class="game-nav"><a class="game-back" href="./?v=8">‹ 게임 목록</a><span class="game-heading"><strong>돈통 핀 퍼즐</strong><small>ANAE ARCADE</small></span></header><h1 class="sr-only">돈통 핀 퍼즐</h1>
-
-<div class="puzzle-meta"><b id="pin-level"></b><b id="pin-total"></b></div>
-<p id="pin-story-lead" class="caption">금화를 모아 보물병에 담아요.</p>
-<div class="board-frame pin-frame"><svg class="puzzle-svg" id="pin-board" viewBox="0 0 360 480" aria-hidden="true"></svg><div id="pin-controls" class="pin-controls" role="group" aria-label="퍼즐의 핀"></div></div>
-<div class="pin-tally"><label for="pin-count">보물병 <b id="pin-meter"></b></label><progress id="pin-count" value="0" max="12"></progress></div>
-<p id="pin-message" class="msg" role="status" aria-live="polite"></p>
-<div class="actions"><button type="button" class="action secondary" id="pin-hint">힌트</button><button type="button" class="action secondary" id="pin-reset">다시 풀기</button><button type="button" class="action" id="pin-next" hidden>다음 퍼즐</button></div></main>
-<script type="module" src="./pins.mjs?v=8"></script><script type="module" src="./game-nav.mjs?v=6"></script></body></html>
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#182a46"><title>돈통 핀 퍼즐 · 아내가한다</title>
+<link rel="stylesheet" href="./arcade.css?v=3"><link rel="stylesheet" href="./pins.css?v=8"><link rel="stylesheet" href="./game-nav.css?v=6"><link rel="stylesheet" href="./game-overlay.css?v=9"><link rel="stylesheet" href="./pins-overlay.css?v=9"></head>
+<body class="arcade-viewport"><main class="arcade-stage pin-scene">
+<div class="pin-backdrop" id="pin-backdrop" aria-hidden="true"></div>
+<header class="game-nav game-nav--overlay"><a class="game-back" href="./?v=9">‹ 게임 목록</a><h1 class="game-heading"><strong>돈통 핀 퍼즐</strong></h1></header>
+<section class="pin-info" aria-label="현재 단계와 진행">
+ <div class="pin-stage-details"><b id="pin-level"></b><p id="pin-story-lead" class="caption">금화를 모아 보물병에 담아요.</p></div>
+ <div class="pin-tally"><label for="pin-count">보물병 <b id="pin-meter"></b></label><progress id="pin-count" value="0" max="12"></progress><span id="pin-total" class="sr-only"></span></div>
+</section>
+<div class="pin-playfield">
+ <div class="pin-frame">
+  <svg class="puzzle-svg" id="pin-board" viewBox="0 0 360 480" aria-hidden="true"></svg>
+  <div id="pin-controls" class="pin-controls" role="group" aria-label="퍼즐의 핀"></div>
+ </div>
+</div>
+<div class="pin-bottom">
+ <p id="pin-message" class="msg" role="status" aria-live="polite"></p>
+ <div class="actions" role="group" aria-label="퍼즐 조작"><button type="button" class="arcade-button" id="pin-hint">힌트</button><button type="button" class="arcade-button" id="pin-reset">다시 풀기</button><button type="button" class="arcade-button" id="pin-next" hidden>다음 퍼즐</button></div>
+</div>
+</main><script type="module" src="./pins.mjs?v=9"></script><script type="module" src="./game-nav.mjs?v=6"></script></body></html>

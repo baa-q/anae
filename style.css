@@ -8,3 +8,11 @@
 .gateTag.selected{outline:2px solid #fff8ce;outline-offset:3px;box-shadow:0 0 18px 4px #ffeaa59a}
 
 .gateTag.barrier{background:linear-gradient(90deg,#714f2a var(--health,100%),#292d3c var(--health,100%));border-color:#ffcc77;box-shadow:0 0 8px #e28a5755;color:#fff5dc;letter-spacing:0;text-shadow:0 1px 2px #25202a}
+
+/* The rendered scene is the page; controls are separate hit areas on top. */
+#game.arcade-stage{width:100%;height:100vh;height:100dvh;max-width:none;margin:0;box-shadow:none}
+#game #stats{top:calc(var(--edge-t) + 51px);left:var(--edge-l);right:var(--edge-r);max-width:610px;margin-inline:auto}
+#game #stats>div{background:#10223dd2;border-color:#d4e6ff55}
+#game #controls{bottom:calc(var(--edge-b) + 3px)}
+#game #sound{width:44px;height:44px;padding:0}
+#game #panel{padding-bottom:calc(var(--edge-b) + 9px)}

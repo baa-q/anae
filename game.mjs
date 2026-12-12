@@ -225,7 +225,7 @@ function tapTone(freq,dur=.12){if(!sound)return;try{ac??=new(window.AudioContext
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'🔊':'🔇';$('sound').setAttribute('aria-pressed',sound);$('sound').setAttribute('aria-label',sound?'소리 끄기':'소리 켜기');tapTone(440);};
 let pointer=null,origin=0,original=0;const keys=new Set();
 ui.addEventListener('pointerdown',e=>{if(phase!=='playing'||e.target.closest('button,a')||pointer!==null)return;pointer=e.pointerId;origin=e.clientX;original=aim;try{ui.setPointerCapture(e.pointerId);}catch{}});
-ui.addEventListener('pointermove',e=>{if(e.pointerId!==pointer||phase!=='playing')return;if(Math.abs(e.clientX-origin)>3)ui.dataset.moved='true';aim=clamp(original+(e.clientX-origin)*9.4/width,-3.45,3.45);});
+ui.addEventListener('pointermove',e=>{if(e.pointerId!==pointer||phase!=='playing')return;if(Math.abs(e.clientX-origin)>3)ui.dataset.moved='true';aim=clamp(original+(e.clientX-origin)*9.4/Math.min(width,Math.max(320,height*.95)),-3.45,3.45);});
 function pointerEnd(e){if(e.pointerId===pointer)pointer=null;}
 ui.addEventListener('pointerup',pointerEnd);ui.addEventListener('pointercancel',pointerEnd);ui.addEventListener('lostpointercapture',pointerEnd);
 window.addEventListener('keydown',e=>{if(phase==='playing'&&['ArrowLeft','ArrowRight','a','d'].includes(e.key)){e.preventDefault();keys.add(e.key);ui.dataset.moved='true';}});
