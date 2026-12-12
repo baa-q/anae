@@ -4,3 +4,5 @@
 /* Reject browser pan/selection during steering; renderer switches do not affect input capture. */
 #game{overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #world{display:block}
+
+.gateTag.selected{outline:2px solid #fff8ce;outline-offset:3px;box-shadow:0 0 18px 4px #ffeaa59a}
