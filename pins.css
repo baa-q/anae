@@ -1,0 +1,19 @@
+.pin-page{max-width:550px}
+.pin-frame{position:relative;overflow:hidden;background:#291e34;border-color:#886464}
+.pin-frame svg{display:block;width:100%;height:auto;max-height:none}
+.pin-controls{position:absolute;inset:0;pointer-events:none}
+.pin-handle{--x:0%;--y:0%;position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:48px;height:48px;pointer-events:auto;touch-action:manipulation;display:grid;place-items:center;border:0;border-radius:100%;background:transparent;padding:0;cursor:pointer}
+.pin-handle::before{content:"";width:19px;height:19px;border:3px solid #fed987;border-radius:100%;background:#62463e;box-shadow:0 0 0 2px #905d45,0 2px 5px #191421;box-sizing:content-box;transition:background .16s,transform .16s}
+.pin-handle:is(:focus-visible,:hover)::before{background:#a07254;transform:scale(1.09)}
+.pin-handle:focus-visible{outline:3px solid #fff2c2;outline-offset:-3px}
+.pin-handle:disabled{pointer-events:none;opacity:0}
+.pin-label{fill:#f6dbac;font-size:10px;font-weight:800;paint-order:stroke;stroke:#302035;stroke-width:3px;stroke-linejoin:round}
+.pin-tally{display:flex;align-items:center;gap:12px;margin:12px 2px 0;color:#ecd2b4;font-size:.92rem;font-weight:650}
+.pin-tally progress{flex:1;min-width:80px;accent-color:#f8c973;height:13px}
+.pin-tally b{margin-inline-start:.25em;color:#ffe6ab}
+.pin-track{transition:opacity .17s}
+.pin-body{transform-box:view-box;transform-origin:0 0}
+.pin-spark{pointer-events:none}
+.pin-page .actions{flex-wrap:wrap}
+.pin-page .actions button[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.pin-handle::before,.pin-track{transition:none}}

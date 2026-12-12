@@ -12,6 +12,7 @@ export function softwareRenderer(old){
   const c=document.createElement('canvas');c.width=c.height=64;const f=c.getContext('2d'),g=f.createRadialGradient(20,14,1,34,34,42);g.addColorStop(0,'#fff');g.addColorStop(.28,color);g.addColorStop(.75,color);g.addColorStop(1,'#16252e');
   f.fillStyle=g;f.beginPath();if(dome){f.moveTo(1,44);f.bezierCurveTo(3,2,61,2,63,44);f.quadraticCurveTo(32,58,1,44);}else f.ellipse(32,32,31,31,0,0,Math.PI*2);f.fill();sprites.set(key,c);return c;}
  return {
+  domElement:canvas,
   setPixelRatio(v){pixel=Math.min(1.25,v);},
   setSize(w,h){W=w;H=h;canvas.width=Math.round(W*pixel);canvas.height=Math.round(H*pixel);},
   render(scene,camera){

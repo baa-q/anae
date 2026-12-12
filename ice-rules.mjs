@@ -14,3 +14,44 @@ export function upgrade(s,kind){
 export const fishTypes=[{id:'perch',name:'빙어',color:'#f7c87f',amp:.31,speed:1.4,phase:0},{id:'trout',name:'송어',color:'#ff9fa7',amp:.38,speed:1.65,phase:1.38},{id:'pike',name:'큰 송어',color:'#b9e7cf',amp:.42,speed:1.85,phase:4.43}];
 export function fishPosition(f,seconds){return .5+f.amp*Math.sin(seconds*f.speed+f.phase);}
 export function targetFish(t,rod){let nearest=null,d=Infinity;for(const f of fishTypes){const dist=Math.abs(fishPosition(f,t)-.5);if(dist<=.078+rod*.035&&dist<d){nearest=f;d=dist;}}return nearest;}
+export const campStations = {
+ fish: {x:294,y:269,r:39},
+ market: {x:476,y:303,r:44},
+ rod: {x:126,y:387,r:45},
+ worker: {x:360,y:438,r:43},
+ packer: {x:522,y:438,r:43}
+};
+export const campStart={x:293,y:354};
+export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+export function stationAt(p){
+ return Object.keys(campStations).find(key=>distance(p,campStations[key])<=campStations[key].r)||null;
+}
+export function campPoint(p){
+ const x=Math.max(28,Math.min(612,p.x)),y=Math.max(188,Math.min(495,p.y));
+ // The thin ice itself is not walkable. Approach the fishing platform from below.
+ const a=(x-230)/171,b=(y-179)/87,len=Math.hypot(a,b);
+ if(len<1){
+  // Redirect a touch inside the pond to its south shore, not the mountains.
+  const sx=Math.max(-.97,Math.min(.97,a));
+  return {x,y:180+Math.sqrt(1-sx*sx)*87+2};
+ }
+ return {x,y};
+}
+export function campStep(p,goal,budget){
+ const d=distance(p,goal);
+ if(d<.01||budget<=0)return p;
+ const f=Math.min(1,budget/d), q={x:p.x+(goal.x-p.x)*f,y:p.y+(goal.y-p.y)*f};
+ const clean=campPoint(q);
+ // Axis sliding keeps the avatar outside the thin-ice outline.
+ if(distance(q,clean)>.2){
+  const side=campPoint({x:q.x,y:p.y});
+  return distance(side,p)>.1&&distance(side,goal)<d?side:clean;
+ }
+ return clean;
+}
+export function landingFish(casts,rod){
+ const order=rod===0?['perch','trout','perch','pike','trout','perch']:rod===1?['trout','perch','pike','trout']:['pike','trout','pike','perch'];
+ return order[(Math.max(1,casts)-1)%order.length];
+}
+export const biteTime=rod=>Math.max(.48,1.08-.17*rod);
+export const workerInterval=count=>Math.max(2,6-count);

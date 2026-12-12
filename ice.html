@@ -1,7 +1,80 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#102635"><title>얼음낚시 · 아내가한다</title><link rel="stylesheet" href="./arcade.css?v=3"></head>
-<body class="ice-page"><main class="pad"><header class="topline"><a href="./">▦ 게임 선택</a><h1>얼음낚시</h1></header><p class="caption">물고기가 가운데 표시 안에 들어오면 낚아 올려요. 잡은 물고기를 팔아 가게를 키워요.</p><div class="ice-stats"><div>물고기 <b id="ice-bag">0/8</b></div><div>코인 <b id="ice-cash">0</b></div><div>누적 판매 <b id="ice-sold">0</b></div></div>
-<section class="lake" aria-label="물고기가 움직이는 얼음 호수"><svg viewBox="0 0 400 228" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="icebg" x2="0.5" y2="1"><stop stop-color="#a3d7df"/><stop offset="1" stop-color="#daeae6"/></linearGradient><linearGradient id="waterbg" x2=".48" y2="1"><stop stop-color="#2b778c"/><stop offset="1" stop-color="#0e405d"/></linearGradient></defs><rect width="400" height="228" fill="url(#icebg)"/><path d="M0 62l68-42 47 32 43-22 43 28 65-44 65 35 56-29 13 9v62H0z" fill="#e2f3eb"/><path d="M0 88l30-21 42 12 56-16 41 11 79-13 65 14 87-14v120H0z" fill="#f0faf0"/><ellipse cx="201" cy="147" rx="185" ry="69" fill="#9ad5db"/><ellipse cx="201" cy="147" rx="170" ry="59" fill="url(#waterbg)"/><path d="M70 155h44m-19 27h20m164-55h48m-38 52h28" fill="none" stroke="#8ac2c5" opacity=".65" stroke-width="2" stroke-linecap="round"/><path d="M137 67L194 38l35 44M206 57v42" fill="none" stroke="#50465b" stroke-width="3" stroke-linecap="round"/><circle cx="206" cy="100" r="5" fill="#fb967b"/></svg><div id="ice-marker" class="ice-marker" aria-hidden="true"></div><div id="ice-fish" class="swimmers" aria-hidden="true"></div><div id="ice-pop" class="ice-pop" aria-hidden="true"></div></section>
-<div class="ice-main"><button id="ice-hook" class="action">낚아 올리기</button><button id="ice-sell" class="action secondary" disabled>물고기 팔기</button></div><p id="ice-msg" class="msg" role="status" aria-live="polite">물고기가 가운데로 오면 버튼을 눌러요!</p>
-<section class="ice-shop"><h2>캠프 키우기</h2><div class="shop-grid">
-<button id="ice-rod" class="shop"><span>🎣</span><b>낚싯대 강화</b><small></small></button><button id="ice-worker" class="shop"><span>🧤</span><b>동료 고용</b><small></small></button><button id="ice-packer" class="shop"><span>📦</span><b>판매대 자동화</b><small></small></button>
-</div><p id="ice-goal" class="caption"></p></section></main><script type="module" src="./ice.mjs?v=3"></script></body></html>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#122840"><title>얼음낚시 · 아내가한다</title><link rel="stylesheet" href="./ice-camp.css?v=1"></head>
+<body class="ice-camp"><main>
+<header class="camp-top"><a href="./">‹ 게임 선택</a><p>아내가한다 <span>·</span> 겨울 장사</p></header>
+<h1>얼음낚시</h1><p class="lead">얼음 구멍에서 낚고, 눈길을 걸어 시장에 팔아요.</p>
+<div class="ledger"><div><span>🐟 바구니</span><b id="ice-bag">0/8</b></div><div><span>🪙 코인</span><b id="ice-cash">0</b></div><div><span>📦 누적 판매</span><b id="ice-sold">0</b></div></div>
+<section class="camp-world" id="camp-world" aria-label="걸어 다니는 눈꽃 어시장 지도">
+ <svg id="camp-map" viewBox="0 0 640 530" role="img" aria-label="눈 쌓인 호수와 시장. 얼음 구멍, 판매대, 장비, 동료, 포장대가 있습니다.">
+  <defs>
+   <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#25456e"/><stop offset="1" stop-color="#86c1d1"/></linearGradient>
+   <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#d4f1f1"/><stop offset="1" stop-color="#a1cbd8"/></linearGradient>
+   <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#83d7df"/><stop offset="1" stop-color="#2d90ae"/></linearGradient>
+   <linearGradient id="hole" x2="0" y2="1"><stop stop-color="#123657"/><stop offset="1" stop-color="#0f638b"/></linearGradient>
+   <radialGradient id="moon"><stop stop-color="#fff9d2"/><stop offset="1" stop-color="#f7eac2"/></radialGradient>
+   <g id="pine"><ellipse cx="0" cy="0" rx="22" ry="7" fill="#517d90" opacity=".32"/><path d="M-3-28h6V2h-6z" fill="#765d63"/><path d="M0-73 14-45h-7L23-19H11L27-6Q0 1-27-6l16-13h-12l16-26h-7Z" fill="#286378"/><path d="M0-73 11-51Q0-49-12-51ZM0-56 16-30Q0-24-17-30ZM0-37 23-12Q0-9-24-12Z" fill="#e0f2ee"/><path d="M4-68 13-47l-6 1 16 27-9 1 13 12-12 2-6-19-4-15Z" fill="#4a8a92" opacity=".55"/></g>
+   <g id="stone"><ellipse rx="14" ry="4" fill="#497b94" opacity=".2"/><path d="M-12 0l2-7 9-4 11 3 4 8-9 4Z" fill="#769da9"/><path d="m-10-7 9-4 11 3-3 5-17 1Z" fill="#ebf9ef"/></g>
+   <g id="lantern"><ellipse cy="1" rx="15" ry="6" fill="#739da8" opacity=".45"/><path d="M0-31V4" stroke="#59606d" stroke-width="4"/><circle cy="-29" r="14" fill="#ffd479" opacity=".18"/><rect x="-6" y="-37" width="12" height="15" rx="3" fill="#ffe29d" stroke="#785e5a" stroke-width="2"/><path d="M-7-38h14M0-44v6" stroke="#625766" stroke-width="3" stroke-linecap="round"/></g>
+   <g id="fish-art"><path d="M-11 0c4-6 12-8 21-1-7 8-18 7-21 2l-6 4V-5z" fill="currentColor"/><path d="M-3 1q4 3 7 0" fill="none" stroke="#3f6d82" stroke-width="1" opacity=".7"/><circle cx="6" cy="-2" r="1.1" fill="#172f42"/></g>
+   <g id="angler"><ellipse cy="1" rx="14" ry="5.5" fill="#28465e" opacity=".38"/><path class="foot a" d="M-9-15h7v13h-8l-2-3Z" fill="#20334e"/><path class="foot b" d="M2-15h7l3 10-2 3H2Z" fill="#20334e"/><path d="M-10-28q10-7 20 0l4 16Q0-6-14-12Z" fill="var(--coat,#ff8058)" stroke="#223a50" stroke-width="2"/><path d="M-8-25h16m-8 2v11" stroke="#fce3bb" stroke-width="2" opacity=".7"/><circle cy="-35" r="10" fill="#ffd1a5" stroke="#243d53" stroke-width="2"/><path d="M-10-35q-2-12 10-13 10 0 11 12l-7-3-14 5Z" fill="var(--hat,#ef4f58)" stroke="#233b52" stroke-width="2"/><circle cx="-1" cy="-48" r="4" fill="#f9f7d9"/><path d="M-6-30q5 5 13 0l-1 6-10 2Z" fill="#ffd879"/><circle cx="5" cy="-35" r="1.4" fill="#273d50"/></g>
+  </defs>
+  <rect width="640" height="240" fill="url(#sky)"/>
+  <circle cx="516" cy="54" r="32" fill="#fff5c8" opacity=".16"/><circle cx="516" cy="54" r="22" fill="url(#moon)"/>
+  <path d="M-10 118 72 58l63 37 57-63 70 58 51-22 70 46 48-37 75 35 65-58 82 51v104H-8Z" fill="#647c9c"/>
+  <path d="m63 63 9-5 63 37 57-63 70 58-31-16-18 2-19-14-17 10-8-8-37 43-18-13-11 2Z M542 80l29-26 70 44-27-3-22-11-15 9-8-19-9 4Z" fill="#b8d4df"/>
+  <path d="M-15 142Q91 105 160 119t140 7q95 1 164-14t188 11v419H-10Z" fill="url(#snow)"/>
+  <path d="M0 407q99-41 202 2t193-8q118-37 245 8v121H0Z" fill="#b9dce5" opacity=".65"/>
+  <path d="M106 383q119-27 190-40t179-44m-181 61v-92m1 88q65 20 64 82m12-8q90-45 153 6" fill="none" stroke="#effaf5" stroke-width="38" stroke-linecap="round" opacity=".65"/>
+  <path d="M106 383q119-27 190-40t179-44m-181 61v-92m1 88q65 20 64 82m12-8q90-45 153 6" fill="none" stroke="#6e9eac" stroke-width="2" stroke-dasharray="3 9" stroke-linecap="round" opacity=".48"/>
+  <ellipse cx="230" cy="183" rx="181" ry="84" fill="#4e8da8" opacity=".24"/><ellipse cx="230" cy="174" rx="173" ry="82" fill="#ecfbf8"/>
+  <ellipse cx="230" cy="174" rx="163" ry="73" fill="url(#lake)"/><ellipse cx="230" cy="168" rx="150" ry="60" fill="#bee4e5" opacity=".59"/>
+  <path d="m98 151 48 4 29-10 43 9 15-25 27 1m32 33 21-12 35 9 25-1m-253 28 41-9 24 14m-7 22 35-12 29 7m93-27 16 1 9-6" fill="none" stroke="#ebfffc" stroke-width="2" opacity=".61"/>
+  <g class="hole-art">
+   <ellipse cx="291" cy="224" rx="68" ry="37" fill="#e6f7f5"/><ellipse cx="291" cy="225" rx="60" ry="29" fill="#75cbd8"/><ellipse cx="291" cy="226" rx="55" ry="25.5" fill="url(#hole)"/>
+   <ellipse id="bite-ring" cx="294" cy="230" rx="26" ry="9" fill="none" stroke="#8ef2fc" stroke-width="2" stroke-dasharray="4 4" opacity="0"/>
+   <g id="swimmers"></g>
+   <path d="M249 252l79-2 9 11-88 3Z" fill="#735d60"/><path d="m250 248 76-2 10 13-87 3Z" fill="#d9b18b" stroke="#6f6465" stroke-width="2"/><path d="m266 249-1 12m14-12v12m14-13 2 12m13-13 3 13m9-13 5 12" stroke="#b8856d" stroke-width="2"/>
+   <g id="fishing-line" opacity="0"><path id="fishing-rod" fill="none" stroke="#804e43" stroke-width="3" stroke-linecap="round"/><path id="fishing-thread" fill="none" stroke="#f2eddb" stroke-width="1.7"/><circle id="bobber" cx="291" cy="232" r="4" fill="#ff9b6d" stroke="#fff8d5" stroke-width="1.2"/></g>
+  </g>
+  <g aria-hidden="true"><use href="#pine" transform="translate(31 167) scale(.8)"/><use href="#pine" transform="translate(57 179) scale(.72)"/><use href="#pine" transform="translate(435 158) scale(.8)"/><use href="#pine" transform="translate(465 169) scale(.65)"/><use href="#pine" transform="translate(597 177) scale(1.02)"/><use href="#pine" transform="translate(624 194) scale(.7)"/><use href="#pine" transform="translate(59 315) scale(.64)"/><use href="#pine" transform="translate(25 328) scale(.88)"/><use href="#pine" transform="translate(609 333) scale(.82)"/><use href="#pine" transform="translate(38 478) scale(.89)"/><use href="#pine" transform="translate(593 482) scale(.78)"/><use href="#stone" x="78" y="244"/><use href="#stone" x="561" y="207"/><use href="#stone" x="194" y="473"/><use href="#stone" x="453" y="489"/><use href="#lantern" x="399" y="290"/><use href="#lantern" x="205" y="364"/><use href="#lantern" x="572" y="403"/></g>
+  <g transform="translate(477 253)">
+   <ellipse cy="23" rx="78" ry="18" fill="#4b7f94" opacity=".28"/>
+   <path d="M-67 6 59-5 77 12-52 26Z" fill="#6e6169"/><path d="M-68 1 58-10 77 8-53 22Z" fill="#d3a37a" stroke="#886967" stroke-width="2"/>
+   <path d="M-50-56H53v65H-50Z" fill="#785a55"/><path d="M-50-51 55-52v11H-50Z" fill="#84554c"/>
+   <path d="M-59-72H62l18 30H-76Z" fill="#ca5f60" stroke="#8d525d" stroke-width="2"/><path d="M-59-72H62l4 8-132 2Z" fill="#fff5dc"/>
+   <path d="M-55-66h17l-5 24h-23m44-24h18l1 24h-23m41-24h18l9 24H19m31-24h12l13 24H58" fill="#ffe0af"/>
+   <path d="M-76-42H80v7q-11 10-23 0-11 10-23 0-11 10-23 0-11 10-23 0-11 10-23 0-11 10-23 0-12 9-18 0Z" fill="#ad494f"/>
+   <path d="M-54-5H60v12H-54Z" fill="#b18368" stroke="#745954" stroke-width="2"/>
+   <g id="market-fish" style="color:#fcd596"><use href="#fish-art" x="-28" y="-12"/><use href="#fish-art" x="7" y="-12" style="color:#ff9d99"/><use href="#fish-art" x="38" y="-12" style="color:#b7f7dc"/></g>
+  </g>
+  <g transform="translate(122 351)">
+   <ellipse cy="14" rx="47" ry="13" fill="#4b7f94" opacity=".26"/>
+   <path d="M-37-29h74v45h-74z" fill="#826367" stroke="#544c65" stroke-width="2"/>
+   <path d="M-46-27 0-61l46 33-10 4L0-43l-36 20Z" fill="#eaf6f0" stroke="#578394" stroke-width="2"/>
+   <path d="M-25-18h16v16h-16zM12-18h16v16H12z" fill="#f5c67f" stroke="#604e5e" stroke-width="2"/>
+   <path d="M-5-17H6v33H-5Z" fill="#535773"/>
+   <path d="M-44 13-58-22m5 13h13m84 19 14-36m-15 27 6-10" stroke="#6b544e" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(361 408)">
+   <ellipse rx="61" ry="14" fill="#45788b" opacity=".28"/><path d="M-53 0-26-46 7-2Z" fill="#d38258" stroke="#876067" stroke-width="2"/>
+   <path d="m-26-46 50 7 23 37L7-2Z" fill="#f0b977" stroke="#876067" stroke-width="2"/><path d="m-34-14 8-19 12 19Z" fill="#705c65"/><path d="m-26-46 50 7-6 4-42-6-16 22-5 1Z" fill="#fff1d5"/>
+   <ellipse cx="50" cy="0" rx="12" ry="5" fill="#676477"/><path d="M40 0q-2-8 10-17-2 9 5 6 7 12-5 12Z" fill="#ff9560"/><path d="M45 0q-1-4 4-8 5 4 4 8Z" fill="#ffdc85"/>
+  </g>
+  <g id="pack-stall" class="unbuilt" transform="translate(525 405)">
+   <ellipse cy="9" rx="43" ry="12" fill="#45788b" opacity=".28"/>
+   <path d="M-39-22h78V4h-78z" fill="#635c75" stroke="#3c4e64" stroke-width="2"/><path d="M-42-24h84v11h-84z" fill="#a27361" stroke="#665062" stroke-width="2"/>
+   <path d="M-26-42h26v24h-26zM3-34h26v16H3z" fill="#dda66e" stroke="#8c6b67" stroke-width="2"/><path d="M-14-41h5v16h-5zm27 8h5v12h-5z" fill="#ffe2a0"/>
+   <path class="pack-belt" d="M-35-4h70" stroke="#bbd6dc" stroke-width="3" stroke-dasharray="6 5"/>
+  </g>
+  <g id="worker-sprites"></g>
+  <ellipse id="target-dot" cx="0" cy="0" rx="10" ry="5" fill="none" stroke="#155e75" stroke-width="2" stroke-dasharray="3 3" opacity="0"/>
+  <g id="ice-player"><use id="player-body" href="#angler"/><g id="carry" transform="translate(15 -11)" opacity="0" style="color:#ffd08c"><use href="#fish-art" transform="rotate(-27) scale(.39)"/><path d="M-8 1H6L4 7H-5Z" fill="#cf8657" stroke="#544760" stroke-width="1"/></g></g>
+  <g id="camp-snow" fill="#fffefa" opacity=".7" pointer-events="none"></g>
+ </svg>
+ <div id="world-labels"></div>
+ <span class="map-key">북쪽 호수 마을</span>
+ <div class="world-toast" id="ice-pop" aria-hidden="true"></div>
+ <div id="camp-stick" aria-hidden="true"><div id="stick-hat"></div></div>
+</section>
+<div class="camp-controls"><p id="ice-msg" role="status" aria-live="polite">얼음 구멍을 눌러서 낚시터로 가요.</p><button id="ice-action" type="button">낚시터로 가기</button></div>
+<div class="guide"><p id="ice-goal"></p><small>지도 탭 · 왼쪽 스틱 · 방향키/WASD로 이동<br>가까이 가서 버튼 또는 스페이스로 행동</small></div>
+</main><script type="module" src="./ice.mjs?v=5"></script></body></html>

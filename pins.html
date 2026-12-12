@@ -1,2 +1,9 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#231729"><title>돈통 핀 퍼즐 · 아내가한다</title><link rel="stylesheet" href="./arcade.css?v=3"></head>
-<body><main class="pad"><header class="topline"><a href="./">▦ 게임 선택</a><h1>돈통 핀 퍼즐</h1></header><p class="caption">황금 손잡이를 눌러 핀을 뽑고, 기다리는 가족에게 금화를 보내요.</p><div class="puzzle-meta"><b id="pin-level"></b><b id="pin-total"></b></div><div class="board-frame"><svg class="puzzle-svg" id="pin-board" viewBox="0 0 360 400" role="group" aria-label="돈통 퍼즐 판"></svg></div><p id="pin-message" class="msg" role="status" aria-live="polite"></p><div class="actions"><button class="action secondary" id="pin-hint">힌트</button><button class="action secondary" id="pin-reset">다시 풀기</button><button class="action" id="pin-next" hidden>다음 퍼즐</button></div></main><script type="module" src="./pins.mjs?v=3"></script></body></html>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#231729"><title>돈통 핀 퍼즐 · 아내가한다</title><link rel="stylesheet" href="./arcade.css?v=3"><link rel="stylesheet" href="./pins.css?v=5"></head>
+<body><main class="pad pin-page"><header class="topline"><a href="./">▦ 게임 선택</a><h1>돈통 핀 퍼즐</h1></header>
+<p class="caption">핀의 손잡이를 눌러 금화를 보물통으로 보내요. 불길과 떨어지는 물방울도 살펴보세요.</p>
+<div class="puzzle-meta"><b id="pin-level"></b><b id="pin-total"></b></div>
+<div class="board-frame pin-frame"><svg class="puzzle-svg" id="pin-board" viewBox="0 0 360 396" aria-hidden="true"></svg><div id="pin-controls" class="pin-controls" role="group" aria-label="퍼즐의 핀"></div></div>
+<div class="pin-tally"><label for="pin-count">보물통 <b id="pin-meter"></b></label><progress id="pin-count" value="0" max="12"></progress></div>
+<p id="pin-message" class="msg" role="status" aria-live="polite"></p>
+<div class="actions"><button type="button" class="action secondary" id="pin-hint">힌트</button><button type="button" class="action secondary" id="pin-reset">다시 풀기</button><button type="button" class="action" id="pin-next" hidden>다음 퍼즐</button></div></main>
+<script type="module" src="./pins.mjs?v=5"></script></body></html>
