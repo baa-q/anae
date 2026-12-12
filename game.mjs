@@ -1,7 +1,7 @@
 import * as T from './three.mjs';
 import {softwareRenderer} from './software.mjs?v=5';
 import {renderSafety,stableViewport} from './render-safety.mjs?v=5';
-import {levels,applyGate,isBad,gateName,chooseGate,weapons,foes,rowSpeed,sweepProjectile} from './rules.mjs?v=2';
+import {levels,applyGate,isBad,gateName,chooseGate,weapons,foes,rowSpeed,sweepProjectile,straightRound} from './rules.mjs?v=6';
 const $=id=>document.getElementById(id), ui=$('game'), canvas=$('world'), labels=$('labels');
 const panel=$('panel'), primary=$('primary'), retry=$('retry');
 const compact=matchMedia('(pointer: coarse)').matches||/iP(?:hone|ad|od)/i.test(navigator.userAgent);
@@ -157,9 +157,10 @@ function buildRows(){
    const x=spec.x;
    brick(g,goldRim,x,.34,0,1.65,.60,1.65,cylinder);brick(g,gateGold,x,.65,0,1.63,.085,1.63,cylinder);
    const ring=new T.Mesh(new T.TorusGeometry(.83,.044,7,22),gateGold);ring.rotation.x=Math.PI/2;ring.position.set(x,.8,0);g.add(ring);
-   if(spec.gun==='spread'){
-    for(const z of [-.13,.13]){const barrel=brick(g,cSteel,x+.16,1.06,z,1.39,.14,.15);barrel.rotation.z=.14;brick(g,gateGold,x+.73,1.14,z,.16,.14,.16);}
-    brick(g,cSteel,x-.22,.89,0,.23,.25,.25);
+   if(spec.gun==='heavy'){
+    const barrel=brick(g,cSteel,x+.16,1.06,0,1.39,.22,.23);barrel.rotation.z=.14;
+    brick(g,gateGold,x+.73,1.14,0,.22,.23,.24);
+    brick(g,cSteel,x-.22,.89,0,.30,.28,.32);
    }else if(spec.gun==='rapid'){
     for(let i=0;i<4;i++){const a=i*Math.PI/2;brick(g,cSteel,x+.17,1.06+Math.sin(a)*.11,Math.cos(a)*.13,1.10,.073,.074);}
     brick(g,gateGold,x+.43,1.06,0,.16,.35,.36,cylinder).rotation.z=Math.PI/2;
@@ -183,13 +184,13 @@ function panelCopy(top,prefix,em,body,button,fine,action,repeat=false){
 }
 function prepare(idx){levelIndex=idx;level=levels[idx];progress=0;x=aim=0;elapsed=0;shotT=0;combat=null;fx.length=0;shots.length=0;weapon='basic';$('loadout').textContent=weapons.basic.name;beamMeshes.forEach(m=>m.visible=false);sparks.forEach(m=>m.visible=false);$('toast').dataset.live='false';ui.dataset.moved='false';setCount(level.seed);$('stageName').textContent=(idx+1)+' / '+levels.length+' · '+level.name;buildRows(); }
 function start(idx){prepare(idx);phaseTo('playing');tapTone(280,.09);}
-function splash(){prepare(0);phaseTo('ready');panelCopy('01 / 03　·　해안 다리','박규','라스트워',['숫자 문을 골라 병정을 늘리고','다리 끝 수비대를 돌파하세요.'],'바로 출전','손가락 좌우 드래그 · 키보드 ← →',()=>start(0));}
+function splash(){prepare(0);phaseTo('ready');panelCopy('01 / 03　·　해안 다리','','라스트워',['숫자 문을 골라 병정을 늘리고','다리 끝 수비대를 돌파하세요.'],'바로 출전','손가락 좌우 드래그 · 키보드 ← →',()=>start(0));}
 function outcome(win){
  phaseTo(win?'won':'lost');
  const detail=win?('살아남은 병정 '+count+'명'):('좋은 숫자 문을 골라 병정을 더 모아보세요.');
  if(win){
   finishedCount+=count;
-  if(levelIndex===levels.length-1){let best=finishedCount;try{best=Math.max(best,Number(localStorage.getItem('baaq.bridge.best')||0));localStorage.setItem('baaq.bridge.best',best);}catch{}panelCopy('전 구간 완료','전선 ','돌파!', ['세 구간 누적 생존 '+finishedCount+'명','최고 기록 '+best+'명'],'처음부터 다시 하기','한 판 더 도전해볼까요?',()=>{finishedCount=0;start(0);});}
+  if(levelIndex===levels.length-1){panelCopy('전 구간 완료','전선 ','돌파!', ['이번 판 누적 생존 '+finishedCount+'명'],'처음부터 다시 하기','한 판 더 도전해볼까요?',()=>{finishedCount=0;start(0);});}
   else panelCopy('구간 '+(levelIndex+1)+' 완료','방어선 ','돌파!', [detail,'다음은 '+levels[levelIndex+1].name+'입니다.'],'다음 구간','다음 구간은 새 부대로 시작해요.',()=>start(levelIndex+1),true);
  }else panelCopy('구간 '+(levelIndex+1)+' 실패','부대가 ','밀렸어요',[detail],'다시 도전','좋은 문을 골라도 적 부대가 병력을 깎아요.',()=>start(levelIndex));
  retry.onclick=()=>{if(win)finishedCount-=count;start(levelIndex);};
@@ -259,25 +260,20 @@ function enemyFormation(r){
 function shotTargets(){
  const out=[];
  for(const r of rows){
-  if(r.done||r.kind==='gate'||r.d<progress-1||r.d>progress+70)continue;
+  if(r.done||r.kind==='gate'||r.d<progress-1||r.d>progress+104)continue;
   if(r.kind==='crate')out.push({x:r.x,d:r.d,r,radius:.86,depth:.57});
   else out.push(...enemyFormation(r));
  }
  return out;
 }
 function shoot(){
- const w=weapons[weapon],n=Math.min(w.burst,Math.max(1,Math.ceil(Math.sqrt(count)*.92)));
- const row=layoutOwn(),body=row.filter(e=>e[1]<1.51),anchor=body.length?body:row;
- for(let i=0;i<n&&shots.length<beamMeshes.length;i++){
-  const from=anchor[Math.floor(i/Math.max(1,n-1)*(anchor.length-1))];
-  if(!from)continue;
-  const m=beamMeshes.find(b=>!b.visible);if(!m)break;
-  m.material=projectileMats[weapon];m.visible=true;const xx=clamp(from[0]+.06+(rand(beamAt++)-.5)*.14,-4.15,4.15);
-  const vx=(i-(n-1)*.5)*(w.spread||0)*w.speed;
-  m.position.set(xx,.66,1.0);m.scale.set(weapon==='pulse'?.11:.058,weapon==='pulse'?.11:.058,weapon==='rapid'?1.29:1.03);
-  m.rotation.y=-Math.atan2(vx,w.speed);
-  shots.push({m,x:xx,d:progress-1.02,vx,speed:w.speed,range:w.range,power:w.power});
- }
+ const w=weapons[weapon],m=beamMeshes.find(b=>!b.visible);
+ if(!m)return;
+ const round=straightRound(x,progress,w,level.speed);
+ beamAt++;
+ m.material=projectileMats[weapon];m.visible=true;
+ m.position.set(round.x,.66,progress-round.d);m.rotation.y=0;
+ shots.push({...round,m,length:weapon==='rapid'?1.48:1.27,width:weapon==='pulse'?.105:.070});
 }
 function hit(shot,h){
  const {r,i}=h.target;
@@ -301,7 +297,10 @@ function advanceShots(dt){
   const shot=shots[j],res=sweepProjectile(shot,dt,targets.filter(t=>!t.r.done&&!t.r.killed.has(t.i)&&t.r!==combat?.r));
   if(res.hit){hit(shot,res.hit);shot.m.visible=false;shots.splice(j,1);continue;}
   shot.range-=res.end-shot.d;shot.d=res.end;shot.x=res.x;
-  shot.m.position.set(shot.x,.66,progress-shot.d);
+  const depth=shot.d-progress;
+  shot.m.position.set(shot.x,.66,-depth);
+  const readability=1+Math.max(0,Math.min(75,depth))*.040;
+  shot.m.scale.set(shot.width*readability,shot.width*readability,shot.length*(1+Math.max(0,depth)*.020));
   if(shot.range<=.001||Math.abs(shot.x)>5.2){shot.m.visible=false;shots.splice(j,1);}
  }
 }
@@ -323,7 +322,7 @@ function update(dt){
    for(const row of crossed){if(phase!=='playing'||combat)break;collision(row);}
   }
   shotT-=dt;
-  if(shotT<=0&&count){shotT=weapons[weapon].cadence;shoot();}
+  if(shotT<=0&&count){shotT=weapons[weapon].cadence/(1+Math.min(1.2,Math.sqrt(count)/10));shoot();}
  }
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').dataset.live='false';}
  advanceShots(dt);

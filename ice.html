@@ -1,7 +1,7 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#122840"><title>얼음낚시 · 아내가한다</title><link rel="stylesheet" href="./ice-camp.css?v=1"></head>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#122840"><title>얼음낚시 · 아내가한다</title><link rel="stylesheet" href="./ice-camp.css?v=1"><link rel="stylesheet" href="./game-nav.css?v=6"></head>
 <body class="ice-camp"><main>
-<header class="camp-top"><a href="./">‹ 게임 선택</a><p>아내가한다 <span>·</span> 겨울 장사</p></header>
-<h1>얼음낚시</h1><p class="lead">얼음 구멍에서 낚고, 눈길을 걸어 시장에 팔아요.</p>
+<header class="game-nav"><a class="game-back" href="./">‹ 게임 목록</a><span class="game-heading"><strong>얼음낚시</strong><small>ANAE ARCADE</small></span></header>
+<h1 class="sr-only">얼음낚시</h1><p class="lead">얼음 구멍에서 낚고, 눈길을 걸어 시장에 팔아요.</p>
 <div class="ledger"><div><span>🐟 바구니</span><b id="ice-bag">0/8</b></div><div><span>🪙 코인</span><b id="ice-cash">0</b></div><div><span>📦 누적 판매</span><b id="ice-sold">0</b></div></div>
 <section class="camp-world" id="camp-world" aria-label="걸어 다니는 눈꽃 어시장 지도">
  <svg id="camp-map" viewBox="0 0 640 530" role="img" aria-label="눈 쌓인 호수와 시장. 얼음 구멍, 판매대, 장비, 동료, 포장대가 있습니다.">
@@ -65,6 +65,7 @@
    <path d="M-26-42h26v24h-26zM3-34h26v16H3z" fill="#dda66e" stroke="#8c6b67" stroke-width="2"/><path d="M-14-41h5v16h-5zm27 8h5v12h-5z" fill="#ffe2a0"/>
    <path class="pack-belt" d="M-35-4h70" stroke="#bbd6dc" stroke-width="3" stroke-dasharray="6 5"/>
   </g>
+  <g id="station-zones" aria-hidden="true"></g>
   <g id="worker-sprites"></g>
   <ellipse id="target-dot" cx="0" cy="0" rx="10" ry="5" fill="none" stroke="#155e75" stroke-width="2" stroke-dasharray="3 3" opacity="0"/>
   <g id="ice-player"><use id="player-body" href="#angler"/><g id="carry" transform="translate(15 -11)" opacity="0" style="color:#ffd08c"><use href="#fish-art" transform="rotate(-27) scale(.39)"/><path d="M-8 1H6L4 7H-5Z" fill="#cf8657" stroke="#544760" stroke-width="1"/></g></g>
@@ -75,6 +76,6 @@
  <div class="world-toast" id="ice-pop" aria-hidden="true"></div>
  <div id="camp-stick" aria-hidden="true"><div id="stick-hat"></div></div>
 </section>
-<div class="camp-controls"><p id="ice-msg" role="status" aria-live="polite">얼음 구멍을 눌러서 낚시터로 가요.</p><button id="ice-action" type="button">낚시터로 가기</button></div>
-<div class="guide"><p id="ice-goal"></p><small>지도 탭 · 왼쪽 스틱 · 방향키/WASD로 이동<br>가까이 가서 버튼 또는 스페이스로 행동</small></div>
-</main><script type="module" src="./ice.mjs?v=5"></script></body></html>
+<div class="camp-controls"><p id="ice-msg" role="status" aria-live="polite">얼음 구멍을 눌러서 낚시터로 가요.</p></div>
+<div class="guide"><p id="ice-goal"></p><small>지도 탭 · 왼쪽 스틱 · 방향키/WASD로 이동<br>구역에 닿으면 자동으로 행동 · 새로 열면 처음부터</small></div>
+</main><script type="module" src="./ice.mjs?v=6"></script><script type="module" src="./game-nav.mjs?v=6"></script></body></html>

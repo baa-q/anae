@@ -17,3 +17,29 @@
 .pin-page .actions{flex-wrap:wrap}
 .pin-page .actions button[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.pin-handle::before,.pin-track{transition:none}}
+
+/* Illustrations sit behind the solver and never intercept the pin handles. */
+.pin-family-anchor,.pin-receptacle,.pin-flame-outer{pointer-events:none}
+.pin-family,.pin-baby,.pin-flame-outer{transform-box:fill-box;transform-origin:50% 100%}
+.pin-blink{transform-box:fill-box;transform-origin:center}
+.pin-family{animation:pin-family-breathe 3.8s ease-in-out infinite}
+.pin-baby{animation:pin-family-breathe 2.6s ease-in-out infinite alternate}
+.pin-blink{animation:pin-face-blink 5s linear infinite}
+.pin-flame-outer{animation:pin-flame-fold .62s ease-in-out infinite alternate}
+.pin-flame-heart{transform-box:fill-box;transform-origin:50% 100%;animation:pin-flame-fold .41s ease-in-out infinite alternate-reverse}
+.pin-embers{animation:pin-embers-rise 1.5s ease-out infinite}
+#pin-fire,#pin-fireglow{transition:opacity .32s ease}
+#pin-stove.is-cool #pin-fire,#pin-stove.is-cool #pin-fireglow{opacity:0}
+#pin-stove.is-cool :is(.pin-flame-outer,.pin-flame-heart,.pin-embers){animation:none}
+.pin-mouth-win,.pin-mouth-worry,.pin-celebration{display:none}
+#pin-board[data-phase="won"] .pin-mouth-idle,#pin-board[data-phase="lost"] .pin-mouth-idle{display:none}
+#pin-board[data-phase="won"] :is(.pin-mouth-win,.pin-celebration),#pin-board[data-phase="lost"] .pin-mouth-worry{display:inline}
+#pin-board[data-phase="won"] .pin-family{animation:pin-family-cheer .56s ease-in-out 2}
+#pin-board[data-phase="won"] .pin-celebration{animation:pin-flame-fold .58s ease-in-out 2 alternate}
+#pin-board[data-phase="lost"] .pin-family{animation:pin-family-breathe 3.8s ease-in-out infinite .4s}
+@keyframes pin-family-breathe{50%{transform:translateY(-1.5px) scaleY(1.026)}}
+@keyframes pin-family-cheer{50%{transform:translateY(-7px) rotate(-2deg)}}
+@keyframes pin-face-blink{0%,43%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.1)}}
+@keyframes pin-flame-fold{0%{transform:scale(.98,.91) skewX(-3deg)}100%{transform:scale(1.04,1.08) skewX(3deg)}}
+@keyframes pin-embers-rise{0%{opacity:0;transform:translateY(5px)}35%{opacity:.8}100%{opacity:0;transform:translateY(-9px)}}
+@media (prefers-reduced-motion: reduce){#pin-board :is(.pin-family,.pin-baby,.pin-blink,.pin-flame-outer,.pin-flame-heart,.pin-embers,.pin-celebration){animation:none}#pin-fire,#pin-fireglow{transition:none}}

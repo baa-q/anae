@@ -35,3 +35,19 @@ test('limits, upgrade pricing, and rod benefit are retained',()=>{
  assert.equal(capacity(enhanced),11);assert.ok(biteTime(3)<biteTime(0));
  assert.ok(workerInterval(3)<workerInterval(1));
 });
+
+test('purchase zone charges only once per genuine visit, with a stationary dwell',async()=>{
+ const {zoneVisit,campStations}=await import('./ice-rules.mjs');
+ const r=campStations.rod.r;
+ let el;
+ const tick=(dist,t,ready=true)=>{const result=zoneVisit(el,dist,r,t,ready,.65);el=result.next;return result.trigger;};
+ assert.equal(tick(0,1,false),false);
+ assert.equal(tick(0,2),false);
+ assert.equal(tick(0,2.66),true);
+ assert.equal(tick(0,8),false);
+ assert.equal(tick(r+5,9),false);
+ assert.equal(tick(0,10),false);
+ assert.equal(tick(r+15,11),false);
+ assert.equal(tick(0,12),false);
+ assert.equal(tick(0,12.7),true);
+});

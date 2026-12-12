@@ -55,3 +55,13 @@ export function landingFish(casts,rod){
 }
 export const biteTime=rod=>Math.max(.48,1.08-.17*rod);
 export const workerInterval=count=>Math.max(2,6-count);
+
+/** Require a short stationary visit, then disarm until the player has genuinely exited. */
+export function zoneVisit(prev,dist,r,t,ready,dwell){
+ const state=prev||{since:null,fired:false};
+ if(dist>r+11)return {next:{since:null,fired:false},trigger:false};
+ if(dist>r||!ready)return {next:state.fired?state:{since:null,fired:false},trigger:false};
+ if(state.fired)return {next:state,trigger:false};
+ const since=state.since??t,trigger=t-since>=dwell;
+ return {next:{since,fired:trigger},trigger};
+}
