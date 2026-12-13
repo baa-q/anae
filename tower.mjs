@@ -1,6 +1,7 @@
 import {stages,startStage,play,available,valueLabel} from './tower-rules.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=2';
 import {makeMotion,motionFrame} from './tower-motion.mjs?v=2';
+import {freeCenter} from './tower-spacing.mjs?v=5';
 const $=id=>document.getElementById(id);
 const metrics=gameMetrics('tower'), floors=$('floors'), hero=$('hero'), note=$('note'), power=$('power'), spark=$('spark');
 const faces=Object.fromEntries(['run-a','run-b','jump','land','windup','slash','hurt'].map(key=>{
@@ -86,7 +87,7 @@ function rebuild(){
  for(let floor=0;floor<lines.length;floor++){
   const nodes=s.nodes.filter(n=>n.floor===floor);
   if(!nodes.length)continue;
-  const row=document.createElement('div');row.className='floor';row.style.top=lines[floor]+'%';
+  const row=document.createElement('div');row.className='floor';row.dataset.floor=String(floor);row.style.top=lines[floor]+'%';
   for(const [column,n] of nodes.entries()){
    if(state.used.includes(n.id))continue;
    const on=available(state,n),btn=document.createElement('button'),badge=document.createElement('span'),im=document.createElement('img');
@@ -149,6 +150,23 @@ async function impact(x,y,kind){
  await effect(hitFx,[{transform:'translate(-50%,-50%) scale(.42) rotate(-30deg)',opacity:.3},{offset:.35,transform:'translate(-50%,-50%) scale(1.08) rotate(3deg)',opacity:1},{transform:'translate(-50%,-50%) scale(1.35) rotate(22deg)',opacity:0}],245);
  hitFx.hidden=true;
 }
+async function settle(n){
+ const scene=$('scene').getBoundingClientRect();
+ if(!scene.width)return;
+ const boxPct=box=>[(box.left-scene.left)/scene.width*100,(box.right-scene.left)/scene.width*100];
+ const half=hero.querySelector('.stand-sprite').getBoundingClientRect().width/scene.width*50;
+ // Inspect what's still on this ledge. The struck enemy (or collected gem) is gone.
+ const obstacles=[...floors.querySelectorAll('[data-floor="'+n.floor+'"] .target')]
+  .filter(target=>!state.used.includes(target.dataset.id))
+  .map(target=>{
+   const art=boxPct(target.querySelector('img').getBoundingClientRect());
+   const badge=boxPct(target.querySelector('span').getBoundingClientRect());
+   return [Math.min(art[0],badge[0]),Math.max(art[1],badge[1])];
+  });
+ const x=freeCenter(position.x,half,obstacles);
+ if(Math.abs(x-position.x)<.01)return;
+ await travel({x,y:position.y});
+}
 async function move(n,btn){
  if(busy||!available(state,n))return;
  unlockAudio();
@@ -181,6 +199,7 @@ async function move(n,btn){
   hero.style.opacity='.62';
   result('fail',old.power,n);
  }else{
+  await settle(n);
   if(state.phase==='clear'){metrics.clear(level+1);if(level===stages.length-1)metrics.finish();audio('clear');}
   note.textContent=n.kind==='times'?'내 힘 '+old.power+' × '+n.value+' = '+next.power:'내 힘 '+old.power+' + '+n.value+' = '+next.power;
   rebuild();
