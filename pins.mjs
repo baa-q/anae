@@ -1,5 +1,6 @@
+import {brushSprite} from './pin-brush-art.mjs?v=22';
 import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=21';
-import {boardArt,cargoArt} from './pin-board-art.mjs?v=21';
+import {boardArt,cargoArt} from './pin-board-art.mjs?v=22';
 const $=x=>document.getElementById(x),board=$('pin-board'),controls=$('pin-controls');
 const mark=(s)=>document.createElementNS('http://www.w3.org/2000/svg',s);
 const themes=['snow','hearth','greenhouse','workshop','dawn'];
@@ -101,7 +102,7 @@ function renderFrame(a){
   $('pin-meter').textContent=state.collected+' / '+levels[idx].coins;
   const fill=$('pin-chest-fill'),num=Math.min(12,state.collected);
   fill.setAttribute('visibility',num?'visible':'hidden');
-  fill.innerHTML=Array.from({length:num},(_,i)=>'<ellipse cx="'+(229+i%6*6.7+(i>=6?3:0))+'" cy="'+(411-Math.floor(i/6)*5-(i%2)*2)+'" rx="4.7" ry="2.6" stroke="#d69251" stroke-width=".65"/>').join('');
+  fill.innerHTML=Array.from({length:num},(_,i)=>brushSprite('coin',225+i%6*6.7+(i>=6?3:0),408-Math.floor(i/6)*5-(i%2)*2,8,5)).join('');
  }
  if(lastHeat!==state.spentWater){
   lastHeat=state.spentWater;
