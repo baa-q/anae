@@ -50,3 +50,32 @@ test('a stroke much longer than the old ink ceiling still accepts its final poin
  assert.ok(length(pts)>6000);
  assert.deepEqual(pts.at(-1),{x:319,y:197});
 });
+test('identical late bees press a marginal cave shield aside and enter, while a braced stroke holds',()=>{
+ const i=4,l=levels[i],seed=4351+i*71;
+ const weak=[[154,239],[206,250],[237,250],[242,260],[243,307],[246,360],[248,401]];
+ const motion=(pairs,level)=>{
+  const p=make(pairs,level),sim=start(level,p,seed),{x,y}=sim.shield;
+  let travel=0,rotation=0;
+  while(sim.phase==='fly'){
+   tick(sim);travel=Math.max(travel,Math.hypot(sim.shield.x-x,sim.shield.y-y));
+   rotation=Math.max(rotation,Math.abs(sim.shield.a));
+  }
+  return {sim,travel,rotation};
+ };
+ const gentle=motion(weak,{...l,pressure:0}),strong=motion(weak,l);
+ assert.equal(gentle.sim.phase,'win'); assert.equal(strong.sim.phase,'fail');
+ assert.ok(strong.sim.hit&&strong.sim.time<ROUND);
+ assert.ok(strong.travel>gentle.travel+8);
+ assert.ok(strong.rotation>gentle.rotation+.4);
+ assert.equal(motion(solution(l,i),l).sim.phase,'win');
+ assert.deepEqual(levels.slice(0,4).map(l=>l.pressure),[0,0,0,0]);
+ assert.ok(levels.slice(4).every((late,j)=>late.pressure>levels[j+3].pressure));
+});
+test('late pressure itself cannot move a settled shield without bee contact',()=>{
+ const l={...levels[5],count:0},p=make(solution(l,5),l),g=start(l,p,4351);
+ while(g.time<1)tick(g);
+ const {x,y,a}=g.shield;
+ assert.equal(g.shield.rest,true);
+ while(g.phase==='fly')tick(g);
+ assert.deepEqual([g.shield.x,g.shield.y,g.shield.a],[x,y,a]);
+});

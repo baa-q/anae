@@ -1,5 +1,5 @@
-import {W,H,ROUND,TICK,levels,extend,start,tick,length} from './dog-physics.mjs?v=2';
-import {art} from './dog-art.mjs?v=2';
+import {W,H,ROUND,TICK,levels,extend,start,tick,length} from './dog-physics.mjs?v=3';
+import {art} from './dog-art.mjs?v=3';
 import {gameMetrics} from './arcade-analytics.mjs?v=4';
 const $=id=>document.getElementById(id),board=$('board'),ctx=board.getContext('2d'),metrics=gameMetrics('dog');
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');

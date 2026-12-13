@@ -2,16 +2,16 @@ export const W=360,H=520,INK_R=4,BEE_R=5,DOG_R=25,ROUND=5,TICK=1/120;
 const C=8,CW=W/C,CH=H/C,NB=CW*CH;
 const floor=(x,y,w,h=29,material='grass')=>({x,y,w,h,material});
 const rock=(x,y,w,h)=>floor(x,y,w,h,'stone');
-const level=(title,hint,dog,hives,land,speed,count,water=null)=>({title,hint,dog,hives,land,speed,count,water});
+const level=(title,hint,dog,hives,land,speed,count,water=null,pressure=0)=>({title,hint,dog,hives,land,speed,count,water,pressure});
 export const levels=[
  level('처음 한붓','땅에서 시작해서 강아지 머리 위를 덮어 보세요.',[132,382],[[279,128]],[floor(23,425,278)],132,11),
  level('골짜기','골짜기 양쪽 어깨에 선을 걸치면 입구를 한 번에 막아요.',[179,373],[[55,170],[303,177]],[floor(0,277,113,187),floor(247,288,113,176),floor(111,414,138,50)],145,14),
  level('엇갈린 계단','한쪽 발은 낮게, 다른 쪽 발은 높은 턱에 걸쳐 보세요.',[137,378],[[65,162]],[floor(0,464,84,56),floor(82,423,95,97),floor(175,393,84,127),floor(257,358,103,162)],152,15),
  level('물 위 작은 섬','물은 받침이 아니에요. 가운데 섬 위에서 균형을 잡아 보세요.',[174,347],[[299,149]],[floor(21,347,72,144),floor(124,391,101,105),floor(256,374,82,118)],159,16,451),
- level('옆으로 열린 동굴','머리 위는 바위예요. 오른쪽 입구만 막아 보세요.',[137,371],[[308,318]],[rock(18,283,63,131),rock(18,255,214,30),rock(18,415,310,55)],163,17),
- level('지붕 끝에 걸기','튀어나온 지붕 끝에 선을 걸고, 반대 끝을 낮은 턱에 놓아 보세요.',[147,362],[[308,288]],[rock(13,272,59,136),rock(13,247,164,38),rock(174,250,67,21),rock(13,409,214,60),rock(225,435,107,34)],169,18),
- level('천장의 작은 틈','옆 입구만 막으면 위에서 들어와요. 천장 틈도 한붓으로 덮어 보세요.',[162,370],[[151,147],[307,319]],[rock(16,288,60,128),rock(16,261,124,29),rock(162,263,73,27),rock(16,415,306,54)],174,20),
- level('양쪽 벌떼','지붕 위로 한 번에 이어 왼쪽과 오른쪽을 같이 막아 보세요.',[180,374],[[51,309],[309,309]],[rock(105,259,151,35),rock(35,419,291,54)],186,24)
+ level('옆으로 열린 동굴','머리 위는 바위예요. 오른쪽 입구만 막아 보세요.',[137,371],[[308,318]],[rock(18,283,63,131),rock(18,255,214,30),rock(18,415,310,55)],163,17,null,.42),
+ level('지붕 끝에 걸기','튀어나온 지붕 끝에 선을 걸고, 반대 끝을 낮은 턱에 놓아 보세요.',[147,362],[[308,288]],[rock(13,272,59,136),rock(13,247,164,38),rock(174,250,67,21),rock(13,409,214,60),rock(225,435,107,34)],169,18,null,.66),
+ level('천장의 작은 틈','옆 입구만 막으면 위에서 들어와요. 천장 틈도 한붓으로 덮어 보세요.',[162,370],[[151,147],[307,319]],[rock(16,288,60,128),rock(16,261,124,29),rock(162,263,73,27),rock(16,415,306,54)],174,20,null,.85),
+ level('양쪽 벌떼','지붕 위로 한 번에 이어 왼쪽과 오른쪽을 같이 막아 보세요.',[180,374],[[51,309],[309,309]],[rock(105,259,151,35),rock(35,419,291,54)],186,24,null,1)
 ];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export const length=(pts)=>pts.slice(1).reduce((t,p,i)=>t+Math.hypot(p.x-pts[i].x,p.y-pts[i].y),0);
@@ -105,7 +105,7 @@ function rigidStep(sim,dt){
   updateWorld(b);
  }
  if(rx-lx>14&&b.x>=lx-22&&b.x<=rx+22&&Math.abs(b.vy)<49&&Math.abs(b.va)<.65){
-  if(++b.contacts>=4){b.rest=true;b.vx=b.vy=b.va=0;}
+  if((!sim.level.pressure||Math.abs(b.vx)<5)&&++b.contacts>=4){b.rest=true;b.vx=b.vy=b.va=0;}
  }else b.contacts=Math.max(0,b.contacts-1);
 }
 function stamp(boxed,x,y,r){
@@ -175,7 +175,15 @@ function beeStep(sim,e,dt){
    const k=e.vx*nx+e.vy*ny;
    if(k<0){
     e.vx-=nx*k*1.22;e.vy-=ny*k*1.22;b.kick=Math.max(b.kick,.3);
-    if(!b.rest){b.vx-=nx*2.2;b.vy-=ny*.8;b.va+=clamp((nx*(e.y-b.y)-ny*(e.x-b.x))*.00004,-.009,.009);}
+    if(sim.level.pressure){
+     // The contact applies momentum at the struck point. Sum each direction
+     // separately so a crowd on one side presses harder than scattered hits.
+     const i=((Math.round(Math.atan2(ny,nx)*2/Math.PI)+4)%4);
+     const p=sim.press[i],j=Math.min(1.5,-k/105);
+     p.x-=nx*j;p.y-=ny*j;
+     p.a-=(ny*(e.x-b.x)-nx*(e.y-b.y))*j;
+     p.mass+=j;
+    }else if(!b.rest){b.vx-=nx*2.2;b.vy-=ny*.8;b.va+=clamp((nx*(e.y-b.y)-ny*(e.x-b.x))*.00004,-.009,.009);}
    }
   }
  }
@@ -192,8 +200,25 @@ function spawn(sim){
 export function start(level,points,seed=4351){
  const shield=body(points),solids=landShape(level),landMask=new Uint8Array(NB),tmp={};
  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(solids.some(z=>aabb((x+.5)*C,(y+.5)*C,BEE_R+1,z,tmp)))landMask[y*CW+x]=1;
- const sim={level,shield,seed,solids,time:0,spawned:0,bees:[],phase:'fly',hit:null,landMask,blocked:new Uint8Array(NB),dist:new Int16Array(NB),queue:new Int16Array(NB),nextGrid:0};
+ const sim={level,shield,seed,solids,time:0,spawned:0,bees:[],phase:'fly',hit:null,landMask,blocked:new Uint8Array(NB),dist:new Int16Array(NB),queue:new Int16Array(NB),nextGrid:0,press:Array.from({length:4},()=>({x:0,y:0,a:0,mass:0}))};
  grid(sim);return sim;
+}
+function swarmStep(sim,dt){
+ const factor=sim.level.pressure;
+ if(!factor)return;
+ const b=sim.shield,decay=Math.exp(-dt*14);
+ let x=0,y=0,a=0,max=0;
+ for(const p of sim.press){
+  const group=1+Math.min(1.5,p.mass*.14);
+  x+=p.x*group;y+=p.y*group;a+=p.a*group;
+  max=Math.max(max,p.mass);
+  p.mass*=decay;p.x*=decay;p.y*=decay;p.a*=decay;
+ }
+ if(b.rest&&max*factor<2.8)return;
+ if(b.rest){b.rest=false;b.contacts=0;}
+ b.vx+=clamp(x*19*factor,-140,140)*dt;
+ b.vy+=clamp(y*19*factor,-140,140)*dt;
+ b.va+=clamp(a*19*factor/b.inert,-4,4)*dt;
 }
 export function tick(sim,dt=TICK){
  if(sim.phase!=='fly')return sim.phase;
@@ -201,6 +226,7 @@ export function tick(sim,dt=TICK){
  if(sim.time>=sim.nextGrid){if(!sim.shield.rest||!sim.gridRest)grid(sim);sim.gridRest=sim.shield.rest;sim.nextGrid=sim.time+.093;}
  if(sim.spawned<sim.level.count&&sim.time>=.12+sim.spawned*.105)spawn(sim);
  for(const e of sim.bees){beeStep(sim,e,dt);if(sim.phase==='fail')return sim.phase;}
+ swarmStep(sim,dt);
  if(sim.time>=ROUND)sim.phase='win';
  return sim.phase;
 }

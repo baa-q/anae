@@ -1,4 +1,4 @@
-import {W,H} from './dog-physics.mjs?v=2';
+import {W,H} from './dog-physics.mjs?v=3';
 const dark='#2c211b';
 function ellipse(c,x,y,rx,ry,fill,stroke=null,lw=2){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
