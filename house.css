@@ -168,3 +168,15 @@ button:focus-visible,a:focus-visible{outline:2px solid #ffdaa1;outline-offset:2p
 .disappointed-layer{opacity:0;transform-origin:25% 75%;transition:opacity .15s ease,transform .18s ease;transform:translateY(-.5%)}
 .scene[data-reaction=lose] .disappointed-layer{opacity:1;transform:none}
 .scene[data-reaction=mild] .disappointed-layer{opacity:.70;transform:none}
+
+/* On a portrait phone, the room is the page, not an inset illustration. All
+   scene layers use the same normalized coordinates, including the tap targets. */
+@media (orientation:portrait) and (max-width:600px){
+ .house{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);gap:4px;height:100vh;height:100dvh;min-height:420px}
+ .house-nav,.house-story{margin-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+ .house-nav{padding-top:5px}
+ .house-story{padding-bottom:3px}
+ .scene-slot{place-items:stretch}
+ .scene-slot>.scene{width:100%;height:100%;aspect-ratio:auto;border-radius:0;outline:none;box-shadow:none}
+ .house-ending{padding:2px 0 5px}
+}
