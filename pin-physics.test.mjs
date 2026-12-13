@@ -112,3 +112,16 @@ test('a pinned bridge sends coins underneath; removing its pin starts a visible,
  assert.equal(sim(2,[['gold',.35]]).phase,'lost');
  assert.equal(sim(2,[['route',.35],['gold',1.1]]).phase,'won');
 });
+
+test('moving gold clinks on actual board contact before it reaches the jar',()=>{
+ const l=levels[0],s=initialPin(l);
+ time(l,s,2);
+ assert.ok(!s.events.some(e=>e.type==='coin-impact'),'parked gold is quiet');
+ pullPin(l,s,'gold');time(l,s,5);
+ const firstClink=s.events.findIndex(e=>e.type==='coin-impact');
+ const firstArrival=s.events.findIndex(e=>e.type==='coin');
+ assert.ok(firstClink>=0&&firstClink<firstArrival);
+ assert.ok(s.events.filter(e=>e.type==='coin-impact').length>1);
+ assert.ok(s.events[firstClink].speed>34);
+ assert.equal(s.phase,'won');
+});

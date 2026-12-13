@@ -1,6 +1,6 @@
-import {createPinSound} from './pin-sound.mjs?v=26';
+import {createPinSound} from './pin-sound.mjs?v=27';
 import {brushSprite} from './pin-brush-art.mjs?v=23';
-import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=26';
+import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=27';
 import {boardArt,cargoArt} from './pin-board-art.mjs?v=25';
 const $=x=>document.getElementById(x),board=$('pin-board'),controls=$('pin-controls');
 const audio=createPinSound();
@@ -47,7 +47,7 @@ function drawStage(){
    else if(dx>4&&Math.abs(dx)>Math.abs(dy)){bar.classList.add('is-grabbed');bar.style.setProperty('--pin-drag',dx*WIDTH/board.getBoundingClientRect().width+'px');}
    else if(bar.classList.contains('is-grabbed')){bar.classList.remove('is-grabbed');bar.style.removeProperty('--pin-drag');}
   });
-  button.addEventListener('pointerup',resetDrag);button.addEventListener('pointercancel',resetDrag);button.addEventListener('lostpointercapture',resetDrag);
+  button.addEventListener('pointerup',()=>{audio.ready();resetDrag();});button.addEventListener('pointercancel',resetDrag);button.addEventListener('lostpointercapture',resetDrag);
   controls.append(button);handleNodes.set(p.id,button);
   pinBars.set(p.id,$('pin-wall-'+p.id));
  }
@@ -141,7 +141,7 @@ function renderFrame(a){
  }
  if(previousHeat!==state.heat){previousHeat=state.heat;$('pin-stove')?.classList.toggle('is-cool',!state.heat);}
  if(previousScale!==state.scaleDown){previousScale=state.scaleDown;board.classList.toggle('scale-is-down',state.scaleDown);}
- for(const event of state.events.splice(0)){audio.play(event.type);if(!reduced)burst(event);}
+ for(const event of state.events.splice(0)){audio.play(event.type,event.speed);if(!reduced)burst(event);}
  if(previousPhase!==state.phase){previousPhase=state.phase;finish();}
 }
 function burst(event){
@@ -180,6 +180,6 @@ function run(now){
  requestAnimationFrame(run);
 }
 $('pin-hint').onclick=()=>showMessage(levels[idx].hint);
-$('pin-next').onclick=()=>{idx=(idx+1)%levels.length;if(!idx){awarded.clear();total=0;}drawStage();[...handleNodes.values()][0]?.focus({preventScroll:true});};
-$('pin-reset').onclick=()=>{drawStage();[...handleNodes.values()][0]?.focus({preventScroll:true});};
+$('pin-next').onclick=()=>{audio.ready();idx=(idx+1)%levels.length;if(!idx){awarded.clear();total=0;}drawStage();[...handleNodes.values()][0]?.focus({preventScroll:true});};
+$('pin-reset').onclick=()=>{audio.ready();drawStage();[...handleNodes.values()][0]?.focus({preventScroll:true});};
 drawStage();requestAnimationFrame(run);

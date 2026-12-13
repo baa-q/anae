@@ -1,17 +1,43 @@
 // Original synthesized game sounds; no microphone, downloads, or external soundtrack.
 export function createPinSound(Audio=globalThis.AudioContext||globalThis.webkitAudioContext){
- let ctx,master,noise,muted=false,prev={},variant=0;
+ let ctx,master,noise,coins,muted=false,prev={},variant=0;
  function ready(){
   if(muted||!Audio)return;
   try{
-   if(!ctx){
+   if(!ctx||ctx.state==='closed'){
+    prev={};
     ctx=new Audio();master=ctx.createGain();master.gain.value=.38;master.connect(ctx.destination);
     noise=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.56),ctx.sampleRate);
     const a=noise.getChannelData(0);let z=8577;
     for(let i=0;i<a.length;i++){z=(z*1664525+1013904223)>>>0;a[i]=(z/4294967296-.5)*2;}
+    coins=[0.89,0.97,1.04,1.12].map((pitch,index)=>coinBuffer(pitch,index+1));
    }
-   if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+   if(ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{});
   } catch {}
+ }
+ // A thin metal disk rings in uneven modes, not as a single pitched note.
+ function coinBuffer(pitch,seed){
+  const sr=ctx.sampleRate,buffer=ctx.createBuffer(1,Math.ceil(sr*.28),sr);
+  const data=buffer.getChannelData(0);
+  const modes=[[2190,.31,.051],[3127,.26,.034],[4221,.24,.028],[5713,.16,.019],[7138,.11,.011],[8917,.08,.008]]
+   .filter(([f])=>f*pitch<sr*.47)
+   .map(([f,g,d])=>({w:2*Math.PI*f*pitch/sr,g,d}));
+  let prior=0;
+  for(let i=0;i<data.length;i++){
+   const t=i/sr;
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const n=seed/2147483648-1;
+   let value=(n-prior)*.17*Math.exp(-t/.0021);prior=n;
+   for(const {w,g,d} of modes)value+=g*Math.sin(w*i)*Math.exp(-t/d);
+   data[i]=value*Math.min(1,t/.0006);
+  }
+  return buffer;
+ }
+ function clink(at,gain,rate=1){
+  const a=ctx.createBufferSource(),g=ctx.createGain();
+  a.buffer=coins[variant++%coins.length];
+  if(a.playbackRate)a.playbackRate.value=rate;
+  g.gain.value=gain;a.connect(g);g.connect(master);a.start(at);
  }
  function tone(f,d,v,at,s='sine',down=1){
   const o=ctx.createOscillator(),g=ctx.createGain();
@@ -26,15 +52,18 @@ export function createPinSound(Audio=globalThis.AudioContext||globalThis.webkitA
   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(v,at+.025);g.gain.exponentialRampToValueAtTime(.0001,at+d);
   a.connect(filter);filter.connect(g);g.connect(master);a.start(at);a.stop(at+d+.02);
  }
- function play(id){
+ function play(id,speed=95){
   if(muted||!ctx||!master||ctx.state==='closed')return;
   const at=ctx.currentTime+.009;
-  if(at-(prev[id]??-10)<(id==='coin'?.057:.12))return;
+  if(at-(prev[id]??-10)<(id==='coin'?.057:id==='coin-impact'?.041:.12))return;
   prev[id]=at;
   try{
    if(id==='coin'){
-    const f=[843,988,1055,1174][variant++%4];
-    tone(f,.165,.10,at);tone(f*1.51,.121,.062,at+.012);tone(f*2.77,.081,.041,at+.002);
+    clink(at,.45);clink(at+.021,.29,1.13);clink(at+.052,.16,.92);
+   }else if(id==='coin-impact'){
+    const strength=Math.max(0,Math.min(1,(speed-34)/175));
+    clink(at,.13+strength*.31,1+strength*.12);
+    if(strength>.6)clink(at+.017,.11,.94);
    }else if(id==='pin'){
     tone(630,.057,.056,at,'triangle',.54);hiss(2300,1300,.087,.038,at);
    }else if(id==='steam'||id==='splash'){

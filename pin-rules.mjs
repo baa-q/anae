@@ -123,7 +123,7 @@ export function pullPin(level,state,id){
  return true;
 }
 const clamp=(a,lo,hi)=>Math.max(lo,Math.min(hi,a));
-function segmentContact(b,s){
+function segmentContact(b,s,impact){
  const dx=s.x2-s.x1,dy=s.y2-s.y1,t=clamp(((b.x-s.x1)*dx+(b.y-s.y1)*dy)/(dx*dx+dy*dy),0,1);
  const ax=b.x-(s.x1+t*dx),ay=b.y-(s.y1+t*dy),d2=ax*ax+ay*ay,rr=b.r+1.65;
  if(d2>=rr*rr)return false;
@@ -131,6 +131,9 @@ function segmentContact(b,s){
  const push=rr-d+.006;b.x+=nx*push;b.y+=ny*push;
  const vn=b.vx*nx+b.vy*ny;
  if(vn<0){
+  if(b.kind==='gold'&&b.falling&&vn<-34&&-vn>impact.speed){
+   impact.speed=-vn;impact.x=b.x;impact.y=b.y;
+  }
   const rest=vn<-30?(b.kind==='gold'?.32:.15):0;
   b.vx-=(1+rest)*vn*nx;b.vy-=(1+rest)*vn*ny;
   const tv=b.vx*-ny+b.vy*nx;b.vx+=ny*tv*.018;b.vy-=nx*tv*.018;
@@ -163,6 +166,7 @@ export function stepPin(level,s){
   }
  }
  const active=s.bodies.filter(b=>b.active);
+ const impact={type:"coin-impact",speed:0,x:0,y:0};
  const walls=level.geometry,closed=level.pins.filter(p=>!s.pins.has(p.id)&&p.kind!=='route');
  const bridge=level.deck?level.deck.slice(s.bridgeProgress===1?0:level.deck.indexOf(level.bridgePivot)+1):[];
  for(const b of active){
@@ -172,11 +176,12 @@ export function stepPin(level,s){
  for(let pass=0;pass<4;pass++)for(let i=0;i<active.length;i++){
   const a=active[i];
   for(let j=i+1;j<active.length;j++)if(a.kind===active[j].kind)pair(a,active[j]);
-  for(const wall of walls)segmentContact(a,wall);
-  for(const wall of bridge)segmentContact(a,wall);
-  if(level.lock&&!s.scaleDown&&a.kind==='gold')segmentContact(a,level.lock);
-  for(const p of closed)if(!p.groups||p.groups.includes(a.group))segmentContact(a,p);
+  for(const wall of walls)segmentContact(a,wall,impact);
+  for(const wall of bridge)segmentContact(a,wall,impact);
+  if(level.lock&&!s.scaleDown&&a.kind==='gold')segmentContact(a,level.lock,impact);
+  for(const p of closed)if(!p.groups||p.groups.includes(a.group))segmentContact(a,p,impact);
  }
+ if(impact.speed&&s.elapsed-(s.lastCoinImpact??-1)>=.041){s.lastCoinImpact=s.elapsed;s.events.push(impact);}
  for(const b of active){
   b.angle+=b.vx*STEP/(b.r*1.8);
   if(b.kind==='weight'){
