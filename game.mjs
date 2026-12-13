@@ -1,3 +1,5 @@
+import {gameMetrics} from './arcade-analytics.mjs?v=1';
+const metrics=gameMetrics('bridge');
 import * as T from './three.mjs';
 import {createDuel,stepDuel} from './bridge-duel.mjs?v=25';
 import {softwareRenderer} from './software.mjs?v=25';
@@ -257,9 +259,15 @@ function panelCopy(top,prefix,em,body,button,fine,action,repeat=false){
  primary.textContent=button;primary.disabled=false;primary.onclick=action;$('fine').textContent=fine;retry.hidden=!repeat;
 }
 function prepare(idx){levelIndex=idx;level=levels[idx];progress=0;x=aim=0;elapsed=0;shotT=0;fx.length=0;shots=[];ui.dataset.lastVolley='0';weapon='basic';duel=null;duelDoneAt=0;oldRound=0;kick=0;pickup=null;pulseAt=-100;for(const a of [...Object.values(flown),...trailBits,...firePool])a.visible=false;loadout('basic');beamMeshes.forEach(m=>m.visible=false);sparks.forEach(m=>m.visible=false);$('toast').dataset.live='false';ui.dataset.moved='false';refill(level.seed);$('stageName').textContent=(idx+1)+' / '+levels.length+' · '+level.name;buildRows(); }
-function start(idx){prepare(idx);phaseTo('playing');tapTone(280,.09);}
+function start(idx){
+ if(phase==='won'&&levelIndex===levels.length-1&&idx===0)metrics.replay();
+ else if((phase==='won'||phase==='lost')&&idx===levelIndex)metrics.retry(idx+1);
+ metrics.attempt(idx+1);prepare(idx);phaseTo('playing');tapTone(280,.09);}
 function splash(){prepare(0);phaseTo('ready');panelCopy('01 / 03　·　해안 다리','','라스트워',['병정마다 앞으로 한 발씩 쏴요.','적과 장애물은 쏴서 없애거나, 옆으로 피하세요.'],'바로 출전','손가락 좌우 드래그 · 키보드 ← →',()=>start(0));}
 function outcome(win,cause){
+ const reason=duel?.outcome==='draw'?'draw':cause;
+ if(win){metrics.clear(levelIndex+1);if(levelIndex===levels.length-1)metrics.finish();}
+ else{metrics.fail(levelIndex+1,reason);if(levelIndex===levels.length-1)metrics.gameFail(reason);}
  phaseTo(win?'won':'lost');
  if(duel?.outcome==='draw'){panelCopy('양쪽 부대가 소진됨','무승부','', ['마지막 교전에서 양쪽 부대가 동시에 소진됐어요.'],'다시 도전','숫자 관문과 장비로 다음 전투를 준비하세요.',()=>start(levelIndex));return;}
  const why={gate:'숫자 문에서 인원이 0명이 됐어요.',barrier:'장애물에 닿아 마지막 열까지 잃었어요.',wave:'적 부대에 닿아 마지막 열을 잃었어요.'};

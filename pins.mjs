@@ -1,3 +1,5 @@
+import {gameMetrics} from './arcade-analytics.mjs?v=1';
+const metrics=gameMetrics('pins');
 import {createPinSound} from './pin-sound.mjs?v=27';
 import {brushSprite} from './pin-brush-art.mjs?v=23';
 import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=28';
@@ -25,10 +27,10 @@ const backgroundFor=theme=>new URL('./pin-stage-'+theme+'.webp?v=8',import.meta.
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const linkedStage=Number(new URLSearchParams(location.search).get("stage")??1);
 let idx=Number.isInteger(linkedStage)&&linkedStage>=1&&linkedStage<=levels.length?linkedStage-1:0,state,particles=[],awarded=new Set(),total=0,coinNodes=new Map(),handleNodes=new Map(),pinBars=new Map();
-let bridgeDraw=-1;
+let bridgeDraw=-1,attempting=false;
 let pullTimers=new Set(),last=0,acc=0,previousPhase='play',previousHeat=false,previousScale=false,lastHeat=-1,lastImpact=-1,displayedCoins=-1;
 function drawStage(){
- const level=levels[idx];
+ const level=levels[idx];attempting=false;
  for(const t of pullTimers)clearTimeout(t);pullTimers.clear();
  $('pin-backdrop').style.setProperty('--pin-scene-art','url("'+backgroundFor(themes[idx])+'")');
  state=initialPin(level);bridgeDraw=-1;particles=[];last=0;acc=0;previousPhase='play';previousHeat=state.heat;previousScale=false;lastHeat=-1;lastImpact=-1;displayedCoins=-1;
@@ -78,6 +80,7 @@ function showMessage(message){if(message&&$('pin-message').textContent!==message
 function play(id){
  const level=levels[idx],now=state,handle=handleNodes.get(id);
  if(state.phase!=='play'||handle.disabled||state.pins.has(id))return;
+ if(!attempting){attempting=true;metrics.attempt(idx+1);}
  const focused=document.activeElement===handle||document.activeElement===document.body;
  audio.ready();audio.play('pin');
  handle.disabled=true;
@@ -94,8 +97,11 @@ function play(id){
 }
 
 function finish(){
+ if(state.phase==='won')metrics.clear(idx+1);
+ else if(state.phase==='lost')metrics.fail(idx+1);
  if(state.phase==='won'&&!awarded.has(idx)){
   awarded.add(idx);total+=state.collected;
+  if(awarded.size===levels.length)metrics.finish();
  }
  scene.dataset.pinPhase=state.phase;
  board.dataset.phase=state.phase;
@@ -217,6 +223,6 @@ function run(now){
  requestAnimationFrame(run);
 }
 $('pin-hint').onclick=()=>showMessage(levels[idx].hint);
-$('pin-next').onclick=()=>{audio.ready();idx=(idx+1)%levels.length;if(!idx){awarded.clear();total=0;}drawStage();[...handleNodes.values()][0]?.focus({preventScroll:true});};
-$('pin-reset').onclick=()=>{audio.ready();drawStage();[...handleNodes.values()][0]?.focus({preventScroll:true});};
+$('pin-next').onclick=()=>{audio.ready();idx=(idx+1)%levels.length;if(!idx){metrics.replay();awarded.clear();total=0;}else metrics.enter(idx+1);drawStage();[...handleNodes.values()][0]?.focus({preventScroll:true});};
+$('pin-reset').onclick=()=>{audio.ready();if(attempting)metrics.retry(idx+1);drawStage();[...handleNodes.values()][0]?.focus({preventScroll:true});};
 drawStage();requestAnimationFrame(run);

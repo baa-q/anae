@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ROOMS,ITEMS,freshHouse,chooseHouse,settleHouse,continueHouse} from './house-rules.mjs';
+import {ROOMS,ITEMS,freshHouse,chooseHouse,settleHouse,continueHouse,retryHouse,houseScore,ratedRoom} from './house-rules.mjs';
 
 const byStage=[
  ['wind','window','window',{tape:'tape'}],
- ['chair','wedge','chair-ok',{cushion:'chair-cushion'}],
+ ['chair','glue','chair-ok',{wedge:'chair-break'}],
  ['damp','paint','paint',{paper:'mold',news:'news'}],
  ['leak','roof','roof',{paint:'wash',paper:'mold'}],
  ['floor','plank','floor-ok',{rug:'floor-rug',glue:'floor-glue'}],
@@ -41,6 +41,7 @@ test('ten scenes keep fixed order, clues, and one result for every visible remed
 
 test('every wrong remedy can be retried immediately without advancing; rapid inputs are ignored during feedback',()=>{
  for(const [i,[,right,,wrongs]] of byStage.entries()){
+  if(ratedRoom(byStage[i][0]))continue;
   let s=startStage(i);
   for(const [bad,fx] of Object.entries(wrongs)){
    const playing=chooseHouse(s,bad);
@@ -75,9 +76,9 @@ test('a successful animation must settle before Next; every room advances exactl
   assert.equal(showing.phase,'show');assert.equal(showing.result.fx,fx);assert.equal(showing.result.correct,true);
   assert.equal(continueHouse(showing),showing);
   assert.equal(chooseHouse(showing,right),showing);
-  const settled=settleHouse(showing);assert.equal(settled.phase,'clear');
+  const settled=settleHouse(showing);assert.equal(settled.phase,ratedRoom(byStage[i][0])?'rated':'clear');
   assert.deepEqual(showing.fixed,byStage.slice(0,i).map(([id])=>id));
-  assert.deepEqual(settled.fixed,byStage.slice(0,i+1).map(([id])=>id));
+  if(!ratedRoom(byStage[i][0]))assert.deepEqual(settled.fixed,byStage.slice(0,i+1).map(([id])=>id));
   assert.ok(Object.isFrozen(settled.fixed));
   assert.equal(settleHouse(settled),settled);
   s=continueHouse(settled);
@@ -86,7 +87,7 @@ test('a successful animation must settle before Next; every room advances exactl
  }
  assert.equal(s.phase,'finished');assert.equal(s.room,9);
  assert.equal(chooseHouse(s,'roof'),s);
- assert.deepEqual(freshHouse(),{room:0,phase:'choose',selected:null,wrong:0,result:null,fixed:[]});
+ assert.deepEqual(freshHouse(),{room:0,phase:'choose',selected:null,wrong:0,result:null,fixed:[],rated:{}});
  assert.notEqual(freshHouse().fixed,freshHouse().fixed);
 });
 
@@ -99,4 +100,28 @@ test('the damp fix fails on a real ceiling leak and roof repair can still win',(
  const next=continueHouse(roof);
  assert.equal(next.phase,'choose');assert.equal(next.wrong,1);assert.equal(ROOMS[next.room].id,'floor');
  assert.ok(next.fixed.includes('damp')&&next.fixed.includes('leak'));
+});
+
+test('all 27 satisfaction combinations finish; accepted choices are scored, never pending previews',()=>{
+ const ids=ROOMS.slice(6,9).map(r=>r.targets);
+ for(const a of ids[0])for(const b of ids[1])for(const c of ids[2]){
+  let s=startStage(6), expected=0;
+  for(const choice of [a,b,c]){
+   const staged=chooseHouse(s,choice), rated=settleHouse(staged);expected+=staged.result.rating;
+   assert.equal(rated.phase,'rated');
+   assert.equal(rated.wrong,0);
+   assert.equal(rated.rated[ROOMS[s.room].id],undefined);
+   const retry=retryHouse(rated);
+   assert.equal(retry.phase,'choose');
+   assert.equal(retry.room,s.room);
+   assert.deepEqual(retry.rated,s.rated);
+   assert.deepEqual(retry.fixed,s.fixed);
+   s=continueHouse(rated);
+   assert.equal(s.rated[ROOMS[rated.room].id],choice);
+  }
+  s=continueHouse(act(s,'deskLamp'));
+  assert.equal(s.phase,'finished');
+  assert.equal(houseScore(s).score,Math.round(100*expected/9));
+  assert.equal(houseScore(s).entries.length,3);
+ }
 });

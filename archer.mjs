@@ -1,3 +1,5 @@
+import {gameMetrics} from './arcade-analytics.mjs?v=1';
+const metrics=gameMetrics('archer');
 import * as T from './three.mjs';
 import {fresh,play,step,paths,pads,ally,roadTower,WAVE_COUNT} from './archer-rules.mjs?v=5';
 import {makeArcherAudio} from './archer-audio.mjs?v=4';
@@ -412,12 +414,12 @@ function input(){
  vector.x=right.x*x+down.x*z;vector.z=right.z*x+down.z*z;
  return vector;
 }
-window.addEventListener('keydown',e=>{if(s.status==='playing'&&keyMap[e.key]){unlock();keys.add(e.key);e.preventDefault();}});
+window.addEventListener('keydown',e=>{if(s.status==='playing'&&keyMap[e.key]){unlock();trackArcher();keys.add(e.key);e.preventDefault();}});
 window.addEventListener('keyup',e=>keys.delete(e.key));
 game.addEventListener('pointerdown',unlock,{capture:true,passive:true});
 canvas.addEventListener('pointerdown',e=>{
  if(s.status!=='playing'||e.button!==0||touch)return;
- unlock();const x=e.clientX,y=e.clientY;touch={id:e.pointerId,x,y,dx:0,dy:0};
+ unlock();trackArcher();const x=e.clientX,y=e.clientY;touch={id:e.pointerId,x,y,dx:0,dy:0};
  $('stick').style.left=x+'px';$('stick').style.top=y+'px';$('stick').hidden=false;
  canvas.setPointerCapture?.(e.pointerId);
 });
@@ -430,8 +432,12 @@ function release(){touch=null;keys.clear();$('stick').hidden=true;$('stick').fir
 for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(touch?.id===e.pointerId)release();});
 window.addEventListener('blur',release);
 document.addEventListener('visibilitychange',release);
-$('go').onclick=()=>{unlock();s=fresh();camFresh=true;seen=0;shotSeen=0;waveSeen=0;descriptions={};toastUntil=0;release();play(s);cover('playing');};
-let last=0,anim=0,seen=0,shotSeen=0,waveSeen=0;
+$('go').onclick=()=>{unlock();metrics.replay();trackWave=0;s=fresh();camFresh=true;seen=0;shotSeen=0;waveSeen=0;descriptions={};toastUntil=0;release();play(s);cover('playing');};
+let last=0,anim=0,seen=0,shotSeen=0,waveSeen=0,trackWave=0;
+function trackArcher(){
+ const wave=s.wave||1;if(trackWave!==0)return;
+ trackWave=wave;metrics.attempt(wave);
+}
 function frame(now){
  const dt=last?Math.min(.048,(now-last)/1000):0;last=now;
  if(!document.hidden){
@@ -439,6 +445,11 @@ function frame(now){
   for(const e of s.fx)if(e.id>seen){seen=e.id;sfx.play(e.type==='heroHit'?'hero-damage':e.type);}
   for(const e of s.shots)if(e.id>shotSeen){shotSeen=e.id;if(!e.burstIndex)sfx.play('bow');}
   if(s.wave>waveSeen&&s.hold===0){waveSeen=s.wave;if(waveSeen>3)sfx.play('wave');}
+  if(trackWave&&s.wave>trackWave){
+   metrics.clear(trackWave);trackWave=s.wave;metrics.attempt(trackWave);
+  }
+  if(trackWave&&before!==s.status&&s.status==='won'){metrics.clear(trackWave);metrics.finish();}
+  if(trackWave&&before!==s.status&&s.status==='lost'){metrics.fail(trackWave,s.lossReason);metrics.gameFail(s.lossReason);}
   checkUpgrades();
   if(before!==s.status){release();cover(s.status);}
   paint(anim,dt);

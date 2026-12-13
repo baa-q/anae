@@ -1,3 +1,5 @@
+import {gameMetrics} from './arcade-analytics.mjs?v=1';
+const metrics=gameMetrics('ice');
 import {BULK_ORDER,startBulkOrder,tickBulkOrder,handOffBulkOrder,stashMarketStock,openOrderStock,restoreMarketStock} from './ice-bulk-order.mjs?v=30';
 import {manualCutPose,cutterPhase} from './ice-manual-cutter.mjs?v=29';
 import {cargoStyle,cargoSlot,handAnchors,actorScale,makeCargoMotion} from './ice-cargo-motion.mjs?v=30';
@@ -208,7 +210,8 @@ el('path',{d:'M-17 0 0-10 16-1 0 9Z',fill:'#f0cd8a',stroke:'#805738','stroke-wid
 el('path',{d:'M-9-4 8 4 M-14-1 3 7 M-4-7 13 1',stroke:'#af754a','stroke-width':.8,opacity:.7},orderCrate);
 el('path',{d:'M-6 6v11l5 3V9Zm12-2v13l5-3V1Z',fill:'#b7eee9',stroke:'#62988d','stroke-width':.55},orderCrate);
 el('path',{d:'M0-19v12 M-4-17l8 8 M4-17l-8 8',stroke:'#d0fff4','stroke-width':1.7,'stroke-linecap':'round'},orderCrate);
-let completionAt=Infinity,completed=false,bulk=null,stash=null,bulkResultAt=Infinity;
+let completionAt=Infinity,completed=false,bulk=null,stash=null,bulkResultAt=Infinity,marketStarted=false,bulkAttempts=0;
+function trackMarket(){if(!marketStarted){marketStarted=true;metrics.attempt(1);}}
 const cargo=makeCargoMotion();
 const bases={
  dock:()=>({...spots.raw,z:spots.raw.y+8}),tray:()=>({...spots.packed,z:spots.packed.y+7}),
@@ -270,6 +273,7 @@ function showOrderDialog(kind){
 }
 function enterBulkOrder(){
  if(!completed)return;
+ if(bulkAttempts++)metrics.retry(2);metrics.attempt(2);
  if(!stash)stash={stock:stashMarketStock(s,t),p:{...p}};
  if(finishDialog.open)finishDialog.close();
  clearOrderAnimations();openOrderStock(s,t);
@@ -299,7 +303,7 @@ function fulfillOrder(){
   cargo.add('fillet',from,end,t,i,{wait:i*.021,life:.27});
  }
  say(`특급 상자가 ${batch}개를 받았어요!`,.78);
- if(bulk.phase==='won'){bulkResultAt=t+.48;stopInput();}
+ if(bulk.phase==='won'){metrics.clear(2);bulkResultAt=t+.48;stopInput();}
 }
 const cargoArtId={fish:'river-prey',fillet:'river-steak',cash:'river-note'};
 function cargoSprite(kind,x,y,bx,z,scale=1,alpha=1){
@@ -599,7 +603,7 @@ function render(){
  painter.finish(ropes);stats();
 }
 const moves={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
-window.addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(moves[k]&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();keyDir[k]=moves[k];goal=null;}});
+window.addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(moves[k]&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();trackMarket();keyDir[k]=moves[k];goal=null;}});
 window.addEventListener('keyup',e=>delete keyDir[e.key.length===1?e.key.toLowerCase():e.key]);
 function world(e){const hit=pointOnMap(e.clientX,e.clientY,map.getBoundingClientRect());return snap(hit.x,hit.y);}
 $('ice').addEventListener('pointerdown',e=>{
@@ -613,13 +617,14 @@ $('ice').addEventListener('pointermove',e=>{
  const a=gesture;if(!a||a.id!==e.pointerId)return;
  const dx=e.clientX-a.ox,dy=e.clientY-a.oy,len=Math.hypot(dx,dy);
  if(len<8&&!a.drag)return;
- a.drag=true;goal=null;
+ a.drag=true;trackMarket();goal=null;
  const rect=map.getBoundingClientRect(), wx=dx*SIZE.w/rect.width, wy=dy*SIZE.h/rect.height;
  const l=Math.hypot(wx,wy);a.x=wx/Math.max(l,1);a.y=wy/Math.max(l,1);
  stick.hidden=false;stick.style.left=a.ox+'px';stick.style.top=a.oy+'px';knob.style.transform=`translate(${dx*19/Math.max(19,len)}px,${dy*19/Math.max(19,len)}px)`;
 });
 function stop(e,bail){
  const a=gesture;if(!a||e.pointerId!==a.id)return;
+ if(!bail)trackMarket();
  if(!a.drag&&!bail){goal=world(e);
   if(stations[a.station])goal=stations[a.station];
   if(a.fish!=null&&fish[+a.fish])goal={x:fish[+a.fish].x,y:fish[+a.fish].y};
@@ -635,7 +640,7 @@ function frame(now){
  if(finishDialog.open){last=null;frameId=requestAnimationFrame(frame);return;}
  const dt=last===null?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;t+=dt;
  if(bulk?.phase==='active'&&tickBulkOrder(bulk,dt)==='lost'){
-  bulkResultAt=t;stopInput();
+  metrics.fail(2,'timeout');bulkResultAt=t;stopInput();
  }
  if(bulk&&bulk.phase!=='active'&&t>=bulkResultAt){
   bulkResultAt=Infinity;render();showOrderDialog(bulk.phase);frameId=requestAnimationFrame(frame);return;
@@ -683,7 +688,7 @@ function frame(now){
   }
  }
  if(!completed&&t>=completionAt){
-  completed=true;showOrderDialog('intro');
+  completed=true;metrics.clear(1);metrics.finish(true);showOrderDialog('intro');
  }
  if(now-lastDraw>=1000/DRAW_RATE-2){
   followCamera(Math.min(.08,Math.max(0,(now-lastDraw)/1000)));render();lastDraw=now;
