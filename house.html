@@ -1,9 +1,9 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172031"><title>낡은 집 수리 · 아!내가 한다</title>
-<link rel="stylesheet" href="./house.css?v=4"><link rel="stylesheet" href="./release-ui.css?v=32"></head>
+<link rel="stylesheet" href="./house.css?v=5"><link rel="stylesheet" href="./release-ui.css?v=32"></head>
 <body><main id="house" class="house" aria-label="낡은 집 수리">
 <header class="house-nav">
-<a href="./?v=41">‹ 게임 목록</a><h1>낡은 집 수리<small>첫눈 오두막</small></h1>
-<div class="house-tools"><button type="button" id="mute" aria-pressed="false" aria-label="효과음 끄기">🔊</button><!-- release:start --><span class="release-meta" data-release="house" aria-label="게임 버전 및 업데이트 날짜"><b>v4</b><time datetime="2026-12-13">2026.12.13</time></span><!-- release:end --></div>
+<a href="./?v=42">‹ 게임 목록</a><h1>낡은 집 수리<small>첫눈 오두막</small></h1>
+<div class="house-tools"><button type="button" id="mute" aria-pressed="false" aria-label="효과음 끄기">🔊</button><!-- release:start --><span class="release-meta" data-release="house" aria-label="게임 버전 및 업데이트 날짜"><b>v5</b><time datetime="2026-12-13">2026.12.13</time></span><!-- release:end --></div>
 </header>
 <div class="house-story"><div class="house-step" id="step"></div><h2 id="room-title"></h2><p id="room-prompt"></p><p id="room-clue"></p></div>
 <div class="scene-slot">
@@ -20,6 +20,7 @@
    <img class="art-layer rug-layer" src="./house-story-rug-v4.webp" alt="" width="576" height="768">
    <img class="art-layer lamp-layer" src="./house-story-lamp-v4.webp" alt="" width="576" height="768">
    <img class="art-layer smile-layer" src="./house-story-smile-v4.webp" alt="" width="576" height="768">
+   <img class="art-layer disappointed-layer" src="./house-family-disappointed-v5.webp" alt="" width="576" height="768">
   </div>
   <img class="repair-leg" src="./house-loose-leg-v3.webp" alt="" aria-hidden="true">
   <img class="set-piece hearth-fire" alt="" src="./house-fire-v3.webp">
@@ -39,7 +40,7 @@
  <div id="outcome-actions" class="house-outcome" hidden>
   <button type="button" id="advance">다음</button>
   <button type="button" id="retry-choice" hidden>다시 고르기</button>
-  <a id="more-games" href="./?v=41" hidden>다른 게임</a>
+  <a id="more-games" href="./?v=42" hidden>다른 게임</a>
  </div>
  <div class="house-support" id="house-support" hidden><a id="support-house" target="_blank" rel="noopener noreferrer"></a><small>선택 후원 · 플레이는 그대로 무료</small></div>
 </div>
@@ -47,4 +48,4 @@
 </div>
 <footer class="house-ending" id="house-ending" aria-label="오두막 완성 메뉴" hidden></footer>
 <noscript>낡은 집을 수리하려면 자바스크립트가 필요해요.</noscript>
-</main><script type="module" src="./house.mjs?v=4"></script></body></html>
+</main><script type="module" src="./house.mjs?v=5"></script></body></html>

@@ -159,3 +159,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #ffdaa1;outline-offset:2p
 .house-frame.active{animation:house-paint-reveal .44s ease-out both}
 @keyframes house-paint-reveal{from{opacity:0}to{opacity:1}}
 .alt-prop{background-image:url('./house-alt-decor-v4.webp')}
+
+/* Choice bubbles show only the clean painted object; button names stay accessible. */
+.house-choices button{padding:3px}
+.house-choices .house-icon{width:83%;background-image:url('./house-icons-basic-v5.webp')}
+.house-choices .house-icon.wide-atlas{background-image:url('./house-icons-repair-v5.webp')}
+.house-choices .house-icon.decor-atlas{background-image:url('./house-icons-decor-v5.webp')}
+.disappointed-layer{opacity:0;transform-origin:25% 75%;transition:opacity .15s ease,transform .18s ease;transform:translateY(-.5%)}
+.scene[data-reaction=lose] .disappointed-layer{opacity:1;transform:none}
+.scene[data-reaction=mild] .disappointed-layer{opacity:.70;transform:none}
