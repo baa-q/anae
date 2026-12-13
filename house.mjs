@@ -17,12 +17,12 @@ const recipes={
 const newIcons=['cushion','wedge','bowl','towel','gasket','logs','broom','vent','rug','glue','plank'];
 // First pair is the spot being repaired; remaining pairs are clear space around it.
 const anchors={
- wind:[[21,39],[16,20],[43,29]],chair:[[68,79],[62,59],[83,72]],
- damp:[[64,40],[49,26],[76,25],[84,46]],leak:[[68,23],[43,21],[59,41],[86,35]],
- floor:[[71,87],[62,68],[86,72],[49,89]],sink:[[17,56],[15,31],[40,39],[40,56]],
- hearth:[[87,67],[68,45],[87,45],[71,65]],
- curtain:[[23,40],[14,19],[46,27],[45,47]],rug:[[80,71],[58,61],[81,52],[86,86]],
- lamp:[[57,59],[57,29],[80,37],[36,46]]
+ wind:[[23,34],[13,15],[46,24]],chair:[[65,74],[56,57],[86,70]],
+ damp:[[63,37],[46,19],[73,19],[84,40]],leak:[[67,16],[42,16],[63,36],[87,24]],
+ floor:[[64,88],[56,68],[87,73],[86,91]],sink:[[12,52],[13,34],[39,41],[36,59]],
+ hearth:[[95,72],[68,43],[89,42],[70,63]],
+ curtain:[[24,39],[15,16],[48,28],[45,50]],rug:[[76,83],[52,67],[76,59],[86,89]],
+ lamp:[[55,61],[56,29],[80,39],[35,48]]
 };
 const stylingRooms=new Set(['curtain','rug','lamp']);
 const decorIcons=['blackout','sheer','screen','rug','flatmat','smallmat','pendant','deskLamp','candle'];
@@ -94,8 +94,19 @@ function render(){
  scene.dataset.fx=fx??'';
  scene.dataset.reaction=finished?'win':reaction;
  $('actions').dataset.mode=status;
- const phaseLabel=styled?'홈스타일링':room.id==='sink'||room.id==='hearth'?'설비 수리':'집 살리기';
- $('step').textContent=finished?'오두막 완성':(state.room+1)+' / '+ROOMS.length+' · '+phaseLabel;
+ $('step').textContent=finished?'오두막 완성':(state.room+1)+' / '+ROOMS.length;
+ const fixedFrames=['wind','chair','damp','leak','floor','sink'];
+ const frame=Math.max(1,fixedFrames.reduce((n,id,i)=>fixed.has(id)?i+1:n,1));
+ if(scene.dataset.frame!==String(frame)){
+  const previousFrame=Number(scene.dataset.frame||1);
+  scene.dataset.frame=String(frame);
+  $('house-paint').querySelectorAll('[data-frame]').forEach(img=>{
+   const n=Number(img.dataset.frame);
+   img.classList.toggle('covered',frame>previousFrame&&n===previousFrame);
+   img.classList.toggle('active',n===frame);
+  });
+ }
+ $('house').classList.toggle('house-finished',finished);
  $('room-title').textContent=finished?'따뜻한 우리 집':room.title;
  $('room-prompt').textContent=finished?'처음부터 하나씩 고쳐 온 바로 그 방이에요.':room.prompt;
  $('room-clue').textContent=finished?'':room.clue;
@@ -123,18 +134,22 @@ function render(){
  msg.textContent=['miss','clear','rated'].includes(status)?(status==='rated'?(state.result.rating===3?'딱 좋아요 · ':state.result.rating===2?'조금 아쉬워요 · ':'가족은 다른 방법이 더 좋겠대요 · '):'')+state.result.text:'';
  const quick=status==='show'&&!state.result.correct&&state.result.rating===null;
  const end=$('outcome-actions');end.hidden=choose||(status==='show'&&!quick);
- next.textContent=finished?'한 판 더':(status==='miss'||quick)?'다시 고르기':state.room+1===ROOMS.length?'완성된 집 보기':state.room===6?'집 꾸미기':styled?'다음 꾸미기':'다음 수리';
+ next.textContent=finished?'한 판 더':(status==='miss'||quick)?'다시 고르기':state.room+1===ROOMS.length?'완성된 집 보기':'다음';
  $('retry-choice').hidden=status!=='rated';
  $('more-games').hidden=!finished;
- $('house-support').hidden=!finished||!hasDonation;
- const score=$('house-score');
+ const support=$('house-support'),ending=$('house-ending'),score=$('house-score');
+ support.hidden=!finished||!hasDonation;
+ ending.hidden=!finished;
+ const parent=finished?ending:$('actions');
+ if(end.parentElement!==parent)parent.append(end,support);
  score.hidden=!finished;
+ if(!finished)score.open=false;
  if(finished){
-  const result=houseScore(state), title=document.createElement('strong'),why=document.createElement('ul'),tip=document.createElement('small');
-  title.textContent='가족 만족도 '+result.score+' / 100';
+  const result=houseScore(state),why=document.createElement('ul'),tip=document.createElement('small');
+  $('house-score-title').textContent='가족 만족도 '+result.score+' / 100';
   for(const entry of result.entries){const li=document.createElement('li');li.textContent=entry.text;why.append(li);}
-  tip.textContent=result.score===100?'세 군데 다 딱 맞게 골랐어요!':'한 판 더 해서 가족 만족도 100점에 도전해 보세요.';
-  score.replaceChildren(title,why,tip);
+  tip.textContent=result.score===100?'세 군데 다 딱 맞게 골랐어요!':'다른 방법으로 다시 해보면 만족도가 얼마나 달라질까요?';
+  $('house-score-detail').replaceChildren(why,tip);
  }
  if(['miss','clear','rated','finished'].includes(status))updateFocus(next);
  if(reduced.matches)draw(performance.now());
@@ -265,13 +280,13 @@ function plankDust(x,y,t,alpha){
 function repairProps(room,fx,t,age){
  const fixed=fx?.endsWith('-ok')||(room==='hearth'&&scene.dataset.hearth==='vent');
  if(room==='chair'){
-  const x=.677,y=.821;
+  const x=.678,y=.802;
   if(!fixed){
    ctx.save();ctx.globalAlpha=.4+.23*Math.sin(t*5);line([[x-.041,y],[x-.069,y+.006]],W*.004,'#eed39b');
    line([[x-.027,y+.009],[x-.052,y+.018]],W*.004,'#eed39b');ctx.restore();
    if(fx==='chair-break')plankDust(x,y,t,Math.max(0,1-age*.52));
   }else{
-   glints([.677,.812],age);
+   glints([.678,.80],age);
   }
  }
  if(room==='sink'){
@@ -288,13 +303,13 @@ function repairProps(room,fx,t,age){
   if(scene.dataset.hearth!=='vent'){
    const more=scene.dataset.hearth==='logs'?1.5:scene.dataset.hearth==='broom'?.68:1;
    for(let i=0;i<15;i++){
-    const u=frac(t*.26+random(i+39));const x=.888-Math.sin(i)*u*.07-u*.11,y=.777-u*.30,rr=(.026+.058*u)*W;
+    const u=frac(t*.26+random(i+39));const x=.962-Math.sin(i)*u*.07-u*.11,y=.725-u*.29,rr=(.026+.058*u)*W;
     radial(x*W,y*H,rr,'rgba(57,54,57,'+(.40*more*(1-u))+')','#4d4b5300');
    }
    if(fx==='hearth-broom')plankDust(.79,.79,t,.8);
   }else{
-   const size=W*(.083+.008*Math.sin(t*9));radial(.899*W,.785*H,size,'#ffd375e0','#ff6d2a00');
-   radial(.898*W,.772*H,W*.20,'#ed985169','#dd753100');glints([.81,.67],age);
+   const size=W*(.083+.008*Math.sin(t*9));radial(.965*W,.72*H,size,'#ffd375e0','#ff6d2a00');
+   radial(.95*W,.72*H,W*.20,'#ed985169','#dd753100');glints([.92,.74],age);
   }
  }
  if(room==='floor'){
@@ -323,8 +338,8 @@ function decorLight(room,fx,t,age){
  if(room==='lamp'){
   if(fx==='lamp-pendant')radial(W*.70,H*.18,W*.24,'#ffe295a6','#ffe29500');
   if(fx==='lamp-candle')radial(W*.675,H*.552,.061*W,'#fff4aa9c','#ffe9a700');
-  if(fx==='lamp-ok'){radial(W*.587,H*.591,W*.20,'#ffde83b7','#ffe18c00');glints([.587,.591],age);}
-  if(!fx)radial(W*.587,H*.591,W*.16,'#26304788','#252e3d00');
+  if(fx==='lamp-ok'){radial(W*.56,H*.619,W*.20,'#ffde83b7','#ffe18c00');glints([.56,.619],age);}
+  if(!fx)radial(W*.56,H*.619,W*.16,'#26304788','#252e3d00');
  }
 }
 function draw(now){
@@ -333,9 +348,9 @@ function draw(now){
  ctx.clearRect(0,0,W,H);
  if(room==='wind'&&fx!=='window'){
   const tape=fx==='tape'&&age<.49,alpha=tape?.13:1;
-  const x=.269,y=.355;
-  line([[.194,.318],[x,y],[.294,.396],[.322,.414]],Math.max(1,W*.005),'#e3f5f9d9');
-  line([[.210,.386],[x,y],[.292,.325]],Math.max(.8,W*.003),'#a9d7e8cc');
+  const x=.229,y=.336;
+  line([[.167,.277],[x,y],[.274,.386],[.300,.409]],Math.max(1,W*.005),'#e3f5f9d9');
+  line([[.185,.382],[x,y],[.260,.291]],Math.max(.8,W*.003),'#a9d7e8cc');
   snow(t,alpha);
   mist(.725,.44,.07,t,.75);
  }
@@ -356,12 +371,12 @@ function draw(now){
   ctx.save();ctx.globalAlpha=Math.max(0,1-age/.55);
   line([[.112,.260],[.448,.260],[.448,.522],[.113,.522],[.112,.260]],Math.max(1,W*.009),'#eac698c2');ctx.restore();
  }
- if(fx==='roof'&&age<.62){ctx.save();ctx.globalAlpha=1-age/.62;line([[.636,.222],[.743,.222]],W*.025,'#9c6942');ctx.restore();}
+ if(fx==='roof'&&age<.62){ctx.save();ctx.globalAlpha=1-age/.62;line([[.576,.133],[.763,.151]],W*.017,'#dbaa71');ctx.restore();}
  if(fx==='window'||fx==='paint'||fx==='roof')glints(fx==='window'?[.26,.37]:fx==='paint'?[.70,.45]:[.69,.22],age);
  if(stylingRooms.has(room)&&state.phase!=='finished')decorLight(room,fx,t,age);
  if(scene.classList.contains('fixed-curtain'))radial(W*.275,H*.40,W*.31,'#ffe6a25b','#ffd88300');
  if(scene.dataset.curtain==='blackout'||scene.dataset.curtain==='screen')radial(W*.263,H*.42,W*.29,scene.dataset.curtain==='blackout'?'#25253c92':'#24253656','#21213100');
- if(scene.classList.contains('fixed-lamp'))radial(W*.575,H*.597,W*.155,'#ffe694b4','#ffe79900');
+ if(scene.classList.contains('fixed-lamp'))radial(W*.56,H*.619,W*.155,'#ffe694b4','#ffe79900');
 }
 function size(){
  if(!ctx)return;

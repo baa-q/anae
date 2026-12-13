@@ -1,48 +1,50 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172031"><title>낡은 집 수리 · 아!내가 한다</title>
-<link rel="stylesheet" href="./house.css?v=3"><link rel="stylesheet" href="./release-ui.css?v=32"></head>
+<link rel="stylesheet" href="./house.css?v=4"><link rel="stylesheet" href="./release-ui.css?v=32"></head>
 <body><main id="house" class="house" aria-label="낡은 집 수리">
 <header class="house-nav">
-<a href="./?v=40">‹ 게임 목록</a><h1>낡은 집 수리<small>첫눈 오두막</small></h1>
-<div class="house-tools"><button type="button" id="mute" aria-pressed="false" aria-label="효과음 끄기">🔊</button><!-- release:start --><span class="release-meta" data-release="house" aria-label="게임 버전 및 업데이트 날짜"><b>v3</b><time datetime="2026-12-13">2026.12.13</time></span><!-- release:end --></div>
+<a href="./?v=41">‹ 게임 목록</a><h1>낡은 집 수리<small>첫눈 오두막</small></h1>
+<div class="house-tools"><button type="button" id="mute" aria-pressed="false" aria-label="효과음 끄기">🔊</button><!-- release:start --><span class="release-meta" data-release="house" aria-label="게임 버전 및 업데이트 날짜"><b>v4</b><time datetime="2026-12-13">2026.12.13</time></span><!-- release:end --></div>
 </header>
 <div class="house-story"><div class="house-step" id="step"></div><h2 id="room-title"></h2><p id="room-prompt"></p><p id="room-clue"></p></div>
 <div class="scene-slot">
  <section id="scene" class="scene" data-room="wind" data-fx="" aria-label="눈 내리는 오두막, 수리할 곳 찾기">
-  <img class="house-art" alt="" src="./house-room.webp?v=1" width="960" height="1280" fetchpriority="high">
-  <div class="room-zone wall-finish" aria-hidden="true"></div>
-  <div class="room-zone roof-finish" aria-hidden="true"></div>
-  <div class="room-zone floor-finish" aria-hidden="true"></div>
-  <div class="room-zone sink-light" aria-hidden="true"></div>
-  <img class="house-reaction reaction-win" alt="" src="./house-cheer.webp?v=2" width="960" height="1280">
-  <img class="house-reaction reaction-lose" alt="" src="./house-disappointed.webp?v=2" width="960" height="1280">
-  <div class="set-piece chair-place"><img alt="" src="./house-prop-chair.webp?v=2"><img class="loose-leg" alt="" src="./house-loose-leg-v3.webp"></div>
-  <img class="set-piece sink-place" alt="" src="./house-prop-sink.webp?v=2">
-  <img class="set-piece hearth-place" alt="" src="./house-prop-hearth.webp?v=2">
+  <div class="house-paint" id="house-paint" aria-hidden="true">
+   <img data-frame="1" class="house-frame active" src="./house-story-frame-1-v4.webp" alt="" width="576" height="768" fetchpriority="high">
+   <img data-frame="2" class="house-frame" src="./house-story-frame-2-v4.webp" alt="" width="576" height="768">
+   <img data-frame="3" class="house-frame" src="./house-story-frame-3-v4.webp" alt="" width="576" height="768">
+   <img data-frame="4" class="house-frame" src="./house-story-frame-4-v4.webp" alt="" width="576" height="768">
+   <img data-frame="5" class="house-frame" src="./house-story-frame-5-v4.webp" alt="" width="576" height="768">
+   <img data-frame="6" class="house-frame" src="./house-story-frame-6-v4.webp" alt="" width="576" height="768">
+   <img class="art-layer hearth-layer" src="./house-story-hearth-v4.webp" alt="" width="576" height="768">
+   <img class="art-layer curtain-layer" src="./house-story-curtain-v4.webp" alt="" width="576" height="768">
+   <img class="art-layer rug-layer" src="./house-story-rug-v4.webp" alt="" width="576" height="768">
+   <img class="art-layer lamp-layer" src="./house-story-lamp-v4.webp" alt="" width="576" height="768">
+   <img class="art-layer smile-layer" src="./house-story-smile-v4.webp" alt="" width="576" height="768">
+  </div>
+  <img class="repair-leg" src="./house-loose-leg-v3.webp" alt="" aria-hidden="true">
   <img class="set-piece hearth-fire" alt="" src="./house-fire-v3.webp">
-  <img class="set-piece door-place" alt="" src="./house-door-v3.webp">
-  <img class="set-piece desk-place" alt="" src="./house-desk-v3.webp">
-  <img class="set-piece curtain-place" alt="" src="./house-placed-curtain.webp?v=2">
-  <img class="set-piece rug-place" alt="" src="./house-placed-rug.webp?v=2">
-  <img class="set-piece lamp-place" alt="" src="./house-placed-lamp.webp?v=2">
-  <img class="set-piece book-place" alt="" src="./house-placed-book.webp?v=2">
   <i class="alt-prop alt-curtain" aria-hidden="true"></i>
   <i class="alt-prop alt-rug" aria-hidden="true"></i>
   <div class="winter-wash" aria-hidden="true"></div><div class="tape" aria-hidden="true"></div>
   <div class="target-marker" id="marker" aria-hidden="true"></div>
   <canvas id="effects" aria-hidden="true"></canvas>
+  <details class="house-score" id="house-score" hidden>
+   <summary id="house-score-title"></summary><div id="house-score-detail"></div>
+  </details>
 <div class="house-action" id="actions">
  
  <div id="choices" class="house-choices" role="group" aria-label="수리 방법 고르기"></div>
- <div class="house-score" id="house-score" hidden></div>
+
  <div class="house-response" aria-live="polite"><p id="feedback"></p></div>
  <div id="outcome-actions" class="house-outcome" hidden>
   <button type="button" id="advance">다음</button>
   <button type="button" id="retry-choice" hidden>다시 고르기</button>
-  <a id="more-games" href="./?v=40" hidden>다른 게임</a>
+  <a id="more-games" href="./?v=41" hidden>다른 게임</a>
  </div>
  <div class="house-support" id="house-support" hidden><a id="support-house" target="_blank" rel="noopener noreferrer"></a><small>선택 후원 · 플레이는 그대로 무료</small></div>
 </div>
  </section>
 </div>
+<footer class="house-ending" id="house-ending" aria-label="오두막 완성 메뉴" hidden></footer>
 <noscript>낡은 집을 수리하려면 자바스크립트가 필요해요.</noscript>
-</main><script type="module" src="./house.mjs?v=3"></script></body></html>
+</main><script type="module" src="./house.mjs?v=4"></script></body></html>

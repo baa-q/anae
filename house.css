@@ -121,3 +121,41 @@ button:focus-visible,a:focus-visible{outline:2px solid #ffdaa1;outline-offset:2p
 .house-support small{color:#fff1d5;text-shadow:0 1px 3px #19212a}
 #stats-note{position:absolute;left:10px;bottom:max(2px,env(safe-area-inset-bottom));max-width:min(96%,420px);background:#172432f5;color:#f7e7ce;padding:2px 7px;border-radius:5px;font-size:.63rem;z-index:8}
 #stats-note summary{cursor:pointer}
+
+/* Same camera throughout; the first six frames accumulate surface repairs.
+   Later art is local so a less fitting curtain or rug still survives to the end. */
+.house-paint,.house-frame,.art-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.house-paint{filter:brightness(.84) saturate(.90);transition:filter .60s ease}
+.scene.fixed-wind .house-paint{filter:none}
+.house-frame,.art-layer{opacity:0;object-fit:fill;transition:opacity .45s ease}
+.house-frame.active{opacity:1}
+.scene.fixed-hearth .hearth-layer,.scene.fixed-curtain .curtain-layer,.scene.fixed-rug .rug-layer,.scene.fixed-lamp .lamp-layer,.scene.fixed-lamp .smile-layer{opacity:1}
+.scene[data-reaction=win]:not(.fixed-lamp) .smile-layer{animation:small-smile .84s ease both}
+@keyframes small-smile{0%{opacity:0}38%,68%{opacity:1}100%{opacity:0}}
+.scene[data-reaction=lose] .house-paint{animation:miss-settle .34s ease}
+@keyframes miss-settle{48%{filter:brightness(.90) saturate(.86)}}
+.repair-leg{position:absolute;pointer-events:none;left:64%;top:79%;width:7.5%;height:10%;object-fit:contain;transform:rotate(49deg);opacity:0;filter:drop-shadow(0 2px 2px #37291e)}
+.scene[data-room=chair]:not(.fixed-chair) .repair-leg{opacity:1}
+.scene[data-fx=chair-break] .repair-leg{animation:broken-leg-v4 .70s ease both}
+@keyframes broken-leg-v4{0%{transform:rotate(49deg)}27%,48%{transform:translate(-14%,-28%) rotate(10deg)}75%,100%{transform:translate(18%,22%) rotate(66deg)}}
+.hearth-fire{left:92%;width:9%;top:70%;height:10%}
+.scene.fixed-hearth .hearth-fire{opacity:0}
+.alt-curtain{left:12%;top:17%;width:30%;height:37%}
+.alt-rug{left:60%;top:77%;width:29%;height:17%}
+.house.house-finished{grid-template-rows:auto auto minmax(0,1fr) auto}
+.house-ending{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;width:min(94%,520px);justify-self:center;padding:2px 0}
+.house-ending .house-support a{padding-top:2px}
+.house-score{position:absolute;top:2.6%;right:2.6%;width:auto;max-width:min(94%,310px);z-index:6;padding:4px 8px;color:#ffe6aa;background:#172432ec;text-align:left}
+.house-score summary{cursor:pointer;font-weight:850;padding:4px 0;white-space:nowrap}
+#house-score-detail{border-top:1px solid #e7c29a55;padding:4px 1px}
+#house-score-detail li{margin-bottom:3px}
+@media(max-width:360px){.house-ending{gap:5px}.house-ending .house-outcome>*{padding-inline:6px}.house-ending .house-support{font-size:.69rem}}
+@media(orientation:landscape) and (max-height:620px){
+ .house.house-finished{grid-template-rows:auto minmax(0,1fr) auto}
+ .house-ending{grid-column:1/-1}
+}
+.house-frame{transition:none}
+.house-frame.covered{opacity:1}
+.house-frame.active{animation:house-paint-reveal .44s ease-out both}
+@keyframes house-paint-reveal{from{opacity:0}to{opacity:1}}
+.alt-prop{background-image:url('./house-alt-decor-v4.webp')}
