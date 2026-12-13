@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 const local=name=>new URL(name,import.meta.url);
 const versions=JSON.parse(readFileSync(local('versions.json'),'utf8'));
-const pages={index:'site',bridge:'bridge',pins:'pins',ice:'ice','ice-models':'ice',archer:'archer',house:'house'};
+const pages={index:'site',bridge:'bridge',pins:'pins',ice:'ice','ice-models':'ice',archer:'archer',house:'house',tower:'tower'};
 for(const [file,id] of Object.entries(pages)){
  const {version,date}=versions[id];
  if(!/^v\d+$/.test(version)||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Invalid release: '+id);
