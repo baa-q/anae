@@ -1,3 +1,4 @@
+import {fenceRuns} from "./ice-depth.mjs?v=28";
 // Original vector artwork for the fixed 640 × 800 quarter-view world.
 // Runtime places avatars, currents, build machines and interaction pads over this static ground.
 const use=(id,x,y,s=1)=>`<use href="#river-${id}" transform="translate(${x} ${y}) scale(${s})"/>`;
@@ -120,8 +121,8 @@ export function riverSvg(){return `
 <path d="M37 455 251 333 590 523 377 646Z" fill="none" stroke="#ead0bf" opacity=".38" stroke-width="2"/>
 <g clip-path="url(#river-yard-clip)">${grit}<path d="m209 387 169 87 110 58m-268-9 158 75 68 5" fill="none" stroke="#a97e65" stroke-width="5" opacity=".092" stroke-linecap="round"/></g>
 <!-- Back fence/shore hatch is open by the rod, as in the reference. -->
-${fence([69,430],[140,388])}
-${fence([187,360],[246,327])}
+${fence(...fenceRuns[0])}
+${fence(...fenceRuns[1])}
 <g aria-hidden="true"><ellipse cx="128" cy="405" rx="91" ry="19" fill="url(#river-cast-shadow)" transform="rotate(-13 128 405)"/></g>
 <!-- Both workstations use the same +/- .56 floor axes as the walls and fences. -->
 <g data-world-id="market">
@@ -138,10 +139,14 @@ ${fence([187,360],[246,327])}
  <path d="M173 433l21-12v5l-21 12Z" fill="#6a6150"/><path d="M173 433l21-12" stroke="#f6d595" stroke-width="1.2"/>
 </g>
 <g aria-hidden="true">
- <path d="M88 437 104 428 122 438v6l-18 10-16-9Z" fill="#776041" stroke="#64533c"/>
- <path d="M88 437 104 428 122 438l-18 9Z" fill="#cbb581" stroke="#eedab1" stroke-width="1.3"/>
- <path d="M94 437l10-5 11 6-11 5Z" fill="#4f673d"/>
- <path d="M93 449l11 6 15-9" fill="none" stroke="#563f2a" opacity=".5"/>
+ <ellipse cx="105" cy="447" rx="20" ry="8" fill="url(#river-cast-shadow)"/>
+ <path d="M85 437l19 10.64v6.1L85 443Z" fill="#795744" stroke="#74563b" stroke-width=".8"/>
+ <path d="M104 447.64L123 437v6l-19 10.74Z" fill="#a2744b" stroke="#74563b" stroke-width=".8"/>
+ <g transform="matrix(1 -.56 1 .56 85 437)">
+  <rect width="19" height="19" rx="1.6" fill="url(#river-gold-wood)" stroke="#815f42"/>
+  <rect x="2.6" y="2.6" width="13.8" height="13.8" rx="1.2" fill="#51523b" stroke="#ebc691" stroke-width="1.1"/>
+  <path d="M1 18h17v-17" fill="none" stroke="#f9d6a0" opacity=".76"/>
+ </g>
 </g>
 <!-- Brown cabin split into left/right wall planes; roof and working window on shore. -->
 <!-- Recruitment cabin on the same ground axes as the yard. -->
@@ -170,7 +175,6 @@ ${fence([187,360],[246,327])}
  <path d="M-20-73 25-48-2-8-47-32Z" fill="#f3f8f7" stroke="#a4b9c5" stroke-width=".72"/>
  <path d="M-15-70 1-72l39 22-14 1Z" fill="#dce8ed"/>
  <path d="M-47-32-2-8l4-4 5 1 4-6 4 1 2-4 8-8-6 3-5 6-9 3-4 5-3-1Z" fill="#d1e3eb" opacity=".88"/>
- <g transform="translate(-22 12)"><ellipse cx="2" cy="7" rx="10" ry="4.8" fill="#65787d" opacity=".35"/><path d="M-2-16h2v22h-2" fill="#788c95"/><circle cx="-1" cy="-11" r="10" fill="#39858e" stroke="#e7f7ef" stroke-width="1.4"/><circle cx="-4" cy="-13" r="2" fill="#ffe6a8"/><circle cx="2" cy="-12" r="1.85" fill="#ffe6a8"/><path d="M-7-8q3-3.4 6 .4m0 .8q2.6-3.3 6 .3" fill="none" stroke="#fff1c8" stroke-width="1.35" stroke-linecap="round"/></g>
 </g>
 <!-- Steel prep bench, its insulated blue takeaway bin, and the raw stock rack. -->
 <g data-world-id="cut">
@@ -194,8 +198,8 @@ ${fence([187,360],[246,327])}
  <path d="M468 469 481 462 494 469l-13 8Z" fill="#8eb9c4" stroke="#d1edf1" stroke-width="1.05"/>
 </g>
 <!-- Non-interactive foreground fence is drawn after the yard to keep the raised edge legible. -->
-${fence([89,492],[377,655])}
-${fence([377,655],[602,522])}
+${fence(...fenceRuns[2])}
+${fence(...fenceRuns[3])}
 <path d="m47 673 83 16 66 51 96 47M552 640l-38 28-22 4-45 39" fill="none" stroke="#91a5bd" opacity=".36" stroke-width="3"/>
 <g opacity=".84">${[[104,646,.61],[166,679,.42],[277,720,.72],[378,763,.62],[544,711,.50],[575,582,.56],[26,738,.56]].map(([x,y,s])=>use('rock',x,y,s)).join('')}</g>
 <g>${foreground.map(tree).join('')}</g>

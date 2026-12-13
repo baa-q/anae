@@ -13,3 +13,17 @@
 /* iOS long press must not select text/SVG or open a callout over the game. */
 #ice,#ice *{ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none }
 #ice .river-button[hidden]{display:none}
+
+/* Use one isometric scale on both axes; the follow camera fills the phone. */
+#ice .ice-stage{height:auto;min-height:0;aspect-ratio:4/5}
+.ice-fillet-icon{width:1.18em;height:.91em;object-fit:contain;vertical-align:-.09em;filter:drop-shadow(0 1px 1px #071629)}
+#ice-complete{margin:auto;width:min(360px,calc(100% - 30px));max-width:none;border:1px solid #c9f2ff99;border-radius:22px;background:#143450;color:#f3f9ff;padding:22px;text-align:center;box-shadow:0 17px 58px #0a233c99}
+#ice-complete::backdrop{background:#122e47aa}
+#ice-complete h2{margin:5px 0 8px;font-size:1.75rem}
+#ice-complete p{margin:0 0 18px;color:#def0fb;line-height:1.48}
+.ice-finish-deco{font-size:1.7rem}
+.ice-finish-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.ice-finish-actions a,#ice-complete button{min-height:44px;padding:0 13px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font:inherit;font-weight:750}
+.ice-finish-actions a{background:#fce1a0;color:#1c3045}
+.ice-finish-actions a:nth-child(2){background:#b7ebe8}
+#ice-complete button{margin-top:6px;border:0;background:none;color:#cef0f3;cursor:pointer}

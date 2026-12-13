@@ -4,7 +4,7 @@ function followAxis(value,viewport,origin,extent,anchor){
  return clamp(viewport*anchor-value*extent-origin,viewport-origin-extent,-origin);
 }
 export function cameraTarget(hero,scene,viewport){
- const zoom=Math.min(2.35,Math.max(viewport.w/scene.w,viewport.h/scene.h,viewport.w/viewport.h<.8?1.55:1.32));
+ const zoom=Math.min(2.65,Math.max(viewport.w/scene.w,viewport.h/scene.h)*(viewport.w/viewport.h<.8?1.24:1.34));
  return {zoom,
   x:followAxis(hero.x/640,viewport.w,scene.x,scene.w*zoom,.5),
   y:followAxis(hero.y/800,viewport.h,scene.y,scene.h*zoom,.55)};

@@ -103,7 +103,7 @@ export function machines(s,t,ev=[]){
   if(s.dock.length+Object.keys(s.helperHauls).length<RAW_DOCK_MAX){s.rodHaul=t+.72;ev.push('rod');}
  }
  if(s.feedTransit&&t>=s.feedTransit.arrive){
-  s.cutTray.push(s.feedTransit.value);s.feedTransit=null;
+  s.cutTray.push(s.feedTransit.value);s.feedTransit=null;ev.push('cut-done');
  }
  if(s.bought.belt&&!s.feedTransit&&t>=s.beltDue&&s.dock.length>2&&s.cutTray.length<STOCK_MAX){
   s.beltDue=t+.72;s.feedTransit={value:s.dock.shift(),arrive:s.beltDue};ev.push('belt');
@@ -121,7 +121,7 @@ export function machines(s,t,ev=[]){
  }
  // Only an installed, visible second belt may move stock to the counter.
  if(s.saleTransit&&t>=s.saleTransit.arrive){
-  s.counter.push(s.saleTransit.value);s.saleTransit=null;
+  s.counter.push(s.saleTransit.value);s.saleTransit=null;ev.push('sell-done');
  }
  if(s.bought.sellBelt&&!s.saleTransit&&t>=s.sellBeltDue&&s.cutTray.length&&s.counter.length<STOCK_MAX){
   s.sellBeltDue=t+.76;s.saleTransit={value:s.cutTray.shift(),arrive:s.sellBeltDue};ev.push('sellBelt');

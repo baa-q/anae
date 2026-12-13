@@ -1,4 +1,4 @@
-import {occluders,behind} from './ice-depth.mjs?v=26';
+import {occluders,behind,postMasks} from './ice-depth.mjs?v=28';
 import {sheets,TILE} from './ice-model-sprites.mjs?v=20';
 // All moving mesh sprites share one viewport-sized surface and one image per sheet.
 export function makeIceCanvas(canvas,mobile){
@@ -17,7 +17,7 @@ export function makeIceCanvas(canvas,mobile){
  function begin(scene,viewport,cam){
   count=0;if(!ctx||!scene||!viewport||!cam)return;
   w=viewport.w;h=viewport.h;
-  dpr=Math.min(devicePixelRatio||1,mobile?1:1.35);
+  dpr=Math.min(devicePixelRatio||1,mobile?1.48:1.35,Math.max(1,Math.sqrt(980000/(w*h))));
   const bw=Math.round(w*dpr),bh=Math.round(h*dpr);
   if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;canvas.dataset.renderer='canvas';}
   originX=scene.x+cam.x;originY=scene.y+cam.y;
@@ -72,7 +72,18 @@ export function makeIceCanvas(canvas,mobile){
   }
   for(let i=0;i<count;i++){
    const a=queue[i];
-   const mask=clipBehind(a.anchor,a.z);
+   let mask=clipBehind(a.anchor,a.z);
+   postMasks(a.anchor,a.z,(a.x-originX)/scaleX,(a.x+a.w-originX)/scaleX,
+    (a.y-originY)/scaleY,(a.y+a.h-originY)/scaleY,(px,py)=>{
+     if(!mask){ctx.save();mask=true;}
+     const x=originX+px*scaleX,y=originY+py*scaleY,sx=scaleX,sy=scaleY;
+     ctx.beginPath();ctx.rect(-1,-1,w+2,h+2);
+     ctx.moveTo(x-6.7*sx,y-15*sy);
+     ctx.bezierCurveTo(x-6.7*sx,y-20.7*sy,x+6.7*sx,y-20.7*sy,x+6.7*sx,y-15*sy);
+     ctx.lineTo(x+6.7*sx,y-sy);
+     ctx.bezierCurveTo(x+6.7*sx,y+5*sy,x-6.7*sx,y+5*sy,x-6.7*sx,y-sy);
+     ctx.closePath();ctx.clip('evenodd');
+    });
    ctx.globalAlpha=a.alpha;
    if(a.sprite)ctx.drawImage(a.img,a.sx,a.sy,TILE,TILE,a.x,a.y,a.w,a.h);
    else ctx.drawImage(a.img,a.x,a.y,a.w,a.h);
