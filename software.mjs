@@ -8,9 +8,9 @@ export function softwareRenderer(old){
  const mv=new T.Matrix4(), im=new T.Matrix4(), world=new T.Matrix4(), vector=new T.Vector3();
  let W=1,H=1,pixel=1;
  const sprites=new Map();
- function sprite(color,dome){const key=color+String(dome);if(sprites.has(key))return sprites.get(key);
+ function sprite(color,dome,soft=false){const key=color+String(dome)+String(soft);if(sprites.has(key))return sprites.get(key);
   const c=document.createElement('canvas');c.width=c.height=64;const f=c.getContext('2d'),g=f.createRadialGradient(20,14,1,34,34,42);g.addColorStop(0,'#fff');g.addColorStop(.28,color);g.addColorStop(.75,color);g.addColorStop(1,'#16252e');
-  f.fillStyle=g;f.beginPath();if(dome){f.moveTo(1,44);f.bezierCurveTo(3,2,61,2,63,44);f.quadraticCurveTo(32,58,1,44);}else f.ellipse(32,32,31,31,0,0,Math.PI*2);f.fill();sprites.set(key,c);return c;}
+  f.fillStyle=g;f.beginPath();if(dome){f.moveTo(1,44);f.bezierCurveTo(3,2,61,2,63,44);f.quadraticCurveTo(32,58,1,44);}else if(soft&&typeof f.roundRect==='function')f.roundRect(2,2,60,60,18);else f.ellipse(32,32,31,31,0,0,Math.PI*2);f.fill();sprites.set(key,c);return c;}
  return {
   domElement:canvas,
   setPixelRatio(v){pixel=Math.min(1.25,v);},
@@ -21,10 +21,10 @@ export function softwareRenderer(old){
    function draw(m,wm){
     mv.multiplyMatrices(camera.matrixWorldInverse,wm);
     const z0=mv.elements[14]; if(z0>-0.2||z0<-128)return;
-    if(m.userData.figure&&m.geometry.type==='SphereGeometry'){
+    if((m.userData.figure&&(m.geometry.type==='SphereGeometry'||m.geometry.userData.soft||m.geometry.type==='CylinderGeometry')||m.geometry.userData.soft&&m.parent?.userData?.reward)){
      const e=mv.elements, tx=W*.5+e[12]*(-sx/z0),ty=H*.5-e[13]*(-sy/z0),dw=Math.hypot(e[0],e[4],e[8])*sx/-z0,dh=Math.hypot(e[1],e[5],e[9])*sy/-z0;
-     const dome=m.geometry.parameters.thetaLength<Math.PI*.8;
-     polygons.push([z0+(dome?.015:0),null,sprite('#'+m.material.color.getHexString(),dome),1,3,tx-dw/2,ty-dh/2,dw,dh]);return;
+     const dome=m.geometry.type==='SphereGeometry'&&m.geometry.parameters.thetaLength<Math.PI*.8;
+     polygons.push([z0+(dome?.015:0),null,sprite('#'+m.material.color.getHexString(),dome,!!m.geometry.userData.soft),1,3,tx-dw/2,ty-dh/2,dw,dh]);return;
     }
     if(m.geometry.type==='CircleGeometry'){
      const e=mv.elements,tx=W*.5+e[12]*(-sx/z0),ty=H*.5-e[13]*(-sy/z0),dw=Math.hypot(e[0],e[4],e[8])*sx/-z0,dh=Math.hypot(e[1],e[5],e[9])*sy/-z0;

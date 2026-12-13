@@ -1,6 +1,6 @@
 import {brushSprite} from './pin-brush-art.mjs?v=23';
-import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin,pinBlockMessage} from './pin-rules.mjs?v=24';
-import {boardArt,cargoArt} from './pin-board-art.mjs?v=24';
+import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=25';
+import {boardArt,cargoArt} from './pin-board-art.mjs?v=25';
 const $=x=>document.getElementById(x),board=$('pin-board'),controls=$('pin-controls');
 const mark=(s)=>document.createElementNS('http://www.w3.org/2000/svg',s);
 const themes=['snow','hearth','greenhouse','workshop','dawn','snow'];
@@ -60,8 +60,6 @@ function showMessage(message){if(message&&$('pin-message').textContent!==message
 function play(id){
  const level=levels[idx],now=state,handle=handleNodes.get(id);
  if(state.phase!=='play'||handle.disabled||state.pins.has(id))return;
- const blocked=pinBlockMessage(level,state,id);
- if(blocked){state.message=blocked;showMessage(blocked);return;}
  const focused=document.activeElement===handle||document.activeElement===document.body;
  handle.disabled=true;
  pinBars.get(id).classList.add('is-pulled');
@@ -69,11 +67,6 @@ function play(id){
  if(focused)[...handleNodes.values()].find(x=>!x.disabled)?.focus({preventScroll:true});
  const release=()=>{
   if(now!==state||!pullPin(level,state,id))return;
-  if(level.jump){
-   $('pin-lock-'+id)?.setAttribute('opacity','0');
-   if(id==='bottom')$('pin-jump-cable-bottom')?.setAttribute('opacity','0');
-   if(id==='middle')$('pin-jump-cable-top')?.setAttribute('opacity','0');
-  }
   showMessage(state.message);
  };
  // Keep the support closed until the ring has visibly slid beyond its slot.

@@ -88,8 +88,8 @@ export const levels=[
   ],{heat:{x:129,y:171,w:63,h:67},hint:'왼쪽은 물로 식히고, 오른쪽은 먼저 풀어도 돼요. 양쪽 금화를 모아 아래 출구를 열어요.'}),
  level('낙하 통의 공중 점프','dawn','아래쪽부터 핀을 빼서 금화가 틈을 뛰어넘게 해요',[
   pin('gold','위쪽 금화 핀','gold',65,91,117,91,['gold']),
-  pin('middle','중간 걸림 핀','exit',65,156,131,183,['gold']),
-  pin('bottom','아래쪽 걸림 핀','exit',65,222,137,250,['gold'])
+  pin('middle','중간 걸림 핀','exit',65,128,204,228,['gold']),
+  pin('bottom','아래쪽 걸림 핀','exit',65,201,205,304,['gold'])
  ],[src('gold','gold',8,101,79,2,9)],[
   [[65,40],[65,220],[67,226],[84,267],[146,296],[183,310]],
   [[117,40],[117,101]],
@@ -97,8 +97,8 @@ export const levels=[
   [[199,334],[244,362]],
   [[300,280],[293,310],[288,336],[267,369]]
  ],{
-  jump:true,interlock:{gold:'middle',middle:'bottom'},
-  hint:'아래쪽 → 중간 → 위쪽. 금화가 한 번에 떨어져야 힘을 받아 틈을 뛰어넘어요.'
+  jump:true,spill:{x:163,y:223,w:118,h:54},
+  hint:'아래쪽 핀부터 길을 비워 보세요. 막힌 핀에 부딪히면 금화가 옆 바구니로 빠질 수 있어요.'
  })
 ];
 function scatter(source){
@@ -113,16 +113,9 @@ export function initialPin(level=levels[0]){
  return {phase:'play',pins:new Set(),bodies:level.sources.flatMap(scatter),elapsed:0,heat:!!level.heat,scaleDown:false,bridgeStart:null,bridgeProgress:0,scaleImpact:null,scaleProgress:0,
   collected:0,losses:0,spentWater:0,quiet:0,message:'',events:[],lastPull:null};
 }
-export function pinBlockMessage(level,state,id){
- const before=level.interlock?.[id];
- if(!before||state.pins.has(before))return '';
- return before==='bottom'?'중간 핀은 아래쪽 고리가 잡고 있어요. 아래쪽 핀부터 빼세요.':'금화 핀은 중간 고리가 잡고 있어요. 중간 핀을 먼저 빼세요.';
-}
-
 export function pullPin(level,state,id){
  const pin=level.pins.find(p=>p.id===id);
  if(!pin||state.phase!=='play'||state.pins.has(id))return false;
- const blocked=pinBlockMessage(level,state,id);if(blocked){state.message=blocked;return false;}
  state.pins.add(id);state.lastPull=id;state.quiet=0;
  if(pin.groups)for(const b of state.bodies)if(pin.groups.includes(b.group))b.falling=true;
  if(id==='route')state.bridgeStart=state.elapsed;
@@ -198,6 +191,8 @@ export function stepPin(level,s){
     }
    
    }else if(b.y>340)dispose(s,b,'water');
+  }else if(inBox(b,level.spill)){
+   dispose(s,b,'miss');s.losses++;s.phase='lost';s.message='금화가 남은 핀에 부딪혀 옆 바구니로 떨어졌어요.';break;
   }else if(s.heat&&inBox(b,level.heat)){
    dispose(s,b,'ember');s.losses++;s.phase='lost';s.message='금화가 불에 닿았어요. 안전한 길을 먼저 만들어 보세요.';break;
   }else if(inBox(b,level.goal)){
@@ -210,7 +205,7 @@ export function stepPin(level,s){
  const gold=active.filter(b=>b.active&&b.kind==='gold'&&b.falling);
  if(s.phase==='play'&&gold.length&&((level.lock&&!s.scaleDown&&gold.every(b=>b.y>level.lock.y1-57))||gold.every(b=>Math.abs(b.vx)+Math.abs(b.vy)<7))){
   s.quiet+=STEP;
-  if(s.quiet>.75&&closed.some(p=>p.kind==='exit'))s.message='금화가 모였어요. 아래 출구 핀을 열어 보세요.';
+  if(s.quiet>.75&&!level.jump&&closed.some(p=>p.kind==='exit'))s.message='금화가 모였어요. 아래 출구 핀을 열어 보세요.';
   else if(s.quiet>.75&&level.lock&&!s.scaleDown&&s.scaleImpact===null)s.message='금화가 받침에 모였어요. 저울을 눌러 바닥을 열어 보세요.';
  }else s.quiet=0;
 }

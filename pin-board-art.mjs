@@ -1,6 +1,6 @@
 import {mechanicalSprite} from './pin-mechanics-art.mjs?v=24';
 import {brushSprite} from './pin-brush-art.mjs?v=23';
-import {sceneArt} from './pin-scene-art.mjs?v=24';
+import {sceneArt} from './pin-scene-art.mjs?v=25';
 import {artDefs,flame} from './pin-art.mjs?v=23';
 const line=s=>'M'+s.x1+' '+s.y1+'L'+s.x2+' '+s.y2;
 const cavities=[
@@ -68,10 +68,7 @@ export function boardArt(level,idx,{backdrop=true}={}){
   <image href="./pin-bridge-track-24.webp" width="360" height="480"/>
   <g id="pin-detour" transform="rotate(58 ${level.bridgePivot.x2} ${level.bridgePivot.y2})"><image href="./pin-bridge-flap-24.webp" width="360" height="480"/></g>
   ${mechanicalSprite('wheel',level.bridgePivot.x2-8,level.bridgePivot.y2-8,16,16)}</g>`:''}
- ${level.jump?`<g fill="none" stroke-linecap="round">
-  <path id="pin-jump-cable-top" d="M117 91Q170 110 131 183" stroke="#e3c08b" stroke-width="2.8" stroke-dasharray="2 3"/>
-  <path id="pin-jump-cable-bottom" d="M131 183Q166 206 137 250" stroke="#e3c08b" stroke-width="2.8" stroke-dasharray="2 3"/>
- </g>`:''}
+ ${level.jump?`<image href="./pin-spill-bin-25.webp" x="163" y="222" width="119" height="56"/>`:''}
  ${weightScene(level.scale,level.lock)}
  ${jar()}
  <g id="pin-bars">${level.pins.map(p=>{

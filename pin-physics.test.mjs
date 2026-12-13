@@ -85,34 +85,23 @@ test('scale impact alone does not open the latch; the loaded beam must finish mo
 });
 
 
-test('drop stage interlocks wrong order and flies across a real gap under continued momentum',()=>{
+test('free pin order can fail physically, and a clear run carries momentum over the gap',()=>{
  const l=levels[5],s=initialPin(l);
- assert.equal(pullPin(l,s,'gold'),false);
- assert.equal(pullPin(l,s,'middle'),false);
- assert.equal(s.pins.size,0);
- assert.match(s.message,/아래쪽/);
- assert.ok(pullPin(l,s,'bottom'));
- assert.equal(pullPin(l,s,'gold'),false);
- assert.equal(s.pins.has('gold'),false);
- assert.ok(pullPin(l,s,'middle'));
- assert.ok(pullPin(l,s,'gold'));
+ const bad=initialPin(l);
+ assert.ok(pullPin(l,bad,'gold'),'top can always open');
+ assert.ok(bad.pins.has('gold'));
+ time(l,bad,3);
+ assert.equal(bad.phase,'lost');assert.match(bad.message,/바구니/);
+ assert.ok(pullPin(l,s,'bottom'));assert.ok(pullPin(l,s,'middle'));assert.ok(pullPin(l,s,'gold'));
  let airborne=0;
  for(let i=0;i<1600&&s.phase==='play';i++){
   stepPin(l,s);
   if(s.bodies.some(b=>b.active&&b.x>187&&b.x<197&&b.y<335&&b.vx>65&&!b.contact))airborne++;
  }
- assert.ok(airborne>0,'gold is airborne across the gap with carried horizontal speed');
- assert.equal(s.phase,'won');
- assert.equal(s.collected,l.coins);
- // Start just beyond the lip with no horizontal motion: gravity alone from here falls short.
- const slow={...l,coins:1,sources:[{id:'gold',kind:'gold',count:1,x:183,y:313,cols:1,spacing:9}]};
- const d=initialPin(slow);
- for(const p of ['bottom','middle','gold'])assert.ok(pullPin(slow,d,p));
- time(slow,d,5);
- assert.equal(d.phase,'lost');
- assert.equal(d.collected,0);
+ assert.ok(airborne>0);
+ assert.equal(s.phase,'won');assert.equal(s.collected,l.coins);
+ assert.equal(sim(5,[['middle',.4],['bottom',.7],['gold',1.2]]).phase,'won');
 });
-
 test('a pinned bridge sends coins underneath; removing its pin starts a visible, timed deployment',()=>{
  const l=levels[2],s=initialPin(l);
  assert.equal(s.bridgeProgress,0);assert.ok(l.bridgePivot);

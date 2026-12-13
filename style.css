@@ -16,3 +16,25 @@
 #game #controls{bottom:calc(var(--edge-b) + 3px)}
 #game #sound{width:44px;height:44px;padding:0}
 #game #panel{padding-bottom:calc(var(--edge-b) + 9px)}
+/* Clear numbers rather than floating stickers; weapon feedback lives in the HUD. */
+#game .gateTag,#game .countTag{background:none;border:0;outline:none;border-radius:0;box-shadow:none;padding:0;font-weight:900;letter-spacing:-.035em;color:#fcffff;text-shadow:0 1px 3px #071424d9,0 2px 4px #071424e6,0 0 12px #182837da;}
+#game .gateTag.selected{color:#fff5cd;text-shadow:0 1px 3px #122135,0 0 9px #ffdd8199;}
+#game .gateTag.harm{color:#ffded6}
+#game .gateTag.crate{color:#ffe8a8}
+#game .gateTag.barrier{color:#f7f3e1}
+#game .countTag{color:#dcf8ff;opacity:.9}
+#game #toast{background:#1a273790;color:#fff4ce;box-shadow:none;border-radius:6px;padding:.17em .46em;font-size:clamp(14px,3.6vw,21px);text-shadow:0 1px 3px #151f35}
+#game #toast.bad{color:#ffb9a9}
+#game #loadout{font-size:clamp(9px,2.5vw,13px);color:#ffda88}
+#game #loadout[data-gear="heavy"]{color:#ffb26a}
+#game #loadout[data-gear="rapid"]{color:#98f8ec}
+#game #loadout[data-gear="pulse"]{color:#e4beff}
+#loadout.equipped{animation:gear25 .72s ease-out}
+@keyframes gear25{20%{transform:scale(1.16);filter:brightness(1.48)}100%{transform:scale(1)}}
+#game[data-phase="duel"] #stats{display:none}
+#duel{position:absolute;inset:calc(max(14px,env(safe-area-inset-top)) + 54px) 12px auto;z-index:5;max-width:590px;margin:auto;text-align:center;pointer-events:none}
+.duel-title{font-size:clamp(16px,4vw,21px);font-weight:900;color:#fff4d8;text-shadow:0 2px 4px #131526e0;letter-spacing:.04em}
+.duel-board{margin:7px auto 0;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;text-align:left;padding:10px 12px;background:linear-gradient(105deg,#102536eb,#201d2deb,#38212beb);box-shadow:0 6px 18px #10212b55;border-top:1px solid #fffcdd4d;border-radius:7px;color:#ecf6fb}
+.duel-side{min-width:0}.duel-side div{display:flex;align-items:center;gap:7px}.duel-side span{font-size:clamp(11px,2.9vw,14px);white-space:nowrap}.duel-side strong{font-size:clamp(18px,5vw,32px);font-variant-numeric:tabular-nums;color:#aee7ff;line-height:1}.duel-side small{font-variant-numeric:tabular-nums;color:#bcd5e5;margin-left:auto;font-size:11px}.duel-side i{display:block;height:4px;background:#ffffff27;margin-top:8px;border-radius:5px;overflow:hidden}.duel-side em{display:block;height:100%;background:linear-gradient(90deg,#41a3ca,#c4edff);transform-origin:left;transition:transform .27s ease-out}.duel-side.red strong,.duel-side.red small{color:#ffd8c8}.duel-side.red em{background:linear-gradient(90deg,#de7166,#ffcdbb)}.duel-versus{align-self:center;font-size:12px;letter-spacing:.08em;color:#fbd491}
+@media(max-width:365px){.duel-board{gap:8px;padding:9px}.duel-side div{gap:4px}}
+@media(prefers-reduced-motion:reduce){#loadout.equipped{animation:none}}
