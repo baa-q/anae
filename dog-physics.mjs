@@ -1,49 +1,64 @@
 export const W=360,H=520,INK_R=4,BEE_R=5,DOG_R=25,ROUND=5,TICK=1/120;
 const C=8,CW=W/C,CH=H/C,NB=CW*CH;
-const floor=(x,y,w,h=29)=>({x,y,w,h});
-const level=(title,hint,dog,hives,land,ink,speed,count)=>({title,hint,dog,hives,land,ink,speed,count});
+const floor=(x,y,w,h=29,material='grass')=>({x,y,w,h,material});
+const rock=(x,y,w,h)=>floor(x,y,w,h,'stone');
+const level=(title,hint,dog,hives,land,speed,count,water=null)=>({title,hint,dog,hives,land,speed,count,water});
 export const levels=[
- level('처음 한붓','땅에서 시작해서 강아지 머리 위를 덮어 보세요.',[132,382],[[279,128]],[floor(23,425,278)],305,132,11),
- level('떨어지는 지붕','손을 떼면 선이 떨어져요. 양쪽 끝을 땅에 걸쳐 보세요.',[216,365],[[73,153]],[floor(122,408,210),floor(18,347,68,19)],263,142,13),
- level('짧은 발판','발판 밖으로 나간 선은 아래로 떨어질 수 있어요.',[116,334],[[285,121]],[floor(53,377,128),floor(220,416,111)],227,151,14),
- level('기울어진 자리','한쪽은 높은 발판에, 다른 쪽은 낮은 발판에 걸어도 돼요.',[210,374],[[102,132]],[floor(119,418,185),floor(240,382,98,36)],224,158,16),
- level('옆구리 조심','정면만 막으면 벌이 옆으로 돌아와요.',[137,363],[[56,218]],[floor(71,406,156),floor(251,379,87)],215,168,16),
- level('벌집 두 개','양쪽에서 와요. 선 양끝의 틈을 살펴보세요.',[183,365],[[53,141],[301,141]],[floor(103,410,163),floor(8,331,52),floor(297,331,55)],200,170,20),
- level('잉크 한 모금','잉크가 짧아요. 지형을 방어선의 일부로 써 보세요.',[222,352],[[63,163],[300,161]],[floor(151,397,171),floor(255,363,76,34),floor(31,339,80)],185,183,21),
- level('마지막 벌떼','벌떼가 빨라요. 낮고 단단하게 빈틈을 막아 보세요.',[177,340],[[56,151],[304,143]],[floor(89,389,174),floor(210,356,52,33),floor(32,424,60),floor(245,424,77),floor(19,288,59,16),floor(284,280,51,16)],179,191,24)
+ level('처음 한붓','땅에서 시작해서 강아지 머리 위를 덮어 보세요.',[132,382],[[279,128]],[floor(23,425,278)],132,11),
+ level('골짜기','골짜기 양쪽 어깨에 선을 걸치면 입구를 한 번에 막아요.',[179,373],[[55,170],[303,177]],[floor(0,277,113,187),floor(247,288,113,176),floor(111,414,138,50)],145,14),
+ level('엇갈린 계단','한쪽 발은 낮게, 다른 쪽 발은 높은 턱에 걸쳐 보세요.',[137,378],[[65,162]],[floor(0,464,84,56),floor(82,423,95,97),floor(175,393,84,127),floor(257,358,103,162)],152,15),
+ level('물 위 작은 섬','물은 받침이 아니에요. 가운데 섬 위에서 균형을 잡아 보세요.',[174,347],[[299,149]],[floor(21,347,72,144),floor(124,391,101,105),floor(256,374,82,118)],159,16,451),
+ level('옆으로 열린 동굴','머리 위는 바위예요. 오른쪽 입구만 막아 보세요.',[137,371],[[308,318]],[rock(18,283,63,131),rock(18,255,214,30),rock(18,415,310,55)],163,17),
+ level('지붕 끝에 걸기','튀어나온 지붕 끝에 선을 걸고, 반대 끝을 낮은 턱에 놓아 보세요.',[147,362],[[308,288]],[rock(13,272,59,136),rock(13,247,164,38),rock(174,250,67,21),rock(13,409,214,60),rock(225,435,107,34)],169,18),
+ level('천장의 작은 틈','옆 입구만 막으면 위에서 들어와요. 천장 틈도 한붓으로 덮어 보세요.',[162,370],[[151,147],[307,319]],[rock(16,288,60,128),rock(16,261,124,29),rock(162,263,73,27),rock(16,415,306,54)],174,20),
+ level('양쪽 벌떼','지붕 위로 한 번에 이어 왼쪽과 오른쪽을 같이 막아 보세요.',[180,374],[[51,309],[309,309]],[rock(105,259,151,35),rock(35,419,291,54)],186,24)
 ];
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export const length=(pts)=>pts.slice(1).reduce((t,p,i)=>t+Math.hypot(p.x-pts[i].x,p.y-pts[i].y),0);
-export function extend(pts,x,y,budget,dog,land=[]){
- if(!Number.isFinite(x)||!Number.isFinite(y))return {budget,bad:false};
+export function extend(pts,x,y,dog,land=[]){
+ if(!Number.isFinite(x)||!Number.isFinite(y))return {bad:false};
  x=clamp(x,4,W-4);y=clamp(y,4,H-4);
  const last=pts.at(-1),dx=last?x-last.x:0,dy=last?y-last.y:0,dist=Math.hypot(dx,dy);
- if(last&&dist<2.0)return {budget,bad:false};
+ if(last&&dist<2.0)return {bad:false};
  const inside=(px,py)=>land.some(z=>px>z.x+2&&px<z.x+z.w-2&&py>z.y+2&&py<z.y+z.h-2);
  let bad=false;
  if(!last){
-  if(Math.hypot(x-dog[0],y-dog[1])<DOG_R+INK_R)return {budget,bad:true};
-  if(inside(x,y))return {budget,bad:false};
-  pts.push({x,y});return {budget,bad};
+  if(Math.hypot(x-dog[0],y-dog[1])<DOG_R+INK_R)return {bad:true};
+  if(inside(x,y))return {bad:false};
+  pts.push({x,y});return {bad};
  }
- const run=Math.min(dist,budget),n=Math.ceil(run/3.8);
+ const n=Math.ceil(dist/3.8);
  for(let i=1;i<=n;i++){
-  const t=run*i/(n*dist),px=last.x+dx*t,py=last.y+dy*t;
+  const t=i/n,px=last.x+dx*t,py=last.y+dy*t;
   if(Math.hypot(px-dog[0],py-dog[1])<DOG_R+INK_R){bad=true;break;}
   if(inside(px,py))break;
   pts.push({x:px,y:py});
-  if(i===n)return {budget:budget-run,bad};
+  if(i===n)return {bad};
  }
- return {budget:Math.max(0,budget-(pts.at(-1)===last?0:Math.hypot(pts.at(-1).x-last.x,pts.at(-1).y-last.y))),bad};
+ return {bad};
 }
 function body(pts){
  const x=pts.reduce((sum,p)=>sum+p.x,0)/pts.length,y=pts.reduce((sum,p)=>sum+p.y,0)/pts.length;
  const pts0=pts.map(p=>({x:p.x-x,y:p.y-y}));
  const inert=Math.max(120,pts0.reduce((sum,p)=>sum+p.x*p.x+p.y*p.y,0)/pts0.length);
- return {x,y,vx:0,vy:0,a:0,va:0,pts:pts0,world:pts.map(p=>({...p})),inert,rest:false,contacts:0,kick:0};
+ const bins=new Map(),sample=[];
+ const id=(x,y)=>x+y*256;
+ const seen=new Set();
+ for(let i=0;i<pts0.length;i++){
+  const p=pts0[i], key=Math.round(p.x*2)+Math.round(p.y*2)*2048;
+  if(!seen.has(key)){seen.add(key);sample.push(i);}
+  if(i===0)continue;
+  const a=pts0[i-1],x0=Math.floor(Math.min(a.x,p.x)/12),x1=Math.floor(Math.max(a.x,p.x)/12);
+  const y0=Math.floor(Math.min(a.y,p.y)/12),y1=Math.floor(Math.max(a.y,p.y)/12);
+  for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){
+   const cell=id(xx,yy),items=bins.get(cell);
+   if(items)items.push(i);else bins.set(cell,[i]);
+  }
+ }
+ return {x,y,vx:0,vy:0,a:0,va:0,pts:pts0,world:pts.map(p=>({...p})),inert,rest:false,contacts:0,kick:0,bins,sample,c:1,s:0};
 }
 function updateWorld(b){
- const c=Math.cos(b.a),s=Math.sin(b.a);
+ const c=b.c=Math.cos(b.a),s=b.s=Math.sin(b.a);
  for(let i=0;i<b.pts.length;i++){
   const {x,y}=b.pts[i];b.world[i].x=b.x+x*c-y*s;b.world[i].y=b.y+x*s+y*c;
  }
@@ -68,7 +83,8 @@ function rigidStep(sim,dt){
  for(let iter=0;iter<4;iter++){
   let best=null;
   const hit={};
-  for(const p of b.world){
+  for(const i of b.sample){
+   const p=b.world[i];
    for(const z of sim.solids){
     if(aabb(p.x,p.y,INK_R,z,hit)){
      if(hit.ny<-.4){lx=Math.min(lx,p.x);rx=Math.max(rx,p.x);}
@@ -101,7 +117,7 @@ function grid(sim){
  const map=sim.blocked,dist=sim.dist,queue=sim.queue;
  map.set(sim.landMask);dist.fill(-1);
  const nodes=sim.shield.world;
- for(const p of nodes)stamp(map,p.x,p.y,INK_R+BEE_R+1);
+ for(const i of sim.shield.sample){const p=nodes[i];stamp(map,p.x,p.y,INK_R+BEE_R+1);}
  let front=0,back=0;
  const start=index(...sim.level.dog);dist[start]=0;queue[back++]=start;
  const visit=(n,d)=>{if(!map[n]&&dist[n]<0){dist[n]=d;queue[back++]=n;}};
@@ -111,13 +127,21 @@ function grid(sim){
   if(p>=CW)visit(p-CW,d);if(p<NB-CW)visit(p+CW,d);
  }
 }
-function nearest(x,y,points){
- let d2=Infinity,nx=0,ny=0;
- for(let i=1;i<points.length;i++){
-  const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y,den=dx*dx+dy*dy;
-  const t=den>0?clamp(((x-a.x)*dx+(y-a.y)*dy)/den,0,1):0;
-  const ex=x-a.x-t*dx,ey=y-a.y-t*dy,q=ex*ex+ey*ey;
-  if(q<d2){d2=q;nx=ex;ny=ey;}
+// Index each rigid segment once in local space. Even a long scribble remains
+// fully drawable: each bee tests only the segments beside it after rotation.
+function nearest(x,y,body,r){
+ const xw=x-body.x,yw=y-body.y,c=body.c,s=body.s,px=xw*c+yw*s,py=-xw*s+yw*c;
+ const x0=Math.floor((px-r)/12),x1=Math.floor((px+r)/12),y0=Math.floor((py-r)/12),y1=Math.floor((py+r)/12);
+ let d2=r*r,nx=0,ny=0;
+ for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){
+  const items=body.bins.get(xx+yy*256);
+  if(!items)continue;
+  for(const i of items){
+   const a=body.pts[i-1],b=body.pts[i],dx=b.x-a.x,dy=b.y-a.y,den=dx*dx+dy*dy;
+   const t=den>0?clamp(((px-a.x)*dx+(py-a.y)*dy)/den,0,1):0;
+   const ex=px-a.x-t*dx,ey=py-a.y-t*dy,q=ex*ex+ey*ey;
+   if(q<d2){d2=q;nx=ex*c-ey*s;ny=ex*s+ey*c;}
+  }
  }
  return {d2,nx,ny};
 }
@@ -143,7 +167,7 @@ function beeStep(sim,e,dt){
   const v=e.vx*contact.nx+e.vy*contact.ny;if(v<0){e.vx-=v*contact.nx;e.vy-=v*contact.ny;}
  }
  if(b.y<H+210){
-  const hit=nearest(e.x,e.y,b.world),r=BEE_R+INK_R;
+  const r=BEE_R+INK_R,hit=nearest(e.x,e.y,b,r);
   if(hit.d2<r*r){
    const d=Math.sqrt(hit.d2)||.001;
    const nx=d>.001?hit.nx/d:(Math.sign(oldX-e.x)||1),ny=d>.001?hit.ny/d:0;
@@ -180,8 +204,8 @@ export function tick(sim,dt=TICK){
  if(sim.time>=ROUND)sim.phase='win';
  return sim.phase;
 }
-export function normalize(pointPairs,dog,ink=Infinity){
- const points=[];let budget=ink;
- for(const [x,y] of pointPairs)budget=extend(points,x,y,budget,dog).budget;
+export function normalize(pointPairs,dog,land=[]){
+ const points=[];
+ for(const [x,y] of pointPairs)extend(points,x,y,dog,land);
  return points;
 }

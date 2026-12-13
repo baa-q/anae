@@ -1,46 +1,52 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {levels,ROUND,TICK,extend,length,start,tick} from './dog-physics.mjs';
-const make=(pairs,l)=>{
- const path=[];let ink=l.ink;
- for(const [x,y] of pairs)ink=extend(path,x,y,ink,l.dog,l.land).budget;
- return path;
-};
+import {levels,ROUND,TICK,extend,length,start,tick,normalize} from './dog-physics.mjs';
+const paths=[
+ [[84,421],[85,392],[95,365],[113,350],[133,347],[155,350],[174,370],[178,421]],
+ [[80,273],[107,271],[143,267],[179,263],[217,266],[260,277],[284,284]],
+ [[95,419],[96,380],[99,355],[116,340],[142,337],[165,342],[178,356],[179,377],[187,389],[205,389]],
+ [[132,387],[132,364],[144,329],[164,309],[185,311],[208,336],[216,358],[214,387]],
+ [[164,251],[206,250],[237,250],[242,260],[243,307],[246,360],[248,411]],
+ [[169,246],[178,243],[217,244],[247,245],[249,258],[249,295],[260,366],[260,431]],
+ [[116,257],[148,256],[181,256],[211,257],[240,259],[244,284],[249,333],[251,411]],
+ [[68,415],[70,350],[73,285],[99,257],[119,255],[177,252],[246,253],[275,270],[281,308],[286,361],[286,415]]
+];
+export function solution(_l,i){return paths[i];}
+export const slitOpen=[[184,259],[210,259],[240,259],[244,284],[249,333],[251,411]];
+const make=(pairs,l)=>normalize(pairs,l.dog,l.land);
 const rollout=(path,l,seed)=>{
  const g=start(l,path,seed);for(let n=0;n<615&&g.phase==='fly';n++)tick(g);return g;
 };
-const arcs=[[40,0],[40,0],[40,0],[40,-10],[40,0],[40,0],[42,-5],[42,-5]];
-export function solution(l,i){
- const [w,shift]=arcs[i],[x,y]=l.dog,kx=x+shift;
- const floorY=(cx)=>l.land.filter(z=>cx>=z.x&&cx<=z.x+z.w&&z.y>y-10).reduce((min,z)=>Math.min(min,z.y-3.8),500);
- const a=floorY(kx-w),b=floorY(kx+w),center=(a+b)/2;
- return Array.from({length:37},(_,j)=>{const t=j*Math.PI/36;return [kx-w*Math.cos(t),center-((center-y+31)*Math.sin(t))+(a-b)/2*Math.cos(t)];});
-}
-test('eight levels can all hold a physically supported stroke for five seconds with multiple bee seeds',()=>{
+test('eight distinct strokes protect the dog for five seconds with multiple bee seeds',()=>{
  assert.equal(levels.length,8);
  for(const [i,l] of levels.entries())for(const seed of [4351+i*71,509,1791]){
-  const p=make(solution(l,i),l);
-  assert.ok(length(p)<=l.ink+.000001);
-  const g=rollout(p,l,seed);
+  const p=make(solution(l,i),l),g=rollout(p,l,seed);
   assert.equal(g.phase,'win',l.title);assert.ok(g.time>=ROUND);assert.ok(g.bees.length>=10);assert.equal(g.hit,null);
  }
 });
-test('an actual open gap lets a bee reach the dog and creates a sting contact',()=>{
- const l=levels[0],p=make(solution(l,0).slice(0,25),l);
- const g=rollout(p,l,982);
- assert.equal(g.phase,'fail');assert.ok(g.time<5);assert.ok(g.hit&&Number.isFinite(g.hit.x));
-});
-test('a line hanging in midair drops rather than becoming an invisible barrier',()=>{
+test('a mid-air barrier actually falls instead of freezing where drawn',()=>{
  const l=levels[0],p=make([[51,215],[140,220]],l),g=start(l,p),y=g.shield.y;
  for(let i=0;i<34;i++)tick(g,TICK);
- assert.ok(g.shield.y>y+3);
- assert.equal(rollout(p,l,123).phase,'fail');
+ assert.ok(g.shield.y>y+3);assert.equal(rollout(p,l,123).phase,'fail');
 });
-test('drawing rejects the face and deep solid ground; respects original ink',()=>{
- const l=levels[0],p=[];
- assert.equal(extend(p,...l.dog,55,l.dog,l.land).bad,true);assert.equal(p.length,0);
- assert.equal(extend(p,55,435,55,l.dog,l.land).budget,55);assert.equal(p.length,0);
- assert.equal(extend(p,55,270,55,l.dog,l.land).budget,55);
- assert.equal(extend(p,185,270,55,l.dog,l.land).budget,0);
- assert.ok(Math.abs(length(p)-55)<.00001);
+test('all four caves let bees through unfinished side entries, and the slit defeats a closed side gate',()=>{
+ for(let i=4;i<8;i++){
+  const l=levels[i],g=rollout(make(paths[i].slice(0,-2),l),l,4351+i*71);
+  assert.equal(g.phase,'fail',l.title);assert.ok(g.hit&&g.time<ROUND);
+ }
+ assert.equal(rollout(make(slitOpen,levels[6]),levels[6],4777).phase,'fail');
+});
+test('face and solid interiors block drawing without spending ink or disconnecting the line',()=>{
+ const l=levels[0],pts=[];
+ assert.equal(extend(pts,...l.dog,l.dog,l.land).bad,true);assert.equal(pts.length,0);
+ extend(pts,55,435,l.dog,l.land);assert.equal(pts.length,0);
+ extend(pts,55,270,l.dog,l.land);
+ extend(pts,185,270,l.dog,l.land);
+ assert.ok(Math.abs(length(pts)-130)<.00001);
+});
+test('a stroke much longer than the old ink ceiling still accepts its final point',()=>{
+ const l=levels[0],pts=[],zig=Array.from({length:24},(_,i)=>[i%2===0?36:319,105+i*4]);
+ for(const [x,y] of zig)extend(pts,x,y,l.dog,l.land);
+ assert.ok(length(pts)>6000);
+ assert.deepEqual(pts.at(-1),{x:319,y:197});
 });

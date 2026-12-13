@@ -1,6 +1,6 @@
 {
   "site": {
-    "version": "v55",
+    "version": "v56",
     "date": "2026-12-13"
   },
   "bridge": {
@@ -32,7 +32,7 @@
     "date": "2026-12-13"
   },
   "dog": {
-    "version": "v1",
+    "version": "v2",
     "date": "2026-12-13"
   }
 }

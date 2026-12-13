@@ -1,4 +1,4 @@
-import {W,H} from './dog-physics.mjs?v=1';
+import {W,H} from './dog-physics.mjs?v=2';
 const dark='#2c211b';
 function ellipse(c,x,y,rx,ry,fill,stroke=null,lw=2){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
@@ -22,6 +22,36 @@ function land(c,z,i){
   const py=y+13+((j*13+i*7)%Math.max(3,h-18));
   ellipse(c,x+12+j*27,py,1.2+(j%3)*.5,.9,'#875831');
  }
+}
+// Fixed rock faces share the same positions as the physics boxes. The very small
+// outline irregularities are visual ink, not additional protruding collision.
+function stone(c,z,i){
+ const {x,y,w,h}=z, base=i%2===0?'#c4a07b':'#c9a684';
+ form(c,[[M,x+.7,y+2],[Q,x+w*.3,y-.8,x+w*.58,y+1.1],[Q,x+w*.83,y+2,x+w-1,y+.9],[Q,x+w+.8,y+h*.49,x+w-1,y+h-1],[Q,x+w*.61,y+h+.8,x+w*.42,y+h-1],[L,x+1,y+h-1],[Q,x-1,y+h*.6,x+.7,y+2]],base,dark,2.9);
+ line(c,[[M,x+4,y+5],[Q,x+w*.57,y+3,x+w-5,y+5]],'#e4c59c',1.5);
+ for(let n=11;n<w-12;n+=26){
+  const yy=y+Math.min(h-6,13+(n*i%13));
+  line(c,[[M,x+n,yy],[L,x+n+4,yy-1],[L,x+n+7,yy+1]],'#997554',1.25);
+ }
+ if(h>95){for(let yy=y+35;yy<y+h-15;yy+=34){
+  line(c,[[M,x+5,yy],[L,x+w*.42,yy+1],[L,x+w*.54,yy-2],[L,x+w-6,yy-1]],'#a5805c',1.4);
+ }}
+}
+function water(c,y,t,overlay=false){
+ if(y===null)return;
+ c.save();
+ if(overlay)c.globalAlpha=.27;
+ c.fillStyle=overlay?'#449cc4':'#76c4e2';
+ c.beginPath();c.moveTo(0,y);
+ for(let x=0;x<=W;x+=4)c.lineTo(x,y+Math.sin(x/13+(overlay?1:0)-t*2.8)*2.1);
+ c.lineTo(W,H);c.lineTo(0,H);c.closePath();c.fill();
+ if(!overlay){
+  for(let j=0;j<4;j++){
+   const xx=(j*97+19+Math.sin(t*1.8+j)*8)%W,yy=y+11+j%3*8;
+   line(c,[[M,xx,yy],[Q,xx+11,yy-2,xx+25,yy]],'#c1e9ed',1.6);
+  }
+ }
+ c.restore();
 }
 function hive(c,x,y,i,t){
  c.save();c.translate(x,y);c.rotate(Math.sin(t*2+i)*.023);
@@ -93,7 +123,8 @@ function stroke(c,pts,t=0,wobble=0){
 }
 export function art(c,level,{strokePoints,round,time=0,react=0,phase='draw',guide=false,reduced=false}){
  c.clearRect(0,0,W,H);
- for(const [i,z] of level.land.entries())land(c,z,i);
+ water(c,level.water,reduced?0:time);
+ for(const [i,z] of level.land.entries())(z.material==='stone'?stone:land)(c,z,i);
  for(const [i,h] of level.hives.entries())hive(c,...h,i,reduced?0:time);
  const [x,y]=level.dog;
  ellipse(c,x,y+36,16,3,'#78604026');
@@ -104,5 +135,6 @@ export function art(c,level,{strokePoints,round,time=0,react=0,phase='draw',guid
  if(phase!=='fail')face(c,x,y,phase,reduced?0:time,round?.hit);
  stroke(c,round?.shield.world??strokePoints,time,reduced?0:(round?.shield.kick||0));
  if(phase==='fail')face(c,x,y,phase,react,round?.hit);
+ if(round&&level.water!==null)water(c,level.water,reduced?0:time,true);
  for(const [i,e] of (round?.bees||[]).entries())bee(c,e,reduced?0:time,i);
 }
