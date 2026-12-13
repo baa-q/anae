@@ -1,7 +1,12 @@
 import {stages,startStage,play,available,valueLabel} from './tower-rules.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=2';
+import {makeMotion,motionFrame} from './tower-motion.mjs?v=2';
 const $=id=>document.getElementById(id);
 const metrics=gameMetrics('tower'), floors=$('floors'), hero=$('hero'), note=$('note'), power=$('power'), spark=$('spark');
+const faces=Object.fromEntries(['run-a','run-b','jump','land'].map(key=>{
+ const img=new Image();img.src='./tower-hero-'+key+'.webp?v=2';img.decode().catch(()=>{});return [key,img.src];
+}));
+const motionSprite=$('motion-sprite');
 const sprites={enemy:'goblin',boss:'golem',add:'gem',times:'gem'};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let level=0,state,position={x:29,y:83.4},busy=false,muted=false,sound,previousFocus;
@@ -9,6 +14,33 @@ let motions=[];
 let lines;
 const layouts={3:{lines:[70.24,43.35,17.46],room:'20.54%',ratio:'941 / 1008'},4:{lines:[76.43,55.15,34.56,13.83],room:'16.26%',ratio:'941 / 1273'},5:{lines:[80.49,62.87,45.84,28.61,11.44],room:'13.46%',ratio:'941 / 1538'}};
 const place=(el,{x,y})=>{el.style.left=x+'%';el.style.top=y+'%';};
+function pose(key){
+ if(key&&key!=='idle'&&motionSprite.getAttribute('src')!==faces[key])motionSprite.src=faces[key];
+ hero.dataset.pose=key||'idle';
+}
+function travel(to,{retreat=false}={}){
+ const m=makeMotion(position,to,{retreat});position=to;
+ if(reduced.matches){place(hero,to);return Promise.resolve();}
+ hero.style.setProperty('--face',m.direction);
+ let previousPhase,previousPose,started;
+ return new Promise(resolve=>{
+  function step(now){
+   started??=now;
+   const t=Math.min(1,(now-started)/m.duration), f=motionFrame(m,t);
+   place(hero,f);
+   if(f.pose!==previousPose){pose(f.pose);previousPose=f.pose;}
+   if(f.phase!==previousPhase){
+    if(f.phase==='air')audio('jump');
+    else if(f.phase==='land')audio('land');
+    else if(f.phase==='run'&&!retreat)audio('step');
+   }
+   previousPhase=f.phase;
+   if(t<1)requestAnimationFrame(step);
+   else resolve();
+  }
+  requestAnimationFrame(step);
+ });
+}
 function effect(node,frames,ms){
  if(reduced.matches||!node.animate)return Promise.resolve();
  const a=node.animate(frames,{duration:ms,easing:'cubic-bezier(.24,.68,.36,1)',fill:'none'});
@@ -26,11 +58,11 @@ function unlockAudio(){
 function audio(type){
  if(!unlockAudio())return;
  try{
-  const seq=({take:[440,660,880],win:[204,340,510],fail:[180,116,72],clear:[392,523,659,784],lock:[160]})[type]||[240];
+  const seq=({take:[440,660,880],win:[204,340,510],fail:[180,116,72],clear:[392,523,659,784],lock:[160],step:[140],jump:[190,295],land:[102]})[type]||[240];
   seq.forEach((f,i)=>{
    const o=sound.createOscillator(),g=sound.createGain(),at=sound.currentTime+.049*i;
-   o.type=type==='fail'?'triangle':'sine';o.frequency.setValueAtTime(f,at);
-   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.09,at+.013);g.gain.exponentialRampToValueAtTime(.0001,at+.15);
+   o.type=['fail','step','land'].includes(type)?'triangle':'sine';o.frequency.setValueAtTime(f,at);
+   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime((['step','land','jump'].includes(type)?.034:.09),at+.013);g.gain.exponentialRampToValueAtTime(.0001,at+.15);
    o.connect(g);g.connect(sound.destination);o.start(at);o.stop(at+.16);
   });
  }catch{}
@@ -40,7 +72,7 @@ function reset(focus=false){
  const count=Math.max(...stages[level].nodes.map(n=>n.floor))+1, layout=layouts[count], scene=$('scene');
  lines=layout.lines;scene.style.setProperty('--room',layout.room);scene.style.setProperty('--aspect',layout.ratio);
  const paint=scene.querySelector('.backdrop');if(paint.dataset.count!==String(count)){paint.dataset.count=count;paint.src='./tower-stone-'+count+'.webp?v=1';}
- busy=false;previousFocus=null;state=startStage(stages[level]);position={x:29,y:lines[0]};place(hero,position);hero.style.opacity='';spark.textContent='';
+ busy=false;previousFocus=null;state=startStage(stages[level]);position={x:29,y:lines[0]};place(hero,position);pose('idle');hero.style.setProperty('--face',1);hero.style.opacity='';spark.textContent='';
  $('result').hidden=true;floors.inert=false;
  $('step').textContent=(level+1)+' / '+stages.length;
  $('title').textContent=stages[level].title;
@@ -91,10 +123,8 @@ async function move(n,btn){
  const scene=$('scene').getBoundingClientRect(),box=btn.getBoundingClientRect();
  const target=(box.left+box.width*.5-scene.left)/scene.width*100;
  const approach={x:Math.max(26,target-14),y:lines[n.floor]};
- const origin={...position};
- const dx=(approach.x-origin.x)*scene.width/100,dy=(approach.y-origin.y)*scene.height/100;
- place(hero,approach);position=approach;
- await effect(hero,[{transform:'translateX(-50%) translate('+(-dx)+'px,'+(-dy)+'px)'},{offset:.57,transform:'translateX(-50%) translate('+(-dx*.34)+'px,'+(-dy*.46-17)+'px)'},{transform:'translateX(-50%)'}],260);
+ await travel(approach);
+ hero.style.setProperty('--face',1);
  audio(next.phase==='fail'?'fail':n.kind==='enemy'?'win':'take');
  place(spark,{x:target,y:lines[n.floor]+4});
  spark.textContent=next.phase==='fail'?'✦':n.kind==='times'?'×'+n.value:'+'+n.value;
@@ -112,8 +142,8 @@ async function move(n,btn){
  }else{
   if(state.phase==='clear'){metrics.clear(level+1);if(level===stages.length-1)metrics.finish();audio('clear');}
   note.textContent=n.kind==='times'?'내 힘 '+old.power+' × '+n.value+' = '+next.power:'내 힘 '+old.power+' + '+n.value+' = '+next.power;
-  position={x:29,y:lines[n.floor]};place(hero,position);
   rebuild();
+  if(state.phase!=='clear'&&position.x>34){await travel({x:29,y:lines[n.floor]},{retreat:true});hero.style.setProperty('--face',1);}
   if(state.phase==='clear')result('clear',old.power,n);
   else if(previousFocus)floors.querySelector('button[aria-disabled=false]')?.focus({preventScroll:true});
  }

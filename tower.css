@@ -46,3 +46,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe080;outline-offset:2p
 #support{display:inline-block;color:#ffe5b1;font-size:.8rem;margin-top:11px}
 
 @media(max-height:700px) and (orientation:portrait){.tower-nav{margin-bottom:5px}.key{min-height:34px}}
+
+.hero img{transform:translateX(-50%) scaleX(var(--face,1))}
+.hero #motion-sprite{display:none}
+.hero[data-pose]:not([data-pose=idle]) .stand-sprite{visibility:hidden}
+.hero[data-pose]:not([data-pose=idle]) #motion-sprite{display:block}
+.hero:before{content:"";position:absolute;bottom:-4%;left:16%;width:68%;height:13%;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 30% 46%,#ffdb9bb8,transparent 32%),radial-gradient(ellipse at 67% 67%,#ecc18aca,transparent 37%);filter:blur(1px)}
+.hero[data-pose=land]:before{opacity:.8}
