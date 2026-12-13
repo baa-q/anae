@@ -109,6 +109,9 @@ export function riverSvg(){return `
 <g clip-path="url(#river-flow-clip)">${waterTexture}</g>
 <g>${forest.map(tree).join('')}</g>
 <g opacity=".86">${[[18,278,.9],[56,316,.8],[82,266,.53],[596,593,.67],[561,666,.65],[16,537,.63],[94,544,.61],[482,737,.87]].map(([x,y,s])=>use('rock',x,y,s)).join('')}</g>
+<!-- An open path leads from the market queue to the snow below. -->
+<path d="M15 522Q34 491 65 475L111 462 127 475 91 493 47 535Z" fill="#bdab9c" opacity=".56"/>
+<path d="M16 521Q44 484 84 477" stroke="#a99284" stroke-width="2.4" fill="none" opacity=".62"/>
 <!-- Yard: two thick visible faces and stained orange soil inside the round log fence. -->
 <path d="M20 459 251 332 611 532 379 680Z" fill="#666777" opacity=".22"/>
 <path d="M26 456 377 655 602 522v15L376 672 26 470Z" fill="#9f766b" stroke="#926d63" stroke-width="1.1"/>
@@ -117,7 +120,7 @@ export function riverSvg(){return `
 <path d="M37 455 251 333 590 523 377 646Z" fill="none" stroke="#ead0bf" opacity=".38" stroke-width="2"/>
 <g clip-path="url(#river-yard-clip)">${grit}<path d="m209 387 169 87 110 58m-268-9 158 75 68 5" fill="none" stroke="#a97e65" stroke-width="5" opacity=".092" stroke-linecap="round"/></g>
 <!-- Back fence/shore hatch is open by the rod, as in the reference. -->
-${fence([27,455],[140,388])}
+${fence([69,430],[140,388])}
 ${fence([187,360],[246,327])}
 <g aria-hidden="true"><ellipse cx="128" cy="405" rx="91" ry="19" fill="url(#river-cast-shadow)" transform="rotate(-13 128 405)"/></g>
 <!-- Both workstations use the same +/- .56 floor axes as the walls and fences. -->
@@ -191,7 +194,7 @@ ${fence([187,360],[246,327])}
  <path d="M468 469 481 462 494 469l-13 8Z" fill="#8eb9c4" stroke="#d1edf1" stroke-width="1.05"/>
 </g>
 <!-- Non-interactive foreground fence is drawn after the yard to keep the raised edge legible. -->
-${fence([26,456],[377,655])}
+${fence([89,492],[377,655])}
 ${fence([377,655],[602,522])}
 <path d="m47 673 83 16 66 51 96 47M552 640l-38 28-22 4-45 39" fill="none" stroke="#91a5bd" opacity=".36" stroke-width="3"/>
 <g opacity=".84">${[[104,646,.61],[166,679,.42],[277,720,.72],[378,763,.62],[544,711,.50],[575,582,.56],[26,738,.56]].map(([x,y,s])=>use('rock',x,y,s)).join('')}</g>

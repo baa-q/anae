@@ -1,11 +1,14 @@
+import {createIceWalkway} from './ice-walkway.mjs?v=26';
+import {padIcon} from './ice-pad-art.mjs?v=26';
+import {occluders,pathPoints,exitStep} from './ice-depth.mjs?v=26';
 import {fishMouth,rodTip,castRow,reelProgress} from './ice-tackle.mjs?v=20';
-import {makeIceCanvas} from './ice-model-canvas.mjs?v=20';
+import {makeIceCanvas} from './ice-model-canvas.mjs?v=26';
 import {makeBelt,makeRod,ROD_GEOMETRY} from './ice-machinery-art.mjs?v=20';
 import {cameraTarget,smoothCamera,pointOnMap} from './ice-follow-camera.mjs?v=18';
 import {workAt,workZones} from './ice-workzones.mjs?v=20';
 import {balance,openForPayment,cashStackSize,contribute} from './ice-model-wallet.mjs?v=20';
 import {direction8,walkFrame,swimFrame} from './ice-model-sprites.mjs?v=20';
-import {riverSvg} from './ice-river-art.mjs?v=20';
+import {riverSvg} from './ice-river-art.mjs?v=26';
 import {SIZE,stations,buildingKeys,helperPosts,BUYERS_MAX,STOCK_MAX,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,process,pickUpFromCutter,pickUpFromDock,collectCash,spots,deliver,machines} from './ice-river-rules.mjs?v=20';
 const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
 const el=(name,attrs={},parent)=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent?.append(n);return n;};
@@ -28,7 +31,7 @@ for(const [id,file,x,y,w,h] of [
  let g=$(id);if(!g)g=el('g',{id},staticArt.querySelector('defs'));else g.replaceChildren();
  el('image',{href:'./'+file,x,y,width:w,height:h,preserveAspectRatio:'none'},g);
 }
-const backdrop=el('image',{width:640,height:800,href:'./ice-map-20.webp','data-static-map':''},staticArt);
+const backdrop=el('image',{width:640,height:800,href:'./ice-map-26.webp','data-static-map':''},staticArt);
 backdrop.addEventListener('error',()=>{staticArt.innerHTML=svg;},{once:true});
 const hot=el('g',{fill:'transparent','pointer-events':'all'},$('river-spots'));
 for(const [id,shape] of Object.entries({cashOut:'87,427 105,418 126,431 125,447 106,459 86,448',cutOut:'244,510 262,501 281,512 282,528 263,538 245,529',hire:'203,288 227,249 294,271 296,334 254,355 202,330',market:'107,435 200,383 232,401 232,415 141,467 107,448',cut:'239,475 263,462 357,514 357,524 332,538 239,485'})){
@@ -36,6 +39,8 @@ for(const [id,shape] of Object.entries({cashOut:'87,427 105,418 126,431 125,447 
 }
 const s=fresh(),fish=species.map((f,i)=>({...f,i,hits:f.hp,back:0,...fishAt(f,0)}));
 let p={...spawn},goal=null,keyDir={},face=1,t=0,last=null,moving=false,nextCast=0,nextCut=0,target=null,build=null,notice='',until=0,cast=null,lastDisplay='';
+let nav=createIceWalkway(s.bought),route=[],planned=null;
+const rebuildWalkway=()=>{nav=createIceWalkway(s.bought);p=nav.escape(p);planned=null;};
 let gesture=null,heading=0,stride=0,rodFire=-3,lastCutAt=-100;
 const marked=(id)=>dist(p,stations[id])<=stations[id].r;
 const eventBatch=[], ropes=[];let mounted=null;
@@ -68,8 +73,11 @@ function followCamera(dt){
 new ResizeObserver(()=>{measureCamera();followCamera(0);}).observe($('ice'));
 measureCamera();followCamera(0);
 const always=(f)=>f.i!==5||s.bought.rod;
+const fishClip=el('clipPath',{id:'river-fish-clip',clipPathUnits:'userSpaceOnUse'},staticArt.querySelector('defs'));
+el('path',{d:'M0 0H640V800H0Z'+pathPoints(occluders[0].poly),'clip-rule':'evenodd'},fishClip);
+const fishMarks=el('g',{'clip-path':'url(#river-fish-clip)'},actors);
 const schools=fish.map(f=>{
- const g=el('g',{'data-fish':f.i},actors);
+ const g=el('g',{'data-fish':f.i},fishMarks);
  const ring=el('ellipse',{cx:0,cy:1,rx:40,ry:21,fill:'none',stroke:'#d5ffff','stroke-width':2,opacity:.58},g);
  const sprite=use('river-prey',g,{x:0,y:0});
 
@@ -98,9 +106,10 @@ for(const [id,at] of Object.entries(stations)){
  if(at.cost){
   const plate=el('g',{'data-floor-pad':'true',transform:'matrix(.87 .49 -.87 .49 0 0)'},g);
   el('rect',{x:-27,y:-22,width:54,height:54,rx:4,fill:'#a17b67',opacity:'.55'},plate);
-  tile=el('rect',{x:-27,y:-27,width:54,height:54,rx:3.4,fill:'#554037',stroke:'#fff3d5','stroke-width':2.4},plate);
-  el('rect',{x:-23,y:-23,width:46,height:46,rx:2,fill:'none',stroke:'#d8aa8b','stroke-width':'.8',opacity:'.5'},plate);
-  el('path',{d:glyph[id]??(id==='sellBelt'?glyph.belt:glyph.helper),transform:'translate(0 -10)',stroke:'#fff6dd',fill:'none','stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'},plate);
+  tile=el('rect',{x:-27,y:-27,width:54,height:54,rx:5.7,fill:'#394d53',stroke:'#d4c19a','stroke-width':2.2},plate);
+  el('rect',{x:-23,y:-23,width:46,height:46,rx:3,fill:'none',stroke:'#adc8b5','stroke-width':'.8',opacity:'.5'},plate);
+  const icon=padIcon(id);
+  if(icon)el('image',{href:icon,x:-22,y:-33,width:44,height:43,'pointer-events':'none','data-pad-art':id},plate);
   const note=use('river-note',plate);
   pos(note,-13,14,.62);
   price=el('text',{x:7,y:14,'text-anchor':'middle','dominant-baseline':'central',fill:'#fff9e5','font-size':16,'font-weight':900,stroke:'#332d2a','stroke-width':1.4,'paint-order':'stroke'},plate);
@@ -147,7 +156,8 @@ const buyersLayer=el('g',{'id':'camp-buyers'},actors);
 const waiting=Array.from({length:BUYERS_MAX},(_,i)=>{
  const g=use('river-buyer',buyersLayer,{'data-waiting-buyer':i});
  const row=Math.floor(i/4),col=i%4;
- pos(g,129+col*18-row*14,415-col*10-row*8,.51,1);return g;
+ const x=129+col*18-row*14,y=415-col*10-row*8;
+ pos(g,x,y,.51,1);return {g,x,y};
 });
 const exits=Array.from({length:7},(_,i)=>{
  const g=el('g',{'data-departing-buyer':i},buyersLayer);show(g,false);
@@ -159,15 +169,19 @@ function depart(){
  slot.born=t;slot.lane=s.sold%3;
 }
 function paintBuyers(){
- for(let i=0;i<waiting.length;i++)show(waiting[i],i<s.buyers);
+ for(let i=0;i<waiting.length;i++){
+  const w=waiting[i],visible=i<s.buyers&&onScreen(w.x,w.y,65);
+  show(w.g,visible&&!painter.extra('buyer',w.x-16,w.y-27,33,33,w.x,w.y));
+ }
  const visible=onScreen(126,433,150);
  for(const o of exits){
   const progress=(t-o.born)/1.45;
-  const on=visible&&progress<1;
+  const on=visible&&progress>=0&&progress<1;
   show(o.g,on);if(!on)continue;
-  const x=118-progress*103,y=424+progress*58+o.lane*6;
-  pos(o.g,x,y+(reduce?0:Math.sin(t*24)*1.4),.53,-1);
-  attr(o.g,'opacity',Math.min(1,(1-progress)*4).toFixed(2));
+  const {x,y,dx,dy}=exitStep(progress,o.lane),alpha=Math.min(1,(1-progress)*4);
+  if(painter.add('parka',x,y,.52,direction8(dx,dy),walkFrame(progress*145,reduce))){
+   painter.extra('fillet',x+1,y-16,12,9,x,y+.2,alpha);show(o.g,false);
+  }else{pos(o.g,x,y,.53,-1);attr(o.g,'opacity',alpha.toFixed(2));}
  }
 }
 const counterPile=el('g',{},actors);
@@ -277,7 +291,7 @@ function perform(){
    if(spent){
     const q=stations[at];
     addFx(0,0,'',undefined,'river-note',{x:p.x+11,y:p.y-42},{x:q.x,y:q.y+4});
-    if(built){build=null;addFx(q.x,q.y,'설치!', '#c3ff9b');say(q.title+' 가동!',1.3);}
+    if(built){build=null;if(['rod','belt','sellBelt'].includes(at))rebuildWalkway();addFx(q.x,q.y,'설치!', '#c3ff9b');say(q.title+' 가동!',1.3);}
    }
   }
  }else build=null;
@@ -381,12 +395,18 @@ function render(){
  show(avatarArt,!painter.add('parka',p.x,p.y,1,heading,cast?castRow((t-cast.since)/(cast.until-cast.since)):moving?walkFrame(stride,reduce):0));
  if(cast){const tip=rodTip('parka',heading,castRow((t-cast.since)/(cast.until-cast.since)));anchorRope(cast,{x:p.x+tip.x,y:p.y+tip.y});}
  const theta=heading*Math.PI/4;
- stack(back,'river-prey',Math.min(12,s.raw.length),-Math.sin(theta)*12,-30-Math.cos(theta)*6,.38,5.5);
+ const drawCarry=(group,kind,n,xx,yy,w,h,dy,svgId,base,rel,scale)=>{
+  let used=n===0;
+  for(let i=0;i<n;i++)used=painter.extra(kind,xx-w*.5+(i%2),yy-h*.5-i*dy,w,h,p.x,base)||used;
+  stack(group,svgId,used?0:n,rel?xx-p.x:xx,rel?yy-p.y:yy,scale,dy);
+ };
+ const behindPack=heading>=3&&heading<=5?p.y+.2:p.y-.2;
+ drawCarry(back,'fish',Math.min(12,s.raw.length),p.x-Math.sin(theta)*12,p.y-30-Math.cos(theta)*6,24,15,5.5,'river-prey',behindPack,true,.38);
  const rearView=heading>=3&&heading<=5;
  if(rearView){if(back.nextSibling!==cashPile)avatar.insertBefore(back,cashPile);}
  else if(back.nextSibling!==avatarArt)avatar.insertBefore(back,avatarArt);
- stack(cashPile,'river-note',cashStackSize(s.cash),-Math.sin(theta)*19+(Math.sin(theta)>.3?-12:15),-24-Math.cos(theta)*12,.8,5.8);
- stack(loaded,'river-steak',Math.min(12,s.ready.length),p.x+12,p.y-25,.43,5.5);
+ drawCarry(cashPile,'cash',cashStackSize(s.cash),p.x-Math.sin(theta)*19+(Math.sin(theta)>.3?-12:15),p.y-24-Math.cos(theta)*12,24,18,5.8,'river-note',p.y+.4,true,.8);
+ drawCarry(loaded,'fillet',Math.min(12,s.ready.length),p.x+12,p.y-25,15,11,5.5,'river-steak',p.y+.55,false,.43);
  stack(counterPile,'river-steak',Math.min(7,s.counter.length),159,431,.44,4);
  stack(tillPile,'river-note',Math.min(8,cashStackSize(s.marketCash)),spots.cash.x,spots.cash.y,.55,4);
  stack(cutTrayArt,'river-steak',Math.min(10,s.cutTray.length),spots.packed.x,spots.packed.y,.49,4);
@@ -415,7 +435,7 @@ function render(){
   if(!o.tile)continue;
   show(o.tile.parentNode,!s.bought[k]);
   const near=dist(p,stations[k])<stations[k].r;
-  attr(o.tile,'stroke',near?'#fdea89':openForPayment(s,k)&&s.cash>0?'#d9ffa9':'#fff4d9');
+  attr(o.tile,'stroke',near?'#ffde9c':openForPayment(s,k)&&s.cash>0?'#a9e3be':'#dec79b');
   const cost=stations[k].cost;
   attr(o.bar,'stroke-dasharray',cost&&!s.bought[k]?`${(100*(1-balance(s,k)/cost)).toFixed(1)} 100`:'0 100');
  }
@@ -469,8 +489,14 @@ function frame(now){
  let x=gesture?.x||0,y=gesture?.y||0;
  for(const [dx,dy] of Object.values(keyDir)){x+=dx;y+=dy;}
  const old=p;
- if(Math.hypot(x,y)>.1)p=nextPoint(p,snap(p.x+x*140,p.y+y*140),dt);
- else if(goal){p=nextPoint(p,goal,dt);if(dist(p,goal)<1.5)goal=null;}
+ if(Math.hypot(x,y)>.1){p=nav.step(p,snap(p.x+x*140,p.y+y*140),dt);planned=null;}
+ else if(goal){
+  if(planned!==goal){planned=goal;route=nav.route(p,goal);}
+  if(route.length){
+   p=nav.step(p,route[0],dt,false);
+   if(dist(p,route[0])<1.5)route.shift();
+  }else goal=planned=null;
+ }
  const step=dist(old,p);moving=step>.13;
  if(moving){heading=direction8(p.x-old.x,p.y-old.y,heading);stride+=step;}
  if(Math.abs(old.x-p.x)>.18)face=old.x>p.x?-1:1;

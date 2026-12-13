@@ -1,7 +1,17 @@
+import {createPinSound} from './pin-sound.mjs?v=26';
 import {brushSprite} from './pin-brush-art.mjs?v=23';
-import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=25';
+import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=26';
 import {boardArt,cargoArt} from './pin-board-art.mjs?v=25';
 const $=x=>document.getElementById(x),board=$('pin-board'),controls=$('pin-controls');
+const audio=createPinSound();
+const soundButton=$('pin-sound');
+soundButton.onclick=()=>{
+ const muted=audio.mute(!audio.muted);
+ soundButton.textContent=muted?'🔇':'🔊';
+ soundButton.setAttribute('aria-pressed',String(!muted));
+ soundButton.setAttribute('aria-label',muted?'효과음 켜기':'효과음 끄기');
+ if(!muted)audio.play('coin');
+};
 const mark=(s)=>document.createElementNS('http://www.w3.org/2000/svg',s);
 const themes=['snow','hearth','greenhouse','workshop','dawn','snow'];
 const backgroundFor=theme=>new URL('./pin-stage-'+theme+'.webp?v=8',import.meta.url).href;
@@ -61,6 +71,7 @@ function play(id){
  const level=levels[idx],now=state,handle=handleNodes.get(id);
  if(state.phase!=='play'||handle.disabled||state.pins.has(id))return;
  const focused=document.activeElement===handle||document.activeElement===document.body;
+ audio.ready();audio.play('pin');
  handle.disabled=true;
  pinBars.get(id).classList.add('is-pulled');
  $('pin-label-'+id)?.classList.add('is-unlatched');
@@ -130,18 +141,18 @@ function renderFrame(a){
  }
  if(previousHeat!==state.heat){previousHeat=state.heat;$('pin-stove')?.classList.toggle('is-cool',!state.heat);}
  if(previousScale!==state.scaleDown){previousScale=state.scaleDown;board.classList.toggle('scale-is-down',state.scaleDown);}
- for(const event of state.events.splice(0))if(!reduced)burst(event);
+ for(const event of state.events.splice(0)){audio.play(event.type);if(!reduced)burst(event);}
  if(previousPhase!==state.phase){previousPhase=state.phase;finish();}
 }
 function burst(event){
  const styles={
   steam:[4,.56,'#def5ff'],quench:[12,.84,'#e9fbff'],splash:[4,.38,'#78e2ff'],
-  ember:[9,.48,'#ff9c58'],scale:[6,.42,'#f7c383'],latch:[5,.36,'#ffd584'],coin:[1,.38,'#ffeb9b']
+  ember:[9,.48,'#ff9c58'],bridge:[5,.46,'#eaca8e'],scale:[6,.42,'#f7c383'],latch:[5,.36,'#ffd584'],coin:[1,.38,'#ffeb9b']
  };
  const style=styles[event.type];if(!style)return;
  const [n,duration,color]=style;
  for(let i=0;i<n&&particles.length<64;i++){
-  const mist=(event.type==='steam'||event.type==='quench')&&i%3!==2, spark=['coin','ember','scale','latch'].includes(event.type);
+  const mist=(event.type==='steam'||event.type==='quench')&&i%3!==2, spark=['coin','ember','bridge','scale','latch'].includes(event.type);
   const node=mark(spark?'path':'circle');
   if(spark)node.setAttribute('d','M0-4l1.2 2.8L4 0l-2.8 1.2L0 4l-1.2-2.8L-4 0l2.8-1.2z');
   else node.setAttribute('r',mist?4.6+(i%3)*1.2:1.4+i%2);

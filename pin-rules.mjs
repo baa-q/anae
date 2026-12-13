@@ -153,7 +153,7 @@ export function stepPin(level,s){
  s.elapsed+=STEP;
  if(s.bridgeStart!==null&&s.bridgeProgress<1){
   s.bridgeProgress=Math.min(1,(s.elapsed-s.bridgeStart)/.47);
-  if(s.bridgeProgress===1){s.events.push({type:'latch',x:69,y:161});s.message='다리가 받침에 닿아 위쪽 길이 열렸어요.';}
+  if(s.bridgeProgress===1){s.events.push({type:'bridge',x:69,y:161});s.message='다리가 받침에 닿아 위쪽 길이 열렸어요.';}
  }
  if(s.scaleImpact!==null&&!s.scaleDown){
   s.scaleProgress=Math.min(1,(s.elapsed-s.scaleImpact)/.46);
