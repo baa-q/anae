@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {fresh,stations,haul,process,deliver,buy,machines,capacity,fishAt,inRiver,species,nextPoint,dist,spawn} from './ice-river-rules.mjs';
+import {fresh,stations,haul,process,pickUpFromCutter,deliver,buy,machines,capacity,fishAt,inRiver,species,nextPoint,dist,spawn} from './ice-river-rules.mjs';
 test('new game has no facilities, gear, catch or cash and cannot buy anything',()=>{
  const s=fresh();assert.deepEqual(s.bought,{rod:false,belt:false,helper:false});assert.equal(s.cash,0);
  for(const id of ['rod','belt','helper'])assert.equal(buy(s,id,0),false);
@@ -14,10 +14,16 @@ test('raw catch must first be cut and deposited, then sales pay out; upgrades ar
  assert.equal(buy(s,'rod',4),false);
  s.cash=200;assert.equal(buy(s,'helper',4),false);assert.ok(buy(s,'belt',4));assert.equal(buy(s,'helper',4),false);s.cash=200;assert.ok(buy(s,'helper',4));
 });
-test('automation creates visible inventory then transports and sells it',()=>{
- const s=fresh();s.cash=400;for(const id of ['rod','belt','helper'])assert.ok(buy(s,id,0));
- const seen=new Set();for(let t=0;t<25;t+=.1)for(const ev of machines(s,t))seen.add(Array.isArray(ev)?ev[0]:ev);
- for(const e of ['rod','belt','send','helper','sale'])assert.ok(seen.has(e));assert.ok(s.sold>0);
+test('conveyor stops at the cutter: no stock is carried or sold until the player collects and delivers it',()=>{
+ const s=fresh();s.cash=400;for(const id of ['rod','belt','helper'])assert.ok(buy(s,id,0));const startingCash=s.cash;
+ const seen=new Set();for(let t=0;t<45;t+=.1)for(const ev of machines(s,t))seen.add(Array.isArray(ev)?ev[0]:ev);
+ for(const e of ['rod','belt','helper'])assert.ok(seen.has(e));
+ assert.equal(seen.has('sale'),false);assert.equal(s.cash,startingCash);assert.equal(s.sold,0);assert.equal(s.ready.length,0);assert.equal(s.counter.length,0);
+ assert.equal(s.cutTray.length,24);assert.ok(s.dock.length>0);
+ assert.equal(pickUpFromCutter(s),24);assert.equal(s.cutTray.length,0);assert.equal(s.cash,startingCash);
+ assert.ok(deliver(s));assert.equal(s.cash,startingCash);
+ for(let t=45;t<55;t+=.1)machines(s,t);
+ assert.equal(s.sold,24);assert.ok(s.cash>startingCash);assert.equal(s.ready.length,0);
 });
 test('fish stay in the river and all ground areas can be reached on foot',()=>{
  for(const f of species)for(let t=0;t<80;t+=.33)assert.ok(inRiver(fishAt(f,t)));

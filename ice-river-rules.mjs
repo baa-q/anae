@@ -35,7 +35,7 @@ export function nextPoint(a,b,dt){
  const scale=Math.min(1,dt*188/d);
  return snap(a.x+(b.x-a.x)*scale,a.y+(b.y-a.y)*scale);
 }
-export const fresh=()=>({cash:0,raw:[],ready:[],dock:[],counter:[],bought:{rod:false,belt:false,helper:false},sold:0,rodDue:0,beltDue:0,helperDue:0,saleDue:0,upgrade:null});
+export const fresh=()=>({cash:0,raw:[],ready:[],cutTray:[],dock:[],counter:[],bought:{rod:false,belt:false,helper:false},sold:0,rodDue:0,beltDue:0,helperDue:0,saleDue:0,upgrade:null});
 export function capacity(s){return s.bought.helper?20:12;}
 export function haul(s,fish){
  if(s.raw.length>=capacity(s))return false;
@@ -44,6 +44,12 @@ export function haul(s,fish){
 export function process(s){
  if(!s.raw.length||s.ready.length>=capacity(s)*2)return false;
  s.ready.push(s.raw.shift());return true;
+}
+export function pickUpFromCutter(s){
+ const room=capacity(s)*2-s.ready.length;
+ if(!s.cutTray.length||room<=0)return 0;
+ const batch=s.cutTray.splice(0,room);
+ s.ready.push(...batch);return batch.length;
 }
 export function deliver(s){
  if(!s.ready.length)return false;
@@ -63,8 +69,7 @@ export function machines(s,t){
  }
  if(s.bought.belt&&t>=s.beltDue){
   s.beltDue=t+.72;
-  if(s.dock.length){s.ready.push(s.dock.shift());ev.push('belt');}
-  if(s.ready.length&&!s.raw.length&&s.ready.length>=6){deliver(s);ev.push('send');}
+  if(s.dock.length&&s.cutTray.length<24){s.cutTray.push(s.dock.shift());ev.push('belt');}
  }
  if(s.bought.helper&&t>=s.helperDue){
   s.helperDue=t+2.1;
