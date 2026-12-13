@@ -2,15 +2,36 @@
 export const WIDTH=360, HEIGHT=480, STEP=1/120;
 const seg=(x1,y1,x2,y2)=>({x1,y1,x2,y2});
 const chain=(...points)=>points.slice(1).map((p,i)=>seg(...points[i],...p));
+export function railCurve(points){
+ const join=p=>p.map(v=>Number(v.toFixed(3))).join(' ');
+ const nodes=[points[0]];
+ let svg='M'+join(points[0]);
+ for(let i=1;i<points.length-1;i++){
+  const a=points[i-1],b=points[i],c=points[i+1];
+  const toward=(target)=>{
+   const len=Math.hypot(target[0]-b[0],target[1]-b[1]),f=Math.min(.44,22/len);
+   return b.map((coord,k)=>coord+(target[k]-coord)*f);
+  };
+  const from=toward(a),to=toward(c);
+  nodes.push(from);svg+=' L'+join(from)+' Q'+join(b)+' '+join(to);
+  for(let j=1;j<=7;j++){
+   const t=j/7,u=1-t;
+   nodes.push(b.map((v,k)=>u*u*from[k]+2*u*t*v+t*t*to[k]));
+  }
+ }
+ nodes.push(points.at(-1));svg+=' L'+join(points.at(-1));
+ return {svg,segments:chain(...nodes)};
+}
 const pin=(id,label,kind,x1,y1,x2,y2,groups=null)=>({id,label,kind,...seg(x1,y1,x2,y2),groups});
 const pot={x:221,y:382,w:52,h:32,cx:247};
 const jarWalls=[seg(219,362,221,417),seg(274,349,274,417),seg(221,418,274,418)];
 const cup=(l,r,top,bottom)=>[seg(l,top,l,bottom),seg(r,top,r,bottom)];
 const src=(id,kind,count,x,y,cols,spacing=10)=>({id,kind,count,x,y,cols,spacing});
 const level=(name,theme,lead,pins,sources,paths,extras={})=>{
- const staticPaths=paths.flatMap(p=>chain(...p));
- return {name,theme,lead,pins,sources,paths,goal:pot,jarWalls,geometry:[...staticPaths,...jarWalls],
-  coins:sources.reduce((n,p)=>n+(p.kind==='gold'?p.count:0),0),...extras};
+ const rails=paths.map(railCurve),staticPaths=rails.flatMap(rail=>rail.segments);
+ const deckRail=extras.deckPoints?railCurve(extras.deckPoints):null;
+ return {name,theme,lead,pins,sources,paths,rails,goal:pot,jarWalls,geometry:[...staticPaths,...jarWalls],
+  coins:sources.reduce((n,p)=>n+(p.kind==='gold'?p.count:0),0),...extras,...(deckRail?{deckRail,deck:deckRail.segments}:{})};
 };
 export const levels=[
  level('초승달 미끄럼틀','snow','한 개의 핀, 길게 휘어진 통',[
@@ -39,7 +60,7 @@ export const levels=[
    [[55,46],[55,151],[78,181],[107,199],[133,227],[148,269],[148,306]],
    [[115,46],[115,122],[142,140],[180,150],[217,179],[249,205],[276,254],[284,296],[274,350]],
    [[55,46],[85,37],[115,46]]
-  ],{heat:{x:118,y:230,w:69,h:80},deck:chain([66,161],[98,174],[135,190],[171,210],[206,236],[237,268],[250,305],[249,357]),hint:'오른쪽의 접이 다리 핀을 뽑아 갈림길 위에 다리를 펴세요.'}),
+  ],{heat:{x:118,y:230,w:69,h:80},deckPoints:[[66,161],[98,174],[135,190],[171,210],[206,236],[237,268],[250,305],[249,357]],hint:'오른쪽의 접이 다리 핀을 뽑아 갈림길 위에 다리를 펴세요.'}),
  level('저울이 여는 통','workshop','추가 내려앉아야 자동으로 열리는 바닥',[
   pin('gold','금화 핀','gold',61,118,127,118,['gold']),
   pin('weight','저울추 핀','weight',226,111,298,111,['weight'])],

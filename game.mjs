@@ -2,7 +2,8 @@ import * as T from './three.mjs';
 import {softwareRenderer} from './software.mjs?v=5';
 import {renderSafety,stableViewport} from './render-safety.mjs?v=5';
 import {levels,applyGate,isBad,gateName,chooseGate,weapons,foes,rowSpeed,barrierModels,barrierHit} from './rules.mjs?v=8';
-import {formSquad,squadCenter,squadSize,volley,resolveTraffic} from './formation.mjs?v=7';
+import {formSquad,squadCenter,squadSize,volley,resolveTraffic} from './formation.mjs?v=10';
+import {bridgeFov,placeBridgeCamera,engagementDepth,ROUND_HEIGHT} from './bridge-view.mjs?v=10';
 const $=id=>document.getElementById(id), ui=$('game'), canvas=$('world'), labels=$('labels');
 const panel=$('panel'), primary=$('primary'), retry=$('retry');
 const compact=matchMedia('(pointer: coarse)').matches||/iP(?:hone|ad|od)/i.test(navigator.userAgent);
@@ -121,7 +122,7 @@ function resize(){
  const r=ui.getBoundingClientRect(),next=stableViewport(r,viewport);
  if(sizeSeen&&next===viewport)return;
  viewport=next;width=next.width;height=next.height;sizeSeen=true;
- renderer.setSize(width,height,false);camera.aspect=width/height;camera.fov=width/height<.57?64:53;camera.updateProjectionMatrix();scaleY=height*.5/Math.tan(camera.fov*Math.PI/360);
+ renderer.setSize(width,height,false);camera.aspect=width/height;camera.fov=bridgeFov(width,height);camera.updateProjectionMatrix();scaleY=height*.5/Math.tan(camera.fov*Math.PI/360);
 }
 function queueResize(){if(!resizeJob)resizeJob=requestAnimationFrame(resize);}
 resize();new ResizeObserver(queueResize).observe(ui);
@@ -281,9 +282,9 @@ function roadTargets(from,to){
  }
  return out;
 }
-function shoot(){
+function shoot(hitDepth){
  const w={...weapons[weapon],kind:weapon};
- const born=volley(squad,squadCenter(squad,x),progress,w,rowSpeed(level.speed,30));
+ const born=volley(squad,squadCenter(squad,x),progress,w,rowSpeed(level.speed,30),hitDepth+1.5);
  if(born.length){beamAt++;ui.dataset.lastVolley=String(born.length);for(const shot of born)shot.volley=beamAt;shots.push(...born);}
 }
 function hit(shot,target,d){
@@ -320,7 +321,7 @@ function renderRounds(){
   }
   m.visible=!!s;if(!s)continue;
   const depth=s.d-progress, scale=1+Math.max(0,Math.min(76,depth))*.035, width=(s.kind==='pulse'?.10:.062)*scale;
-  m.material=projectileMats[s.kind];m.position.set(s.x,.68,-depth);m.rotation.y=0;
+  m.material=projectileMats[s.kind];m.position.set(s.x,ROUND_HEIGHT,-depth);m.rotation.y=0;
   m.scale.set(width,width,(s.kind==='rapid'?1.42:1.12)*(1+Math.max(0,depth)*.021));
  }
 }
@@ -332,9 +333,11 @@ function update(dt){
   if(keys.has('ArrowRight')||keys.has('d'))aim+=dt*9.2;
   aim=clamp(aim,-3.45,3.45);x+=(aim-x)*Math.min(1,dt*14);
   progress+=dt*rowSpeed(level.speed,elapsed);
+  placeBridgeCamera(camera,x,width,height);
+  const hitDepth=engagementDepth(camera);
   let loss=0,columns=0,obstacle=false;
-  const targets=roadTargets(dBefore-9,progress+104);
-  shots=resolveTraffic({shots,targets,squad,x0:squadCenter(squad,xBefore),x1:squadCenter(squad,x),d0:dBefore,d1:progress,dt,alive:targetAlive,onHit:hit,
+  const targets=roadTargets(dBefore-9,progress+hitDepth+2);
+  shots=resolveTraffic({shots,targets,squad,x0:squadCenter(squad,xBefore),x1:squadCenter(squad,x),d0:dBefore,d1:progress,dt,hitDepth,alive:targetAlive,onHit:hit,
    onLoss(col,n,t){loss+=n;columns++;obstacle||=t.r.kind==='barrier';burst(squadCenter(squad,x)+col.offset,progress-t.d,true);}
   });
   if(loss){
@@ -351,7 +354,7 @@ function update(dt){
    if(phase==='playing'&&progress>=end)outcome(count>0);
   }
   shotT-=dt;
-  if(phase==='playing'&&shotT<=0&&count){shotT+=weapons[weapon].cadence;shoot();}
+  if(phase==='playing'&&shotT<=0&&count){shotT+=weapons[weapon].cadence;shoot(hitDepth);}
  }else if(shots.length)shots=[];
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').dataset.live='false';}
  renderRounds();
@@ -374,7 +377,7 @@ function update(dt){
  const army=layoutOwn();setTroops(own,army,elapsed);for(const type of Object.keys(enemy))setTroops(enemy[type],groups[type],elapsed);
  const all=army.concat(enemies);shadows.count=Math.min(all.length,cap+enemyCap*3);
  for(let i=0;i<shadows.count;i++){const [a,z,s]=all[i];obj.position.set(a+.25*s,.012,z+.10*s);obj.rotation.set(-Math.PI/2,0,0);obj.scale.set(.85*s,.64*s,1);obj.updateMatrix();shadows.setMatrixAt(i,obj.matrix);}shadows.instanceMatrix.needsUpdate=true;
- const shift=x*.48,narrow=width/height<.57;camera.position.set(shift,narrow?8.05:8.25,narrow?9.1:8.65);camera.lookAt(shift,0,-5.1);camera.updateMatrixWorld();
+ placeBridgeCamera(camera,x,width,height);
  drawLabels();$('prog').style.transform='scaleX('+Math.min(1,progress/(enemyFormation(rows.at(-1)).at(-1).d+8.2))+')';
  const active=graphics.now();
  try{active.render(scene,camera);}catch(e){if(software)throw e;graphics.recover().render(scene,camera);}

@@ -22,8 +22,13 @@ const workers=Array.from({length:3},(_,i)=>{
 const labels={},zones={};
 for(const [id,data] of Object.entries(iconData)){
  const at=campStations[id],el=document.createElement('button');
- zones[id]=create('ellipse',{cx:at.x,cy:at.y,rx:at.r*.83,ry:at.r*.50,fill:'#e8fff7','fill-opacity':'.22',stroke:'#276478','stroke-opacity':'.64','stroke-width':1.7,'stroke-dasharray':'5 4'});
- $('station-zones').append(zones[id]);
+ const tile=(dy,from)=>[[-1,0],[0,-.56],[1,0],[0,.56]].map(([px,py])=>[at.x+px*at.r*from,at.y+py*at.r*from+dy].join(',')).join(' ');
+ const pad=create('g',{'data-world-id':id});
+ pad.append(create('polygon',{points:tile(3.4,1.04),fill:'#577f96','fill-opacity':'.64'}));
+ zones[id]=create('polygon',{points:tile(0,1.04),fill:'#dff2f3',stroke:'#80aeb9','stroke-width':1.35,'stroke-linejoin':'round'});
+ pad.append(zones[id]);
+ pad.append(create('polygon',{points:tile(0,.76),fill:'none',stroke:'#6b9eae','stroke-width':1.4,'stroke-dasharray':'4 3','pointer-events':'none'}));
+ $('station-zones').append(pad);
  el.type='button';el.className='station-label';el.dataset.id=id;
  el.style.left=(at.x+data.dx)/640*100+'%';el.style.top=(at.y+data.dy)/530*100+'%';el.textContent=data.label;
  el.addEventListener('click',()=>walkTo(id));$('world-labels').append(el);labels[id]=el;
@@ -48,10 +53,13 @@ function paint(){
  $('carry').setAttribute('opacity',s.bag.length?'1':'0');
  $('market-fish').setAttribute('opacity',s.bag.length||s.sold?'1':'.38');
  $('pack-stall').classList.toggle('unbuilt',!s.packer);
+ $('hire-footprint').setAttribute('display',s.workers?'inline':'none');
+ $('pack-footprint').setAttribute('display',s.packer?'inline':'none');
  const labelTail={rod:s.rod===3?' 완료':' '+c.rod,worker:s.workers===3?' 완료':' '+c.worker,packer:s.packer?' ✓':' '+c.packer};
  for(const [id,el] of Object.entries(labels)){
   el.classList.toggle('near',at===id);el.classList.toggle('route',route===id);el.classList.toggle('locked',id==='packer'&&!s.workers);
-  zones[id].setAttribute('fill',at===id?'#ffe4a4':'#e8fff7');zones[id].setAttribute('fill-opacity',at===id?'.7':'.22');
+  zones[id].setAttribute('fill',at===id?'#ffe4a4':route===id?'#f8f3cb':'#e6f5f6');
+  zones[id].setAttribute('stroke',at===id?'#c0823f':route===id?'#bd9868':'#80aeb9');
   rewrite(el,iconData[id].label+(labelTail[id]||''));
  }
  const again='구역을 벗어났다가 다시 오면 한 번 더 이용할 수 있어요.';
@@ -118,7 +126,8 @@ map.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  const box=map.getBoundingClientRect();
  const target={x:(e.clientX-box.left)/box.width*640,y:(e.clientY-box.top)/box.height*530};
- const direct=stationAt(target)|| (target.x>221&&target.x<357&&target.y>190&&target.y<253?'fish':null);
+ const landmark=e.target.closest?.('[data-world-id]')?.getAttribute('data-world-id');
+ const direct=landmark||stationAt(target)|| (target.x>221&&target.x<357&&target.y>190&&target.y<253?'fish':null);
  if(direct)walkTo(direct);
  else {goal=campPoint(target);route=null;noticeUntil=0;paint();}
 });

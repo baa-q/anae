@@ -67,3 +67,20 @@
 #pin-weight-lock,.pin-lock-light{transition:transform .22s,opacity .22s}
 .scale-is-down :is(#pin-weight-lock,.pin-lock-light){transform:translateX(-22px) rotate(8deg);opacity:0}
 @media (prefers-reduced-motion:reduce){#pin-board[data-phase="won"] .pin-story-family{animation:none}.pin-track,.pin-scale-lever,#pin-weight-lock,.pin-lock-light{transition:none}}
+
+/* A stable HTML hit target sits over each sculpted blue SVG ring. */
+.pin-handle{touch-action:pan-y}
+.pin-handle::before{width:31px;height:31px}
+.pin-track{pointer-events:none;transform-box:view-box;transition:none}
+.pin-track.is-grabbed{transform:translateX(var(--pin-drag,0px))}
+.pin-track.is-pulled{animation:pin-slide-out .35s cubic-bezier(.23,.68,.34,1) forwards;opacity:1;transform:none}
+.pin-label.is-unlatched{opacity:0;transition:opacity .2s}
+@keyframes pin-slide-out{
+ 0%{transform:translate(0,0);opacity:1}
+ 54%{transform:translate(calc(var(--pin-dx)*.77),calc(var(--pin-dy)*.77));opacity:1}
+ 100%{transform:translate(var(--pin-dx),var(--pin-dy));opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+ .pin-track.is-pulled{animation:none;opacity:0}
+ .pin-label.is-unlatched{transition:none}
+}

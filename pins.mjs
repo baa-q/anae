@@ -1,14 +1,15 @@
-import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=8';
-import {boardArt,cargoArt} from './pin-board-art.mjs?v=9';
+import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=10';
+import {boardArt,cargoArt} from './pin-board-art.mjs?v=10';
 const $=x=>document.getElementById(x),board=$('pin-board'),controls=$('pin-controls');
 const mark=(s)=>document.createElementNS('http://www.w3.org/2000/svg',s);
 const themes=['snow','hearth','greenhouse','workshop','dawn'];
 const backgroundFor=theme=>new URL('./pin-stage-'+theme+'.webp?v=8',import.meta.url).href;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let idx=0,state,particles=[],awarded=new Set(),total=0,coinNodes=new Map(),handleNodes=new Map(),pinBars=new Map();
-let last=0,acc=0,previousPhase='play',previousHeat=false,previousScale=false,displayedCoins=-1;
+let pullTimers=new Set(),last=0,acc=0,previousPhase='play',previousHeat=false,previousScale=false,displayedCoins=-1;
 function drawStage(){
  const level=levels[idx];
+ for(const t of pullTimers)clearTimeout(t);pullTimers.clear();
  $('pin-backdrop').style.setProperty('--pin-scene-art','url("'+backgroundFor(themes[idx])+'")');
  state=initialPin(level);particles=[];last=0;acc=0;previousPhase='play';previousHeat=state.heat;previousScale=false;displayedCoins=-1;
  board.classList.remove('scale-is-down');board.dataset.phase='play';board.innerHTML=boardArt(level,idx,{backdrop:false});controls.replaceChildren();coinNodes=new Map();handleNodes=new Map();pinBars=new Map();
@@ -17,7 +18,24 @@ function drawStage(){
   button.type='button';button.className='pin-handle';button.dataset.pin=p.id;
   button.setAttribute('aria-label',p.label+' 뽑기');
   button.style.setProperty('--x',p.x2/WIDTH*100+'%');button.style.setProperty('--y',p.y2/HEIGHT*100+'%');
-  button.onclick=()=>play(p.id);controls.append(button);handleNodes.set(p.id,button);
+  const drag={id:null,x:0,y:0,moved:false};
+  button.onclick=e=>{if(!e.detail||!drag.moved)play(p.id);};
+  const resetDrag=()=>{if(drag.id===null)return;drag.id=null;const bar=pinBars.get(p.id);bar.classList.remove('is-grabbed');bar.style.removeProperty('--pin-drag');};
+  button.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0||button.disabled)return;
+   Object.assign(drag,{id:e.pointerId,x:e.clientX,y:e.clientY,moved:false});
+   button.setPointerCapture?.(e.pointerId);
+  });
+  button.addEventListener('pointermove',e=>{
+   if(drag.id!==e.pointerId||button.disabled)return;
+   const dx=e.clientX-drag.x,dy=e.clientY-drag.y,bar=pinBars.get(p.id);
+   if(Math.hypot(dx,dy)>11)drag.moved=true;
+   if(dx>21&&Math.abs(dx)>Math.abs(dy)*1.18){resetDrag();play(p.id);}
+   else if(dx>4&&Math.abs(dx)>Math.abs(dy)){bar.classList.add('is-grabbed');bar.style.setProperty('--pin-drag',dx*WIDTH/board.getBoundingClientRect().width+'px');}
+   else if(bar.classList.contains('is-grabbed')){bar.classList.remove('is-grabbed');bar.style.removeProperty('--pin-drag');}
+  });
+  button.addEventListener('pointerup',resetDrag);button.addEventListener('pointercancel',resetDrag);button.addEventListener('lostpointercapture',resetDrag);
+  controls.append(button);handleNodes.set(p.id,button);
   pinBars.set(p.id,$('pin-wall-'+p.id));
  }
  const cargo=$('pin-bodies');
@@ -36,15 +54,23 @@ function drawStage(){
 }
 function showMessage(message){if(message&&$('pin-message').textContent!==message)$('pin-message').textContent=message;}
 function play(id){
- const level=levels[idx];
- if(!pullPin(level,state,id))return;
- const handle=handleNodes.get(id);handle.disabled=true;
+ const level=levels[idx],now=state,handle=handleNodes.get(id);
+ if(state.phase!=='play'||handle.disabled||state.pins.has(id))return;
+ const focused=document.activeElement===handle||document.activeElement===document.body;
+ handle.disabled=true;
  pinBars.get(id).classList.add('is-pulled');
- if(id==='route')$('pin-detour').setAttribute('visibility','visible');
- showMessage(state.message);
- if(document.activeElement===handle||document.activeElement===document.body)
-  [...handleNodes.values()].find(x=>!x.disabled)?.focus({preventScroll:true});
+ $('pin-label-'+id)?.classList.add('is-unlatched');
+ if(focused)[...handleNodes.values()].find(x=>!x.disabled)?.focus({preventScroll:true});
+ const release=()=>{
+  if(now!==state||!pullPin(level,state,id))return;
+  if(id==='route')$('pin-detour').setAttribute('visibility','visible');
+  showMessage(state.message);
+ };
+ // Keep the support closed until the ring has visibly slid beyond its slot.
+ if(reduced)release();
+ else{const t=setTimeout(()=>{pullTimers.delete(t);release();},210);pullTimers.add(t);}
 }
+
 function finish(){
  if(state.phase==='won'&&!awarded.has(idx)){
   awarded.add(idx);total+=state.collected;

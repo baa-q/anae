@@ -16,11 +16,11 @@ export function squadCenter(squad, x){
  return clamp(x,-4.12+max,4.12-max);
 }
 export const squadSize=squad=>squad.reduce((sum,c)=>sum+c.units.length,0);
-export function volley(squad,center,progress,weapon,pace){
+export function volley(squad,center,progress,weapon,pace,distance=76){
  return squad.flatMap(c=>c.units.map(u=>{
   const startZ=u.z-.22;
   return {x:center+c.offset,d:progress-startZ,speed:weapon.speed,
-   range:(76+startZ)/(1-pace/weapon.speed),power:weapon.power,kind:weapon.kind};
+   range:(distance+startZ)/(1-pace/weapon.speed),power:weapon.power,kind:weapon.kind};
  }));
 }
 export function clipInterval(from,to,lo,hi){
@@ -49,7 +49,7 @@ function hitIndex(targets){
  return x=>index.get(key(x))??[];
 }
 const order=(a,b)=>a.t-b.t||a.kind-b.kind;
-export function resolveTraffic({shots,targets,squad,x0,x1,d0,d1,dt,alive,onHit,onLoss}){
+export function resolveTraffic({shots,targets,squad,x0,x1,d0,d1,dt,hitDepth=Infinity,alive,onHit,onLoss}){
  const index=hitIndex(targets);
  const events=[];
  const travels=[];
@@ -65,7 +65,15 @@ export function resolveTraffic({shots,targets,squad,x0,x1,d0,d1,dt,alive,onHit,o
    const c=candidates[i],front=c.d-c.depth;
    if(front>end+EPS)break;
    if(c.d+c.depth<start-EPS||Math.abs(c.x-shot.x)>c.radius+EPS||!alive(c))continue;
-   const d=Math.max(start,front);
+   // A target entering the engagement band partway through this tick is
+   // hittable only from that instant, and only if the round has not passed it.
+   let d=Math.max(start,front);
+   if(c.d>d0+hitDepth+EPS){
+    const progress=d1-d0;
+    if(progress<=EPS||c.d>d1+hitDepth+EPS)continue;
+    d=Math.max(d,origin+step*(c.d-hitDepth-d0)/progress);
+   }
+   if(d>end+EPS||d>c.d+c.depth+EPS)continue;
    return {t:(d-origin)/step,d,kind:0,shot,c,candidates};
   }
   return null;
