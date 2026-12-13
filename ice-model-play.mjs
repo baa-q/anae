@@ -39,14 +39,22 @@ const glyph={
 for(const [id,at] of Object.entries(stations)){
  const g=el('g',{'data-plot':id},$('river-spots'));
  pos(g,at.x,at.y);
- const tile=el('polygon',{points:'-39,-4 -5,-26 40,-3 6,23',fill:id==='fish'?'#337b9d':'#55413b',stroke:'#fff4d9','stroke-width':2.3,'stroke-linejoin':'round',opacity:id==='fish'?.77:.94},g);
- el('path',{d:glyph[id],transform:at.cost?'translate(-10 -6) scale(.82)':'translate(0 0)',stroke:'#fff5e3',fill:'none','stroke-width':2.6,'stroke-linejoin':'round','stroke-linecap':'round'},g);
- let price=null;
+ // Artwork already identifies the working areas; no floating station labels.
+ // The purchase stamp lives in the same isometric plane as the floor square.
+ let tile=null,price=null,bar=null;
  if(at.cost){
-  const note=use('river-note',g);pos(note,-6,9,.58);
-  price=el('text',{x:10,y:8,'text-anchor':'middle','dominant-baseline':'middle',fill:'#fff9e5','font-size':14,'font-weight':900,stroke:'#332d2a','stroke-width':2,'paint-order':'stroke'},g);
+  const plate=el('g',{'data-floor-pad':'true',transform:'matrix(.87 .49 -.87 .49 0 0)'},g);
+  el('rect',{x:-27,y:-22,width:54,height:54,rx:4,fill:'#a17b67',opacity:'.55'},plate);
+  tile=el('rect',{x:-27,y:-27,width:54,height:54,rx:3.4,fill:'#554037',stroke:'#fff3d5','stroke-width':2.4},plate);
+  el('rect',{x:-23,y:-23,width:46,height:46,rx:2,fill:'none',stroke:'#d8aa8b','stroke-width':'.8',opacity:'.5'},plate);
+  el('path',{d:glyph[id],transform:'translate(0 -10)',stroke:'#fff6dd',fill:'none','stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'},plate);
+  const note=use('river-note',plate);
+  pos(note,-13,14,.62);
+  price=el('text',{x:7,y:14,'text-anchor':'middle','dominant-baseline':'central',fill:'#fff9e5','font-size':16,'font-weight':900,stroke:'#332d2a','stroke-width':1.4,'paint-order':'stroke'},plate);
+  bar=el('path',{d:'M-20 22H20',fill:'none',stroke:'#90f268','stroke-width':2.4,'stroke-linecap':'round','pathLength':100,'stroke-dasharray':'0 100'},plate);
+ }else if(id==='fish'){
+  el('path',{d:glyph.fish,transform:'translate(0 3) scale(1.22)',stroke:'#e0f9ff',fill:'none',opacity:'.86','stroke-width':2.7,'stroke-linecap':'round','stroke-linejoin':'round'},g);
  }
- const bar=el('path',{d:'M-15 15 L15 15',fill:'none',stroke:'#91f46b','stroke-width':3,'stroke-linecap':'round','pathLength':100,'stroke-dasharray':'0 100'},g);
  const b=document.createElement('button');b.dataset.station=id;b.className='river-button model-pad';
  b.style.left=at.x/SIZE.w*100+'%';b.style.top=at.y/SIZE.h*100+'%';
  panel.append(b);stationG[id]={tile,bar,b,price};
@@ -193,6 +201,8 @@ function render(){
   attr(a.life,'width',Math.max(0,46*f.hits/f.hp));
  }
  for(const [k,o] of Object.entries(stationG)){
+  if(!o.tile)continue;
+  show(o.tile.parentNode,!s.bought[k]);
   const near=dist(p,stations[k])<stations[k].r;
   attr(o.tile,'stroke',near?'#fdea89':openForPayment(s,k)&&s.cash>0?'#d9ffa9':'#fff4d9');
   const cost=stations[k].cost;
