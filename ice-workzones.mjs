@@ -1,8 +1,8 @@
 // Footprints match the projected meshes drawn by ice-river-art.mjs.
 // Measure a margin from the furniture itself, not from a single walk-to point.
 export const workZones=Object.freeze({
- sell:{margin:30,points:[[103,433],[213,399],[240,415],[240,428],[129,463],[103,450]]},
- cut:{margin:30,points:[[233,472],[263,454],[363,509],[363,516],[330,536],[233,480]]}
+ sell:{margin:30,points:[[109,435],[200,384],[232,402],[232,415],[141,466],[109,448]]},
+ cut:{margin:30,points:[[239,475],[263,462],[357,514],[357,524],[332,538],[239,485]]}
 });
 function proximity2(p,a,b){
  const dx=b[0]-a[0],dy=b[1]-a[1];

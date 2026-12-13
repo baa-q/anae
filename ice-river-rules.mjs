@@ -1,11 +1,14 @@
 export const SIZE={w:640,h:800};
 export const stations={
  fish:{x:388,y:338,r:58,icon:'🎣',title:'얼음 물길'},
- cut:{x:282,y:525,r:34,icon:'▧',title:'손질대'},
+ cut:{x:302,y:536,r:34,icon:'▧',title:'손질대'},
+ cashOut:{x:100,y:448,r:28,title:'판매 대금 수거'},
+ cutOut:{x:252,y:523,r:22,title:'손질품 수거'},
+ rodOut:{x:481,y:472,r:30,title:'낚싯대 생선 수거'},
  sell:{x:170,y:460,r:30,icon:'₩',title:'판매대'},
  rod:{x:450,y:465,r:32,icon:'🎣',title:'자동 낚싯대',cost:45},
  belt:{x:442,y:568,r:32,icon:'▤',title:'컨베이어',cost:95,requires:'rod'},
- helper:{x:258,y:351,r:27,icon:'♟',title:'낚시 동료 1',cost:155,requires:'belt'},
+ helper:{x:258,y:351,r:27,icon:'♟',title:'낚시 동료 1',cost:155},
  helper2:{x:359,y:405,r:24,icon:'♟',title:'낚시 동료 2',cost:195,requires:'helper'},
  helper3:{x:535,y:500,r:24,icon:'♟',title:'낚시 동료 3',cost:245,requires:'helper2'},
  sellBelt:{x:172,y:502,r:25,icon:'▤',title:'판매 벨트',cost:125,requires:'belt'},
@@ -16,7 +19,8 @@ export const helperPosts={
  helper3:{x:552,y:478,tx:576,ty:433,period:2.18,value:10}
 };
 export const buildingKeys=['rod','belt','sellBelt','helper','helper2','helper3'];
-export const BUYERS_MAX=15, STOCK_MAX=24, RAW_DOCK_MAX=12;
+export const BUYERS_MAX=12, STOCK_MAX=24, RAW_DOCK_MAX=12, CASH_MAX=4096;
+export const spots={cash:{x:105,y:437},packed:{x:263,y:516},raw:{x:481,y:470}};
 export const spawn={x:307,y:416};
 export const species=[
  {x:290,y:265,w:78,h:31,phase:.25,hp:2,value:5},
@@ -46,7 +50,7 @@ export function nextPoint(a,b,dt){
  return snap(a.x+(b.x-a.x)*scale,a.y+(b.y-a.y)*scale);
 }
 export const fresh=()=>({
- cash:0,raw:[],ready:[],cutTray:[],dock:[],counter:[],
+ cash:0,marketCash:0,raw:[],ready:[],cutTray:[],dock:[],counter:[],
  bought:Object.fromEntries(buildingKeys.map(k=>[k,false])),sold:0,
  rodDue:0,beltDue:0,helperDue:0,helper2Due:0,helper3Due:0,sellBeltDue:0,saleDue:0,
  buyers:BUYERS_MAX,nextBuyer:0,hireTimes:{},helperHauls:{},feedTransit:null,saleTransit:null,upgrade:null
@@ -57,14 +61,22 @@ export function haul(s,fish){
  s.raw.push(fish.value);return true;
 }
 export function process(s){
- if(!s.raw.length||s.ready.length>=capacity(s)*2)return false;
- s.ready.push(s.raw.shift());return true;
+ if(!s.raw.length||s.cutTray.length+(s.feedTransit?1:0)>=STOCK_MAX)return false;
+ s.cutTray.push(s.raw.shift());return true;
 }
 export function pickUpFromCutter(s){
  const room=capacity(s)*2-s.ready.length;
  if(!s.cutTray.length||room<=0)return 0;
  const batch=s.cutTray.splice(0,room);
  s.ready.push(...batch);return batch.length;
+}
+export function collectCash(s){
+ const amount=s.marketCash;s.cash+=amount;s.marketCash=0;return amount;
+}
+export function pickUpFromDock(s){
+ const n=Math.min(s.dock.length,capacity(s)-s.raw.length);
+ if(n<=0)return 0;
+ s.raw.push(...s.dock.splice(0,n));return n;
 }
 export function deliver(s){
  const amount=Math.min(s.ready.length,STOCK_MAX-s.counter.length-(s.saleTransit?1:0));
@@ -90,7 +102,7 @@ export function machines(s,t,ev=[]){
  if(s.feedTransit&&t>=s.feedTransit.arrive){
   s.cutTray.push(s.feedTransit.value);s.feedTransit=null;
  }
- if(s.bought.belt&&!s.feedTransit&&t>=s.beltDue&&s.dock.length&&s.cutTray.length<STOCK_MAX){
+ if(s.bought.belt&&!s.feedTransit&&t>=s.beltDue&&s.dock.length>2&&s.cutTray.length<STOCK_MAX){
   s.beltDue=t+.72;s.feedTransit={value:s.dock.shift(),arrive:s.beltDue};ev.push('belt');
  }
  for(const id of ['helper','helper2','helper3']){
@@ -114,8 +126,8 @@ export function machines(s,t,ev=[]){
  if(s.buyers<BUYERS_MAX&&t>=s.nextBuyer){
   s.buyers++;s.nextBuyer=t+.56;ev.push('arrival');
  }
- if(s.counter.length&&s.buyers>0&&t>=s.saleDue){
-  s.saleDue=t+.36;const value=s.counter.shift();s.cash+=value;s.sold++;s.buyers--;
+ if(s.counter.length&&s.buyers>0&&t>=s.saleDue&&s.marketCash+s.counter[0]<=CASH_MAX){
+  s.saleDue=t+.36;const value=s.counter.shift();s.marketCash+=value;s.sold++;s.buyers--;
   if(s.buyers===BUYERS_MAX-1)s.nextBuyer=t+.60;ev.push(['sale',value]);
  }
  return ev;

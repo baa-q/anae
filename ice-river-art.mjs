@@ -120,16 +120,25 @@ export function riverSvg(){return `
 ${fence([27,455],[140,388])}
 ${fence([187,360],[246,327])}
 <g aria-hidden="true"><ellipse cx="128" cy="405" rx="91" ry="19" fill="url(#river-cast-shadow)" transform="rotate(-13 128 405)"/></g>
-<!-- Counter faces the players below it. -->
-<g transform="translate(170 443)" data-world-id="market">
- <ellipse cx="2" cy="5" rx="79" ry="17" fill="url(#river-cast-shadow)" transform="rotate(-16 2 5)"/><path d="m-69 5 118-30 26 13L-41 22Z" fill="#775d54" opacity=".15"/>
- <path d="m-67-10 110-34 27 16v13L-41 20-67 7Z" fill="#956345" stroke="#8d624d" stroke-width="1.05"/>
- <path d="m-67-10 110-34 27 16-111 36Z" fill="url(#river-gold-wood)" stroke="#936b4c" stroke-width="1.1"/>
- <path d="m-67-10 110-34 27 16-2 2-27-15-106 33Z" fill="#ffe5ad" opacity=".67"/>
- <path d="M-57-11 51-43m-98 44 108-35m-94 55V10m81-21v11" fill="none" stroke="#a26c45" opacity=".64" stroke-width="1.25"/>
- <path d="m-43 8 109-35v2L-43 11Z" fill="#fff0bf" opacity=".48"/>
- <path d="m-63 6 19 10m86-28 20-6m-19-12 12 7" fill="none" stroke="#815942" opacity=".52" stroke-width=".8"/>
- <g opacity=".88"><use href="#river-steak" transform="translate(32 -26) scale(.43)"/><use href="#river-steak" transform="translate(45 -19) scale(.38)"/><use href="#river-note" transform="translate(-44 -1) scale(.34)"/></g>
+<!-- Both workstations use the same +/- .56 floor axes as the walls and fences. -->
+<g data-world-id="market">
+ <ellipse cx="171" cy="438" rx="65" ry="15" fill="url(#river-cast-shadow)" transform="rotate(-29 171 438)"/>
+ <path d="M109 436 200 385 232 403v12l-91 51-32-18Z" fill="#704e3b" stroke="#614838" stroke-width="1.1"/>
+ <path d="M141 453 232 403v12l-91 51Z" fill="#ae794c"/>
+ <g transform="matrix(1 -.56 1 .56 109 435)">
+  <rect width="91" height="32" rx="2" fill="url(#river-gold-wood)" stroke="#875c3e" stroke-width="1.45"/>
+  <path d="M3 7h85M3 16h85M3 25h85" stroke="#ae784a" fill="none" opacity=".63"/>
+  <rect x="3" y="2" width="85" height="28" rx="1.5" fill="none" stroke="#ffe4ae" opacity=".85"/>
+  <path d="M62 4h22v13H62Z" fill="#66584b" stroke="#eed1a6" stroke-width="1.45"/>
+ </g>
+ <path d="M110 440 140 456m8 3 78-44" fill="none" stroke="#dec48e" opacity=".55"/>
+ <path d="M184 429l26-15v6l-26 15Z" fill="#ffe2a5" opacity=".85"/>
+</g>
+<g aria-hidden="true">
+ <path d="M88 437 104 428 122 438v6l-18 10-16-9Z" fill="#776041" stroke="#64533c"/>
+ <path d="M88 437 104 428 122 438l-18 9Z" fill="#cbb581" stroke="#eedab1" stroke-width="1.3"/>
+ <path d="M94 437l10-5 11 6-11 5Z" fill="#4f673d"/>
+ <path d="M93 449l11 6 15-9" fill="none" stroke="#563f2a" opacity=".5"/>
 </g>
 <!-- Brown cabin split into left/right wall planes; roof and working window on shore. -->
 <!-- Recruitment cabin on the same ground axes as the yard. -->
@@ -160,19 +169,26 @@ ${fence([187,360],[246,327])}
  <path d="M-47-32-2-8l4-4 5 1 4-6 4 1 2-4 8-8-6 3-5 6-9 3-4 5-3-1Z" fill="#d1e3eb" opacity=".88"/>
  <g transform="translate(-22 12)"><ellipse cx="2" cy="7" rx="10" ry="4.8" fill="#65787d" opacity=".35"/><path d="M-2-16h2v22h-2" fill="#788c95"/><circle cx="-1" cy="-11" r="10" fill="#39858e" stroke="#e7f7ef" stroke-width="1.4"/><circle cx="-4" cy="-13" r="2" fill="#ffe6a8"/><circle cx="2" cy="-12" r="1.85" fill="#ffe6a8"/><path d="M-7-8q3-3.4 6 .4m0 .8q2.6-3.3 6 .3" fill="none" stroke="#fff1c8" stroke-width="1.35" stroke-linecap="round"/></g>
 </g>
-<!-- Cutter: a steel work surface and a recessed dark toothed trough. -->
-<g transform="translate(282 489)" data-world-id="cut">
- <ellipse cx="14" cy="13" rx="75" ry="19" fill="url(#river-cast-shadow)" transform="rotate(29 14 13)"/><path d="m-50-15 35-17 101 56-37 22Z" fill="#806461" opacity=".28"/>
- <path d="m-49-17 30-18 100 55v7L48 47-49-9Z" fill="#885f50" stroke="#795242" stroke-width="1.6"/>
- <path d="m-49-17 30-18 100 55-33 20Z" fill="#b2a6a4" stroke="#837873" stroke-width="1.2"/>
- <path d="m-15 .1 23-13 65 35-24 14Z" fill="#655f6b" stroke="#70616c" stroke-width="1.2"/>
- ${Array.from({length:9},(_,j)=>`<path d="M${(-7+j*7).toFixed(0)} ${(-2+j*3.8).toFixed(1)}l7-4 3 10-8 3Z" fill="${j%2?'#9c918e':'#ad9b98'}" stroke="#695c62" stroke-width=".7"/>`).join('')}
- <path d="m-45-20 25-16 36 23-28 16Z" fill="url(#river-steel-table)" stroke="#777a83" stroke-width="1.1"/>
- <path d="m-44-20 24-14 35 21" fill="none" stroke="#edf3f4" stroke-width="1.6"/>
- <path d="m-42-19 29 19 26-13m-23 19 58 32 27-15" fill="none" stroke="#e6d9d3" stroke-width="1" opacity=".67"/>
- <path d="m-42-13 24 14m24-14 63 35" fill="none" stroke="#554e58" opacity=".42"/>
- <circle cx="-36" cy="-21" r="1" fill="#677284"/><circle cx="49" cy="34" r="1.1" fill="#e0d9da"/>
- <path d="m-17-13 9-1 8 5-8 5-11-5Z" fill="#b2c86c" stroke="#697b4b" stroke-width="1"/>
+<!-- Steel prep bench, its insulated blue takeaway bin, and the raw stock rack. -->
+<g data-world-id="cut">
+ <ellipse cx="300" cy="522" rx="58" ry="14" fill="url(#river-cast-shadow)" transform="rotate(29 300 522)"/>
+ <path d="M239 475 263 462 357 514v10l-25 14-93-53Z" fill="#4c6572" stroke="#4b5c68" stroke-width="1.3"/>
+ <path d="M239 475l93 53v10l-93-53Z" fill="#718c95"/>
+ <g transform="matrix(1 .56 -1 .56 263 462)">
+  <rect width="94" height="24" rx="1.2" fill="url(#river-steel-table)" stroke="#4e6875" stroke-width="1.5"/>
+  <path d="M4 2h86v19H4Z" fill="none" stroke="#e7fbff" stroke-width="1.15"/>
+  <rect x="21" y="4" width="29" height="15" rx="3" fill="#a7d8ce" stroke="#477f7a" stroke-width="1.4"/>
+  <path d="M59 5h26v14H59Z" fill="#2e505a" stroke="#829da2" stroke-width="1.3"/>
+  <path d="M62 7h19m-19 4h19m-19 4h19" stroke="#769397" stroke-width="1" opacity=".8"/>
+ </g>
+ <path d="M271 500l21 12v6l-21-12Z" fill="#8eedca" opacity=".8"/>
+</g>
+<g aria-hidden="true">
+ <path d="M247 516 263 507 280 516v8l-17 10-16-9Z" fill="#376e8a" stroke="#274e65"/>
+ <path d="M247 516 263 507 280 516l-17 10Z" fill="#83c7e0" stroke="#c6ebf7" stroke-width="1.3"/>
+ <path d="M253 516l10-6 11 6-11 6Z" fill="#416b89"/>
+ <path d="M468 469 481 462 494 469v6l-13 8-13-7Z" fill="#527788" stroke="#405966"/>
+ <path d="M468 469 481 462 494 469l-13 8Z" fill="#8eb9c4" stroke="#d1edf1" stroke-width="1.05"/>
 </g>
 <!-- Non-interactive foreground fence is drawn after the yard to keep the raised edge legible. -->
 ${fence([26,456],[377,655])}

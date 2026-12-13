@@ -9,3 +9,7 @@
 .ice-helper-roster{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(51px,calc(env(safe-area-inset-top) + 47px));display:flex;gap:4px;z-index:3}
 .ice-helper-roster button{background:#224f56e8;color:#effffa;border:1px solid #c8f4e59c;border-radius:8px;min-width:35px;min-height:35px;font-weight:850;box-shadow:0 2px 5px #17384c39}
 @media(max-width:480px) and (orientation:portrait){.ice-helper-roster{top:max(99px,calc(env(safe-area-inset-top) + 94px))}}
+
+/* iOS long press must not select text/SVG or open a callout over the game. */
+#ice,#ice *{ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none }
+#ice .river-button[hidden]{display:none}

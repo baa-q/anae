@@ -3,17 +3,17 @@ function add(parent,tag,attrs={}){const n=parent.ownerDocument.createElementNS(N
 const shape=(p,d,fill,extra={})=>add(p,'path',{d,fill,...extra});
 const circ=(p,cx,cy,r,fill,extra={})=>add(p,'circle',{cx,cy,r,fill,...extra});
 const ell=(p,cx,cy,rx,ry,fill,extra={})=>add(p,'ellipse',{cx,cy,rx,ry,fill,...extra});
-export function makeBelt(parent,d){
+export function makeBelt(parent,d,accent='#7bcac7'){
  const group=add(parent,'g',{'aria-hidden':'true',class:'ice-belt-machine'});
  const path=(stroke,width,extra={})=>shape(group,d,'none',{stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round',...extra});
- path('#87685b',33,{opacity:'.24',transform:'translate(2 7)'});
- path('#414852',31,{transform:'translate(0 4)'});path('#79838a',30,{transform:'translate(0 2)'});
- path('#465661',31);path('#c7d1ca',28);path('#8296a1',24);path('#25343f',20);
- const rollers=path('#69808a',17,{'stroke-dasharray':'3.1 6.6','stroke-linecap':'butt'});
+ path('#685849',24,{opacity:'.21',transform:'translate(2 6)'});
+ path('#364d56',23,{transform:'translate(0 4)'});
+ path('#49646a',24);path(accent,21);path('#aab8b5',17);path('#3d5459',14);
+ const rollers=path('#8a9b98',12,{'stroke-dasharray':'2.3 7.4','stroke-linecap':'butt'});
  const track=path('transparent',1,{'pointer-events':'none'}),length=track.getTotalLength();
  for(let a=6;a<length-3;a+=37){
   const p=track.getPointAtLength(a),q=track.getPointAtLength(a+1),u=Math.hypot(q.x-p.x,q.y-p.y)||1;
-  for(const k of [-1,1])circ(group,p.x+(q.y-p.y)*k*12/u,p.y-(q.x-p.x)*k*12/u,1,'#e5e8d9',{stroke:'#586775','stroke-width':'.54'});
+  for(const k of [-1,1])circ(group,p.x+(q.y-p.y)*k*9.2/u,p.y-(q.x-p.x)*k*9.2/u,1,'#e5e8d9',{stroke:'#586775','stroke-width':'.54'});
  }
  return {group,track,rollers,length};
 }

@@ -1,11 +1,11 @@
 import {makeIceCanvas} from './ice-model-canvas.mjs?v=18';
-import {makeBelt,makeRod,ROD_GEOMETRY} from './ice-machinery-art.mjs?v=17';
+import {makeBelt,makeRod,ROD_GEOMETRY} from './ice-machinery-art.mjs?v=19';
 import {cameraTarget,smoothCamera,pointOnMap} from './ice-follow-camera.mjs?v=18';
-import {workAt,workZones} from './ice-workzones.mjs?v=14';
-import {balance,openForPayment,cashStackSize,contribute} from './ice-model-wallet.mjs?v=18';
+import {workAt,workZones} from './ice-workzones.mjs?v=19';
+import {balance,openForPayment,cashStackSize,contribute} from './ice-model-wallet.mjs?v=19';
 import {direction8,walkFrame,swimFrame} from './ice-model-sprites.mjs?v=17';
-import {riverSvg} from './ice-river-art.mjs?v=18';
-import {SIZE,stations,buildingKeys,helperPosts,BUYERS_MAX,STOCK_MAX,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,process,pickUpFromCutter,deliver,machines} from './ice-river-rules.mjs?v=18';
+import {riverSvg} from './ice-river-art.mjs?v=19';
+import {SIZE,stations,buildingKeys,helperPosts,BUYERS_MAX,STOCK_MAX,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,process,pickUpFromCutter,pickUpFromDock,collectCash,spots,deliver,machines} from './ice-river-rules.mjs?v=19';
 const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
 const el=(name,attrs={},parent)=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent?.append(n);return n;};
 const attr=(n,k,v)=>{v=String(v);if(n.getAttribute(k)!==v)n.setAttribute(k,v);};
@@ -17,15 +17,16 @@ const map=$('river-map'),stage=$('ice-stage'),view=$('ice-camera'),panel=$('rive
 const staticArt=$('river-art');
 const svg=riverSvg();
 staticArt.innerHTML=svg.slice(svg.indexOf('<defs>'),svg.indexOf('</defs>')+7);
-const backdrop=el('image',{width:640,height:800,href:'./ice-map-18.webp','data-static-map':''},staticArt);
+const backdrop=el('image',{width:640,height:800,href:'./ice-map-19.webp','data-static-map':''},staticArt);
 backdrop.addEventListener('error',()=>{staticArt.innerHTML=svg;},{once:true});
 const hot=el('g',{fill:'transparent','pointer-events':'all'},$('river-spots'));
-for(const [id,shape] of Object.entries({hire:'203,288 227,249 294,271 296,334 254,355 202,330',market:'102,429 214,399 244,420 131,462',cut:'232,471 263,454 364,510 330,536'})){
+for(const [id,shape] of Object.entries({cashOut:'87,427 105,418 126,431 125,447 106,459 86,448',cutOut:'244,510 262,501 281,512 282,528 263,538 245,529',hire:'203,288 227,249 294,271 296,334 254,355 202,330',market:'107,435 200,383 232,401 232,415 141,467 107,448',cut:'239,475 263,462 357,514 357,524 332,538 239,485'})){
  el('polygon',{points:shape,'data-world-id':id},hot);
 }
 const s=fresh(),fish=species.map((f,i)=>({...f,i,hits:f.hp,back:0,...fishAt(f,0)}));
 let p={...spawn},goal=null,keyDir={},face=1,t=0,last=null,moving=false,nextCast=0,nextCut=0,target=null,build=null,notice='',until=0,cast=null,lastDisplay='';
-let gesture=null,heading=0,stride=0,rodFire=-3;
+let gesture=null,heading=0,stride=0,rodFire=-3,lastCutAt=-100;
+const marked=(id)=>dist(p,stations[id])<=stations[id].r;
 const eventBatch=[];
 const HUD={cash:$('ice-cash'),bag:$('ice-bag'),ready:$('ice-ready'),goal:$('river-goal'),notice:$('river-notice')};
 const mobile=matchMedia('(pointer:coarse)').matches||window.innerWidth<650;
@@ -79,7 +80,7 @@ const glyph={
 for(const [id,at] of Object.entries(stations)){
  const g=el('g',{'data-plot':id},$('river-spots'));
  pos(g,at.x,at.y);
- if(at.cost&&['helper2','helper3','sellBelt'].includes(id))show(g,false);
+ if(at.requires)show(g,false);
  // Artwork already identifies the working areas; no floating station labels.
  // The purchase stamp lives in the same isometric plane as the floor square.
  let tile=null,price=null,bar=null;
@@ -105,8 +106,8 @@ const workHalos=Object.fromEntries(Object.entries(workZones).map(([id,{points}])
  const polygon=el('polygon',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#ffe396','stroke-width':3.5,'stroke-linejoin':'round',opacity:0,'data-work-active':id,'pointer-events':'none'},$('river-spots'));
  return [id,polygon];
 }));
-const feed=makeBelt(actors,'M456 471L521 507Q540 518 522 528L434 577Q420 585 407 577L321 529');
-const checkout=makeBelt(actors,'M282 493L238 518Q223 526 211 519L134 476Q119 468 131 461L150 450');
+const feed=makeBelt(actors,'M481 478 L491 484 Q501 490 490 497 L391 553 Q382 558 374 553 L342 535','#7bcac7');
+const checkout=makeBelt(actors,'M248 478 L202 452 Q195 448 188 452 L174 460','#e5bb73');
 const conveyors=[feed,checkout];
 for(const belt of conveyors){
  belt.group.dataset.belt=belt===feed?'cutting':'sales';
@@ -136,8 +137,8 @@ const helperById=Object.fromEntries(helpers.map(h=>[h.id,h]));
 const buyersLayer=el('g',{'id':'camp-buyers'},actors);
 const waiting=Array.from({length:BUYERS_MAX},(_,i)=>{
  const g=use('river-fisher',buyersLayer,{'data-waiting-buyer':i});
- const row=Math.floor(i/5),col=i%5;
- pos(g,132-row*15+col*18,417-row*20-col*6,.52,i%4===0?-1:1);return g;
+ const row=Math.floor(i/4),col=i%4;
+ pos(g,129+col*18-row*14,415-col*10-row*8,.51,1);return g;
 });
 const exits=Array.from({length:7},(_,i)=>{
  const g=el('g',{'data-departing-buyer':i},buyersLayer);show(g,false);
@@ -155,16 +156,17 @@ function paintBuyers(){
   const progress=(t-o.born)/1.45;
   const on=visible&&progress<1;
   show(o.g,on);if(!on)continue;
-  const x=132-progress*128,y=425+Math.sin(progress*1.5)*31+o.lane*6;
+  const x=118-progress*103,y=424+progress*58+o.lane*6;
   pos(o.g,x,y+(reduce?0:Math.sin(t*24)*1.4),.53,-1);
   attr(o.g,'opacity',Math.min(1,(1-progress)*4).toFixed(2));
  }
 }
 const counterPile=el('g',{},actors);
+const tillPile=el('g',{'id':'market-cash'},actors);
 
 const dockPile=el('g',{},actors);
 const cutTrayArt=el('g',{'id':'cut-tray','aria-hidden':'true'},actors);
-const cutter=el('path',{d:'M269 486l21-10 6 3-21 11Z',fill:'#d8f3fc',stroke:'#354c58','stroke-width':2},actors);
+const cutter=el('path',{d:'M278 482l13 7-7 4-13-7Z',fill:'#d8f3fc',stroke:'#354c58','stroke-width':2},actors);
 const loaded=el('g',{},actors);
 const avatar=el('g',{id:'ice-player'},actors);
 const avatarArt=use('river-fisher',avatar);
@@ -217,24 +219,27 @@ function rodCycle(){
 }
 function addsFrom(from,to){splash(from.x,from.y);addFx(0,0,'',undefined,'river-prey',{x:from.x,y:from.y},{x:to.x,y:to.y-18});addFx(to.x,to.y,'+1','#ffed9c');}
 function dock(){
- const at=stations.rod;
- if(s.bought.rod&&!s.bought.belt&&s.dock.length&&dist(p,at)<at.r+8){
-  while(s.dock.length&&s.raw.length<capacity(s))s.raw.push(s.dock.shift());
-  if(s.raw.length) say('자동 낚싯대가 잡은 물고기를 실었어요.',.9);
+ if((s.bought.rod||s.bought.helper)&&marked('rodOut')&&pickUpFromDock(s)){
+  addFx(0,0,'',undefined,'river-prey',spots.raw,{x:p.x,y:p.y-20});
+  say('보관함의 생선을 실었어요.',.9);
  }
 }
 function perform(){
  const atWork=workAt(p),atCut=atWork==='cut',atSell=atWork==='sell';
  rodCycle();dock();
- if(atCut&&t>=nextCut){nextCut=t+.23;if(process(s)){addFx(0,0,'',undefined,'river-steak',{x:p.x,y:p.y-24},{x:295,y:501});say('물고기를 손질했어요. 판매대로 옮겨요.',.85);}}
- if(atCut&&s.cutTray.length){
+ if(atCut&&!marked('cutOut')&&t>=nextCut){nextCut=t+.23;if(process(s)){lastCutAt=t;addFx(0,0,'',undefined,'river-steak',{x:p.x,y:p.y-24},spots.packed);say('손질품은 파란 상자에 쌓여요.',.85);}}
+ if(marked('cutOut')&&t-lastCutAt>.48&&s.cutTray.length){
   const packed=pickUpFromCutter(s);
   if(packed){
-   addFx(0,0,'',undefined,'river-steak',{x:290,y:500},{x:p.x,y:p.y-24});
+   addFx(0,0,'',undefined,'river-steak',spots.packed,{x:p.x,y:p.y-24});
    say('손질품 '+packed+'개를 실었어요.',.85);
   }
  }
- if(atSell&&deliver(s)){say('손님들이 값을 치르는 중이에요.',1.15);addFx(stations.sell.x,stations.sell.y,'판매!', '#fbf39b');}
+ if(marked('cashOut')&&s.marketCash){
+  const value=collectCash(s);addFx(0,0,'',undefined,'river-note',spots.cash,{x:p.x+12,y:p.y-30});
+  say('판매대에서 '+value+'코인을 수거했어요.',1);
+ }
+ if(atSell&&!marked('cashOut')&&deliver(s)){say('손님들이 값을 치르는 중이에요.',1.15);addFx(stations.sell.x,stations.sell.y,'판매!', '#fbf39b');}
  const at=buildingKeys.find(k=>openForPayment(s,k)&&dist(p,stations[k])<stations[k].r);
  if(at&&openForPayment(s,at)&&s.cash>0){
   if(build?.id!==at)build={id:at,next:t+.14};
@@ -251,7 +256,7 @@ function perform(){
  for(const event of machines(s,t,eventBatch)){
   if(Array.isArray(event)){
    depart();
-   if(atSell)addFx(0,0,'',undefined,'river-note',{x:179,y:434},{x:p.x+12,y:p.y-30});
+   addFx(0,0,'',undefined,'river-note',{x:142,y:420},spots.cash);
   }else if(event==='belt')feed.last=t;
   else if(event==='sellBelt')checkout.last=t;
   else if(event==='rod'){rodFire=t;splash(512,372);}
@@ -273,14 +278,14 @@ function perform(){
  }
 }
 function stats(){
- const key=[s.cash,s.raw.length,s.ready.length,s.cutTray.length,s.sold,notice,until>t,...buildingKeys.map(k=>s.bought[k]?-1:(s.paid?.[k]||0))].join('|');if(key===lastDisplay)return;lastDisplay=key;
+ const key=[s.cash,s.raw.length,s.ready.length,s.cutTray.length,s.marketCash,s.dock.length,s.sold,notice,until>t,...buildingKeys.map(k=>s.bought[k]?-1:(s.paid?.[k]||0))].join('|');if(key===lastDisplay)return;lastDisplay=key;
  write(HUD.cash,s.cash);write(HUD.bag,s.raw.length+'/'+capacity(s));write(HUD.ready,s.ready.length);
  const next=buildingKeys.find(k=>openForPayment(s,k));
- const hint=s.raw.length?'손질 준비':s.ready.length?'판매 준비':s.cutTray.length?'손질대에 '+s.cutTray.length+'개 대기':next&&openForPayment(s,next)?'다음 시설 · '+stations[next].title:s.bought.belt?'자동 손질 중':'얼음 물길';
+ const hint=s.raw.length?'손질대에 생선 맡기기':s.ready.length?'판매대에 손질품 놓기':s.marketCash?'판매대 옆 통에서 대금 수거':s.cutTray.length?'파란 상자에서 손질품 수거':next&&openForPayment(s,next)?'다음 시설 · '+stations[next].title:s.bought.belt?'자동 손질 중':'얼음 물길';
  write(HUD.goal,hint);write(HUD.notice,until>t?notice:next?`💵 ${s.cash} / ${balance(s,next)}`:'어시장 완성!');
  for(const [k,{b,price,g}] of Object.entries(stationG)){
   const a=stations[k];
-  const revealed=!['helper2','helper3','sellBelt'].includes(k)||!!s.bought[a.requires];
+  const revealed=(!a.requires||!!s.bought[a.requires])&&(k!=='rodOut'||s.bought.rod||s.bought.helper);
   show(g,revealed);b.hidden=!revealed||!!s.bought[k];
   if(price)write(price,s.bought[k]?'✓':balance(s,k));
   attr(b,'aria-label',a.title+(a.cost&&!s.bought[k]?' '+balance(s,k)+'코인':''));
@@ -367,9 +372,10 @@ function render(){
  else if(back.nextSibling!==avatarArt)avatar.insertBefore(back,avatarArt);
  stack(cashPile,'river-note',cashStackSize(s.cash),-Math.sin(theta)*19+(Math.sin(theta)>.3?-12:15),-24-Math.cos(theta)*12,.8,5.8);
  stack(loaded,'river-steak',Math.min(12,s.ready.length),p.x+12,p.y-25,.43,5.5);
- stack(counterPile,'river-steak',Math.min(8,s.counter.length),168,428,.51,5);
- stack(cutTrayArt,'river-steak',Math.min(10,s.cutTray.length),290,500,.56,5);
- stack(dockPile,'river-prey',Math.min(10,s.dock.length),477,470,.39,7);
+ stack(counterPile,'river-steak',Math.min(7,s.counter.length),159,431,.44,4);
+ stack(tillPile,'river-note',Math.min(8,cashStackSize(s.marketCash)),spots.cash.x,spots.cash.y,.55,4);
+ stack(cutTrayArt,'river-steak',Math.min(10,s.cutTray.length),spots.packed.x,spots.packed.y,.49,4);
+ stack(dockPile,'river-prey',Math.min(10,s.dock.length),spots.raw.x,spots.raw.y,.41,5);
 
  paintEquipment();
  attr(cutter,'transform',activeWork==='cut'&&s.raw.length&&!reduce?`translate(0 ${(Math.sin(t*25)*4).toFixed(1)})`:'');
@@ -416,9 +422,10 @@ window.addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase
 window.addEventListener('keyup',e=>delete keyDir[e.key.length===1?e.key.toLowerCase():e.key]);
 function world(e){const hit=pointOnMap(e.clientX,e.clientY,map.getBoundingClientRect());return snap(hit.x,hit.y);}
 $('ice').addEventListener('pointerdown',e=>{
- if(e.button!==0||gesture||e.target.closest('a,button,.ice-guidance,.ice-hud,.ice-title'))return;
- const landmark=e.target.closest('[data-plot],[data-world-id],[data-fish]');
- const place=landmark?.getAttribute('data-plot')||landmark?.getAttribute('data-world-id');
+ if(e.button!==0||gesture||e.target.closest('a,.ice-helper-roster'))return;
+ e.preventDefault();
+ const landmark=e.target.closest('[data-station],[data-plot],[data-world-id],[data-fish]');
+ const place=landmark?.getAttribute('data-station')||landmark?.getAttribute('data-plot')||landmark?.getAttribute('data-world-id');
  gesture={id:e.pointerId,station:{market:'sell',hire:'helper'}[place]||place,fish:landmark?.getAttribute('data-fish'),ox:e.clientX,oy:e.clientY,x:0,y:0,drag:false};$('ice').setPointerCapture?.(e.pointerId);
 });
 $('ice').addEventListener('pointermove',e=>{
@@ -435,11 +442,12 @@ function stop(e,bail){
  if(!a.drag&&!bail){goal=world(e);
   if(stations[a.station])goal=stations[a.station];
   if(a.fish!=null&&fish[+a.fish])goal={x:fish[+a.fish].x,y:fish[+a.fish].y};
-  const at=Object.entries(stations).find(([id,z])=>!workZones[id]&&dist(z,goal)<z.r)?.[1];if(at)goal={x:at.x,y:at.y};}
+  if(!a.station&&a.fish==null){const at=buildingKeys.filter(k=>openForPayment(s,k)).map(k=>stations[k]).find(z=>dist(z,goal)<z.r);if(at)goal={x:at.x,y:at.y};}}
  gesture=null;stick.hidden=true;
 }
 $('ice').addEventListener('pointerup',e=>stop(e,false));
 for(const ev of ['pointercancel','lostpointercapture'])$('ice').addEventListener(ev,e=>stop(e,true));
+for(const kind of ['contextmenu','selectstart','dragstart'])$('ice').addEventListener(kind,e=>e.preventDefault());
 window.addEventListener('blur',()=>{if(gesture)stop({pointerId:gesture.id},true);keyDir={};});
 let frameId=0,lastDraw=-100,fishTick=-100;
 function frame(now){
