@@ -1,7 +1,7 @@
 {
   "site": {
-    "version": "v59",
-    "date": "2026-12-13"
+    "version": "v60",
+    "date": "2026-12-14"
   },
   "bridge": {
     "version": "v27",
@@ -36,7 +36,7 @@
     "date": "2026-12-13"
   },
   "park": {
-    "version": "v1",
-    "date": "2026-12-13"
+    "version": "v2",
+    "date": "2026-12-14"
   }
 }

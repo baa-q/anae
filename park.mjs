@@ -1,14 +1,14 @@
-import {stages,move,dragLimit,apply,world,center,exitZ,ROWS} from './park-rules.mjs?v=1';
-import {createView} from './park-view.mjs?v=1';
-import {createFallback} from './park-fallback.mjs?v=1';
+import {stages,move,dragLimit,apply,center,exitPoints,cameraBounds} from './park-rules.mjs?v=2';
+import {createView} from './park-view.mjs?v=2';
+import {createFallback} from './park-fallback.mjs?v=2';
 import {gameMetrics} from './arcade-analytics.mjs?v=5';
 const $=i=>document.getElementById(i),game=$('game'),metrics=gameMetrics('park');
 let canvas=$('board'),view,raf=0,index=0,s,cars=[],past=[],attempt=false,muted=false,audio;
-let focus=0,all=false,mag=1,selected=null,press=null,busy=null,nudge=null,done=false,toast='',contextLost=false;
+let mag=1,panX=0,panZ=0,selected=null,press=null,busy=null,nudge=null,done=false,toast='',contextLost=false,blinkUntil=0,pinch=null;
+const fingers=new Map();
 const poses=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(a,b,c)=>Math.min(c,Math.max(b,a));
 const mainNote='차를 앞뒤로 밀어 길을 열어요.';
-const zoneNote='구역을 눌러 확대하고 차를 한 대씩 빼세요.';
 function sound(type){
  if(muted)return;
  try {
@@ -29,24 +29,18 @@ function formatUI(){
  $('count').textContent='남은 차 '+cars.filter(c=>!c.out).length+' / '+s.count;
  $('undo').disabled=!past.length||done||Boolean(busy);
  $('retry').disabled=done;
- $('zoom').textContent=all?'＋ 구역 보기':mag>1?'− 축소':'＋ 확대';
- $('zoom').setAttribute('aria-pressed',String(all||mag>1));
- $('wide').hidden=!all;
- $('note').textContent=toast||(all?zoneNote:mainNote);
+ $('zoom').textContent=mag>1?'− 전체 보기':'＋ 확대';
+ $('zoom').setAttribute('aria-pressed',String(mag>1));
+ $('note').textContent=toast||mainNote;
  const c=cars.find(c=>c.id===selected&&!c.out);
- $('car-tools').hidden=!c||all||done||Boolean(busy);
+ $('car-tools').hidden=!c||done||Boolean(busy);
  if(c){
-  const right=s.homes[c.z].side===-1;
-  $('negative').textContent=c.axis==='y'?'↑':right?'←':'→';
-  $('positive').textContent=c.axis==='y'?'↓':right?'→':'←';
+  $('negative').textContent=c.axis==='y'?'↑':'←';
+  $('positive').textContent=c.axis==='y'?'↓':'→';
   $('negative').setAttribute('aria-label',c.name+' 차 '+$('negative').textContent+' 이동');
   $('positive').setAttribute('aria-label',c.name+' 차 '+$('positive').textContent+' 이동');
  }
- $('zones').querySelectorAll('.zone').forEach((btn,i)=>{
-  const left=cars.filter(c=>c.z===i&&!c.out).length;
-  btn.classList.toggle('done',!left);btn.setAttribute('aria-pressed',String(i===focus&&!all));btn.setAttribute('aria-label',(i+1)+'구역'+(left?', 남은 차 '+left+'대':', 출차 완료'));
-  if(i<s.homes.length)btn.textContent=(i+1)+(left?'':'✓');
- });
+
 }
 // Safari/Chromium may suppress a synthesized click right after a canvas swipe.
 // Handle an actual stationary touch, while retaining native keyboard/mouse activation.
@@ -65,50 +59,41 @@ function activate(el,fn){
   fn(e);
  });
 }
-function buildZones(){
- $('zones').replaceChildren();
- if(s.homes.length<=1)return;
- const b=document.createElement('button');b.className='key';b.type='button';b.textContent='전체';activate(b,()=>aim(focus,true));
- for(const h of s.homes){
-  const b=document.createElement('button');b.className='key zone';b.type='button';b.dataset.z=h.z;b.textContent=h.z+1;activate(b,()=>aim(h.z,false));
-  $('zones').append(b);
- }
- $('zones').append(b);
+function select(c){
+ selected=c?.id??null;
+ blinkUntil=c?performance.now()+690:0;
 }
-function aim(n,wide=false,m=1){
- if(!s.homes[n])return;
- if(press&&canvas.hasPointerCapture(press.id))canvas.releasePointerCapture(press.id);
+function camera(m=mag,x=panX,z=panZ){
+ const b=cameraBounds(s);
+ mag=clamp(m,1,2.7);
+ if(mag<=1.001){mag=1;x=0;z=0;}
+ panX=clamp(x,-b.w*.46,b.w*.46);panZ=clamp(z,-b.h*.46,b.h*.46);
+ view.focus(mag,panX,panZ);formatUI();request();
+}
+function unpress(){
  if(press?.c)poses.delete(press.c.id);
- press=null;focus=n;all=wide;mag=m;selected=null;toast='';
- view.focus(focus,all,mag);formatUI();request();
+ press=null;
 }
 function reset(retry=false){
  if(retry&&attempt)metrics.retry(index+1);
- press=null;busy=null;nudge=null;poses.clear();done=false;toast='';selected=null;past=[];attempt=false;
- s=stages[index];cars=s.cars;view.attach(s);buildZones();
- $('result').hidden=true;aim(0,false);
+ fingers.clear();pinch=null;press=null;busy=null;nudge=null;poses.clear();done=false;toast='';select(null);past=[];attempt=false;
+ s=stages[index];cars=s.cars;view.attach(s);
+ $('result').hidden=true;camera(1,0,0);
  if(index>0)metrics.enter(index+1);
 }
 function coords(e){const b=canvas.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top];}
 function pick(px,py){
- const ground=view.ground(px,py);
  let best=null,dist=Infinity;
  for(const c of cars){
-  if(c.out||c.z!==focus)continue;
-  const [x,z]=center(s,c),[sx,sy]=view.project(x,z,.43);
-  const a=Math.abs(ground[0]-x),b=Math.abs(ground[1]-z+.22);
-  if(a>(c.axis==='x'?c.length*.5:.58)||b>(c.axis==='y'?c.length*.5:.64))continue;
-  const d=Math.hypot(px-sx,py-sy);if(d<dist){dist=d;best=c;}
+  if(c.out)continue;
+  const [x,z]=center(c),lift=c.shape==='van'?.52:.4;
+  const [sx,sy]=view.project(x,z,lift),[rx,ry]=view.project(x+1,z+1,lift);
+  const hx=(c.axis==='x'?c.length*.50:.49)*Math.abs(rx-sx),hy=(c.axis==='y'?c.length*.52:.55)*Math.abs(ry-sy);
+  const dx=Math.abs(px-sx)/Math.max(hx,7),dy=Math.abs(py-sy)/Math.max(hy,7);
+  if(dx>1||dy>1)continue;
+  const d=dx*dx+dy*dy;if(d<dist){dist=d;best=c;}
  }
  return best;
-}
-function closest(px,py){
- const [x,z]=view.ground(px,py);
- let home=s.homes[0],dist=Infinity;
- for(const h of s.homes){
-  const d=Math.hypot(x-h.side*5.7,z-3.2-h.row*(ROWS+.8));if(d<dist){dist=d;home=h;}
- }
- return home.z;
 }
 function clear(){
  done=true;selected=null;formatUI();sound('clear');metrics.clear(index+1);
@@ -148,12 +133,8 @@ function finishMotion(){
  const m=busy.m;busy=null;poses.clear();cars=apply(cars,m);
  if(m.exit){selected=null;sound('exit');toast='';}
  if(cars.every(c=>c.out)){clear();return;}
- if(cars.filter(c=>!c.out).every(c=>[1,-1].every(d=>{const a=move(cars,c.id,d);return !a?.exit&&!a?.steps;}))){
+ if(cars.filter(c=>!c.out).every(c=>[1,-1].every(d=>{const a=move(s,cars,c.id,d);return !a?.exit&&!a?.steps;}))){
   metrics.fail(index+1);toast='모든 차가 막혔어요. 한 수 취소하거나 다시 해보세요.';
- }
- if(m.exit&&!cars.some(c=>c.z===focus&&!c.out)&&s.homes.length>1){
-  const next=s.homes.find(h=>cars.some(c=>!c.out&&c.z===h.z));
-  if(next?.z!==undefined&&!all){aim(next.z);toast='이 구역 출차 완료! 다음 구역이에요.';}
  }
  formatUI();
 }
@@ -162,85 +143,103 @@ function paint(now){
  if(!view||!s)return;
  if(busy){
   const t=elapsed(busy,now),ease=t*t*(3-2*t);
-  poses.set(busy.m.id,busy.route.sample(busy.m.exit?t:ease));
+  const pos=busy.route.sample(busy.m.exit?t:ease); if(!busy.m.exit)delete pos.angle; else pos.angle+=busy.reverse; poses.set(busy.m.id,pos);
   if(t>=1)finishMotion();
  }
  if(nudge){
   const t=elapsed(nudge,now);
   if(t>=1){poses.delete(nudge.id);nudge=null;}
   else {
-   const c=cars.find(c=>c.id===nudge.id),[x,z]=center(s,c),j=Math.sin(t*Math.PI)*nudge.bump;
+   const c=cars.find(c=>c.id===nudge.id),[x,z]=center(c),j=Math.sin(t*Math.PI)*nudge.bump;
    poses.set(c.id,{x:x+(c.axis==='x'?j:0),z:z+(c.axis==='y'?j:0)});
   }
  }
- view.frame(cars,poses,selected,now);
- if(busy||nudge)request();
+ view.frame(cars,poses,selected!==null&&(reduced.matches?now<blinkUntil:now<blinkUntil&&(Math.floor((blinkUntil-now)/155)%2===0))?selected:null,now);
+ if(busy||nudge||now<blinkUntil)request();
 }
 function commit(c,d,preview=null){
- const m=move(cars,c.id,d);
+ const m=move(s,cars,c.id,d);
  if(!m)return;
- selected=c.id;
+ select(c);
  if(!m.exit&&!m.steps){
   if(!attempt){metrics.attempt(index+1);attempt=true;}
   sound('bump');toast='앞차나 턱이 막고 있어요. 다른 차부터 빼보세요.';
-  if(!reduced.matches)nudge={id:c.id,start:performance.now(),duration:155,bump:.068*Math.sign(d)*(c.axis==='x'?-s.homes[c.z].side:1)};
+  if(!reduced.matches)nudge={id:c.id,start:performance.now(),duration:155,bump:.068*Math.sign(d)};
   formatUI();request();return;
  }
  if(nudge){poses.delete(nudge.id);nudge=null;}
  if(!attempt){attempt=true;metrics.attempt(index+1);}
  toast=m.blocked?'막힌 곳 앞까지 움직였어요.':'';
- past.push({cars,focus});formatUI();sound(m.blocked?'bump':'slide');
- const from=preview??center(s,c), dest=center(s,{...c,x:m.x,y:m.y}),coords=[from,dest];
- if(m.exit){
-  const [,lane]=world(s,c.z,m.x,m.lane);
-  if(c.axis==='y')coords.push([dest[0],lane]);
-  const spine=s.homes[c.z].side*.32;
-  coords.push([spine,lane],[spine,exitZ(s)+1.32]);
- }
- const route=path(coords),duration=reduced.matches?20:m.exit?clamp(330+route.len*21,450,1250):180+Math.abs(m.steps)*51;
- busy={m,route,duration,start:performance.now()};formatUI();request();
+ past.push(cars);formatUI();sound(m.blocked?'bump':'slide');
+ const from=preview??center(c),dest=center({...c,x:m.x,y:m.y}),points=[from,dest];
+ if(m.exit)points.push(...exitPoints(s,c,m));
+ const route=path(points),duration=reduced.matches?20:m.exit?clamp(260+route.len*23,430,1180):180+Math.abs(m.steps)*51;
+ const reverse=m.sign>0;
+ busy={m,route,duration,reverse:reverse?Math.PI:0,start:performance.now()};formatUI();request();
+}
+function pair(){
+ const [a,b]=[...fingers.values()];
+ return a&&b?[Math.hypot(a[0]-b[0],a[1]-b[1]),(a[0]+b[0])/2,(a[1]+b[1])/2]:null;
 }
 function down(e){
- if(press||done||busy||(e.pointerType==='mouse'&&e.button!==0))return;
- const [x,y]=coords(e),c=all?null:pick(x,y);
- press={x,y,c,id:e.pointerId,preview:null,limits:c?[-1,1].map(d=>dragLimit(cars,c,d)):null};canvas.setPointerCapture(e.pointerId);e.preventDefault();
- if(c){selected=c.id;toast='';sound('tap');formatUI();request();}
+ if(done||busy||(e.pointerType==='mouse'&&e.button!==0)||fingers.size>=2)return;
+ const [x,y]=coords(e);fingers.set(e.pointerId,[x,y]);canvas.setPointerCapture(e.pointerId);e.preventDefault();
+ if(fingers.size===2){
+  const [d,u,v]=pair();
+  unpress();select(null);pinch={d:Math.max(12,d),mag,at:view.ground(u,v)};
+  formatUI();request();return;
+ }
+ if(pinch)return;
+ const c=pick(x,y);
+ press={x,y,c,id:e.pointerId,preview:null,anchor:c?null:view.ground(x,y),limits:c?[-1,1].map(d=>dragLimit(s,cars,c,d)):null};
+ if(c){select(c);toast='';sound('tap');formatUI();request();}
 }
 function drag(e){
- if(e.pointerId!==press?.id||!press.c||reduced.matches)return;
- const c=press.c,[x,y]=coords(e),a=view.ground(press.x,press.y),b=view.ground(x,y);
- const sign=-s.homes[c.z].side,d=c.axis==='x'?(b[0]-a[0])*sign:b[1]-a[1],k=clamp(d,-press.limits[0],press.limits[1]);
+ if(!fingers.has(e.pointerId))return;
+ const [x,y]=coords(e);fingers.set(e.pointerId,[x,y]);
+ if(pinch){
+  const p=pair();
+  if(p){
+   const [d,u,v]=p;camera(pinch.mag*d/pinch.d);
+   const [gx,gz]=view.ground(u,v);camera(mag,panX+pinch.at[0]-gx,panZ+pinch.at[1]-gz);
+  }
+  return;
+ }
+ if(e.pointerId!==press?.id)return;
+ if(!press.c){
+  if(mag>1){const [gx,gz]=view.ground(x,y);camera(mag,panX+press.anchor[0]-gx,panZ+press.anchor[1]-gz);}
+  return;
+ }
+ if(reduced.matches)return;
+ const c=press.c,a=view.ground(press.x,press.y),b=view.ground(x,y);
+ const d=c.axis==='x'?b[0]-a[0]:b[1]-a[1],k=clamp(d,-press.limits[0],press.limits[1]);
  if(Math.abs(k)<.06){poses.delete(c.id);press.preview=null;}
  else {
-  const [x,z]=center(s,c),pos=[x+(c.axis==='x'?k*sign:0),z+(c.axis==='y'?k:0)];
+  const [cx,cz]=center(c),pos=[cx+(c.axis==='x'?k:0),cz+(c.axis==='y'?k:0)];
   poses.set(c.id,{x:pos[0],z:pos[1]});press.preview=pos;
  }
  request();
 }
 function cancelPress(e){
- if(press?.id!==e.pointerId)return;
- if(press.c)poses.delete(press.c.id);
- press=null;request();
+ if(!fingers.delete(e.pointerId))return;
+ if(!fingers.size)pinch=null;
+ if(press?.id===e.pointerId)unpress();
+ request();
 }
 function up(e){
+ if(!fingers.delete(e.pointerId))return;
+ if(pinch){if(!fingers.size)pinch=null;return;}
  if(e.pointerId!==press?.id)return;
- const [x,y]=coords(e),dx=x-press.x,dy=y-press.y,c=press.c,id=press.id,preview=press.preview;
+ const [x,y]=coords(e),dx=x-press.x,dy=y-press.y,c=press.c,preview=press.preview;
  const a=view.ground(press.x,press.y),b=view.ground(x,y);
- press=null;if(c)poses.delete(c.id);request();if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);e.preventDefault();
- if(all){if(Math.hypot(dx,dy)<20)aim(closest(x,y));return;}
- if(!c){
-  if(s.homes.length>1&&Math.abs(dy)>50&&Math.abs(dx)<Math.abs(dy)*1.3){
-   aim(clamp(focus+(dy<0?1:-1),0,s.homes.length-1));
-  }else{selected=null;formatUI();request();}
-  return;
- }
- if(Math.hypot(dx,dy)<8){formatUI();request();return;}
+ unpress();request();e.preventDefault();
+ if(!c){if(Math.hypot(dx,dy)<8){select(null);formatUI();}return;}
+ if(Math.hypot(dx,dy)<8){formatUI();return;}
  const primary=c.axis==='x'?dx:dy,secondary=c.axis==='x'?dy:dx;
  if(Math.abs(primary)<Math.abs(secondary)*.61){toast='차는 앞뒤로만 움직여요.';formatUI();return;}
- const delta=c.axis==='x'?(b[0]-a[0])*-s.homes[c.z].side:b[1]-a[1];
- const d=Math.sign(delta)*Math.max(1,Math.round(Math.abs(delta))),m=move(cars,c.id,d);
- // Small release corrections should not turn the car around.
- const [sx,sz]=center(s,c),pdist=preview?Math.hypot(preview[0]-sx,preview[1]-sz):0;
+ const delta=c.axis==='x'?b[0]-a[0]:b[1]-a[1];
+ const d=Math.sign(delta)*Math.max(1,Math.round(Math.abs(delta))),m=move(s,cars,c.id,d);
+ const [sx,sz]=center(c),pdist=preview?Math.hypot(preview[0]-sx,preview[1]-sz):0;
  commit(c,d,pdist>0&&pdist<Math.abs(m?.steps??0)-.1?preview:null);
 }
 function listen(){
@@ -253,15 +252,15 @@ function listen(){
  canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault();if(contextLost)return;contextLost=true;
   const alt=canvas.cloneNode();canvas.replaceWith(alt);canvas=alt;
-  const fallback=createFallback(canvas);if(fallback){view=fallback;view.attach(s);view.focus(focus,all,mag);listen();resize();}
+  const fallback=createFallback(canvas);if(fallback){view=fallback;view.attach(s);view.focus(mag,panX,panZ);listen();resize();}
  });
 }
 function resize(){const r=game.getBoundingClientRect();if(r.width>0&&r.height>0){view.size(canvas.clientWidth,canvas.clientHeight);request();}}
 activate($('sound'),()=>{muted=!muted;$('sound').textContent=muted?'🔇':'🔊';$('sound').setAttribute('aria-label',muted?'효과음 켜기':'효과음 끄기');$('sound').setAttribute('aria-pressed',String(muted));if(!muted)sound('tap');});
 activate($('retry'),()=>{sound('tap');reset(true);});
-activate($('undo'),()=>{if(!past.length||busy||done)return;const turn=past.pop();cars=turn.cars;poses.clear();nudge=null;aim(turn.focus);sound('tap');toast='마지막 움직임을 되돌렸어요.';formatUI();});
-activate($('zoom'),()=>aim(focus,false,all?1:mag>1?1:1.10));
-for(const [id,sign] of [['negative',-1],['positive',1]])activate($(id),()=>{const c=cars.find(d=>d.id===selected&&!d.out);if(c&&!busy&&!done&&!all)commit(c,sign);});
+activate($('undo'),()=>{if(!past.length||busy||done)return;cars=past.pop();poses.clear();nudge=null;select(null);request();sound('tap');toast='마지막 움직임을 되돌렸어요.';formatUI();});
+activate($('zoom'),()=>{if(!done&&!fingers.size)camera(mag>1?1:1.7,0,0);});
+for(const [id,sign] of [['negative',-1],['positive',1]])activate($(id),()=>{const c=cars.find(d=>d.id===selected&&!d.out);if(c&&!busy&&!done)commit(c,sign);});
 activate($('next'),()=>{if(!done)return;if(index===stages.length-1){metrics.replay();index=0;}else index++;reset();});
 $('support').addEventListener('click',()=>metrics.donate());
 for(const a of [document.querySelector('.home'),$('more')])activate(a,e=>{if(e.type==='pointerup')location.assign(a.href);});
