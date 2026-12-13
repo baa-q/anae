@@ -132,19 +132,33 @@ ${fence([187,360],[246,327])}
  <g opacity=".88"><use href="#river-steak" transform="translate(32 -26) scale(.43)"/><use href="#river-steak" transform="translate(45 -19) scale(.38)"/><use href="#river-note" transform="translate(-44 -1) scale(.34)"/></g>
 </g>
 <!-- Brown cabin split into left/right wall planes; roof and working window on shore. -->
+<!-- Recruitment cabin on the same ground axes as the yard. -->
 <g transform="translate(250 321)" data-world-id="hire">
- <ellipse cx="8" cy="12" rx="54" ry="19" fill="url(#river-cast-shadow)" transform="rotate(11 8 12)"/><path d="m-37 0 38-20 53 25-44 22-46-21Z" fill="#786c6a" opacity=".16"/>
- <path d="m-40-24 35-28v65l-37-21Z" fill="#776457" stroke="#5a4c46" stroke-width="1.7"/>
- <path d="m-5-52 46 28V9L-5 18Z" fill="#ba805b" stroke="#865b49" stroke-width="2"/>
- <path d="m-4-48 12 7v55l-12 3Z" fill="#8f5d48"/><path d="m9-37 33 19M9-25l32 16M-5-10 42 5M-5 0 30 14" fill="none" stroke="#895f4c" opacity=".82" stroke-width="1.5"/>
- <path d="m-48-29 7-41 34-16L-5-47-41-18Z" fill="#707783" opacity=".22"/>
- <path d="m-49-31 9-40 35-16 3 41-41 26Z" fill="url(#river-roof)" stroke="#73848e" stroke-width="2"/>
- <path d="m-5-87 35 26 19 36-51-21Z" fill="#9b7053" stroke="#795648" stroke-width="2"/>
- <path d="M-5-87 30-61l7 13-41-20Z" fill="#d9e7e9" stroke="#a3b6bc" stroke-width="1.2"/>
- <path d="m-2-45 13 14 32 16 6-10Z" fill="#6b4e48"/>
- <path d="m15-29 21 10v17L14-10Z" fill="#4d5358" stroke="#f5ca90" stroke-width="3.4"/>
- <path d="m4-8 29 8 19-10v7L32 11 3 2Z" fill="#9c704f"/><path d="m4-8 29 8 19-10 6 4-26 11L1-3Z" fill="#e9bd7e"/>
- <path d="m-24-5 18 10v10L-24 5Z" fill="#ca8d6a" stroke="#805848"/>
+ <ellipse cx="9" cy="13" rx="48" ry="16" fill="url(#river-cast-shadow)" transform="rotate(14 9 13)"/>
+ <path d="M-46 1-3-23 45 4v5L2 33-46 6Z" fill="#718c9d" stroke="#627d92" stroke-width=".85"/>
+ <path d="M-46 1-3-23 45 4 2 28Z" fill="#a8c9d6" stroke="#758fa2" stroke-width=".85"/>
+ <path d="M-41 1-3-20 39 4M-36 5 7-19M-28 9 15-15M-20 13 23-11M-12 17 31-7" fill="none" stroke="#e1eef0" stroke-width=".72"/>
+ <path d="M-38-27 0-48 0-11-38 10Z" fill="#84aab9" stroke="#627f92" stroke-width="1"/>
+ <path d="M0-48 37-27V10L0 31Z" fill="#c1e0e8" stroke="#627f92" stroke-width="1"/>
+ <path d="M-38-27 0-6 0 31-38 10Z" fill="#9ebfce" stroke="#627f92" stroke-width="1"/>
+ <path d="M-34-23-3-6m-31-10L-3 1m-31-10L-3 8m-31-10L-3 15m-31-10L-3 22M3-1l30-17M3 6l30-17M3 13 33-4M3 20 33 3" fill="none" stroke="#7398ad" stroke-width=".8" opacity=".68"/>
+ <path d="M-38-26v36l4 2v-36ZM-2-6v35l3 2V-4Zm37-21v36l3-1v-36Z" fill="#e2eceb"/>
+ <path d="M5 23V0l15-8v23Z" fill="#f3dfb2" stroke="#ffffff" stroke-width="2.8"/>
+ <path d="M8 21V1l10-5v19Z" fill="#edae65"/><path d="M9 17V4l7-4v13Z" fill="#ffe4ad"/>
+ <path d="M7 24l12-7 6 3-13 7z" fill="#e5f2f4" stroke="#738e9c" stroke-width=".6"/>
+ <circle cx="15" cy="11" r="1" fill="#966642"/>
+ <path d="M22 2v-11l9-5v11Z" fill="#ffe3ac" stroke="#edf4f1" stroke-width="2.4"/>
+ <path d="M26-11V0m-4-5 9-5" fill="none" stroke="#9a845f" stroke-width=".7"/>
+ <path d="M-30-11v11l17 9V-2Z" fill="#f3d594" stroke="#dfe9e6" stroke-width="2.2"/>
+ <path d="m-30-5 17 9m-8-11v11" fill="none" stroke="#9d8566" stroke-width=".75"/>
+ <path d="M-46-29-18-70 24-46-3-5Z" fill="#728a9f" stroke="#5b768c" stroke-width="1.05"/>
+ <path d="M-18-70 0-72 44-47 24-46Z" fill="#8099ad" stroke="#5b768c" stroke-width="1.05"/>
+ <path d="M24-46 44-47 41-28-3-5Z" fill="#7894aa" stroke="#5b768c" stroke-width="1.05"/>
+ <path d="M-47-32-20-73 0-75 44-50 26-47-2-8Z" fill="url(#river-roof)" stroke="#859dae" stroke-width="1.05"/>
+ <path d="M-20-73 25-48-2-8-47-32Z" fill="#f3f8f7" stroke="#a4b9c5" stroke-width=".72"/>
+ <path d="M-15-70 1-72l39 22-14 1Z" fill="#dce8ed"/>
+ <path d="M-47-32-2-8l4-4 5 1 4-6 4 1 2-4 8-8-6 3-5 6-9 3-4 5-3-1Z" fill="#d1e3eb" opacity=".88"/>
+ <g transform="translate(-22 12)"><ellipse cx="2" cy="7" rx="10" ry="4.8" fill="#65787d" opacity=".35"/><path d="M-2-16h2v22h-2" fill="#788c95"/><circle cx="-1" cy="-11" r="10" fill="#39858e" stroke="#e7f7ef" stroke-width="1.4"/><circle cx="-4" cy="-13" r="2" fill="#ffe6a8"/><circle cx="2" cy="-12" r="1.85" fill="#ffe6a8"/><path d="M-7-8q3-3.4 6 .4m0 .8q2.6-3.3 6 .3" fill="none" stroke="#fff1c8" stroke-width="1.35" stroke-linecap="round"/></g>
 </g>
 <!-- Cutter: a steel work surface and a recessed dark toothed trough. -->
 <g transform="translate(282 489)" data-world-id="cut">

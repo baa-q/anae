@@ -11,9 +11,9 @@ export const stations={
  sellBelt:{x:172,y:502,r:25,icon:'▤',title:'판매 벨트',cost:125,requires:'belt'},
 };
 export const helperPosts={
- helper:{x:305,y:326,period:2.4,value:9},
- helper2:{x:368,y:382,period:2.06,value:9},
- helper3:{x:531,y:471,period:1.74,value:10}
+ helper:{x:309,y:337,tx:326,ty:292,period:2.65,value:9},
+ helper2:{x:402,y:391,tx:420,ty:343,period:2.42,value:9},
+ helper3:{x:552,y:478,tx:576,ty:433,period:2.18,value:10}
 };
 export const buildingKeys=['rod','belt','sellBelt','helper','helper2','helper3'];
 export const BUYERS_MAX=15, STOCK_MAX=24, RAW_DOCK_MAX=12;
@@ -49,7 +49,7 @@ export const fresh=()=>({
  cash:0,raw:[],ready:[],cutTray:[],dock:[],counter:[],
  bought:Object.fromEntries(buildingKeys.map(k=>[k,false])),sold:0,
  rodDue:0,beltDue:0,helperDue:0,helper2Due:0,helper3Due:0,sellBeltDue:0,saleDue:0,
- buyers:BUYERS_MAX,nextBuyer:0,hireTimes:{},feedTransit:null,saleTransit:null,upgrade:null
+ buyers:BUYERS_MAX,nextBuyer:0,hireTimes:{},helperHauls:{},feedTransit:null,saleTransit:null,upgrade:null
 });
 export function capacity(s){return 12+(s.bought.helper?8:0)+(s.bought.helper2?4:0)+(s.bought.helper3?4:0);}
 export function haul(s,fish){
@@ -94,10 +94,14 @@ export function machines(s,t,ev=[]){
   s.beltDue=t+.72;s.feedTransit={value:s.dock.shift(),arrive:s.beltDue};ev.push('belt');
  }
  for(const id of ['helper','helper2','helper3']){
-  if(s.bought[id]&&t>=s[id+'Due']){
+  if(!s.bought[id])continue;
+  if(s.helperHauls[id]&&t>=s.helperHauls[id].until&&s.dock.length<RAW_DOCK_MAX){
+   s.dock.push(s.helperHauls[id].value);delete s.helperHauls[id];ev.push('land:'+id);
+  }
+  if(!s.helperHauls[id]&&t>=s[id+'Due']&&s.dock.length+Object.keys(s.helperHauls).length<RAW_DOCK_MAX){
    const h=helperPosts[id];
    s[id+'Due']=t+h.period;
-   if(s.dock.length<RAW_DOCK_MAX){s.dock.push(h.value);ev.push(id);}
+   s.helperHauls[id]={value:h.value,until:t+1.08};ev.push(id);
   }
  }
  // Only an installed, visible second belt may move stock to the counter.

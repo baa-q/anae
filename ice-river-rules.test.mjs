@@ -47,3 +47,14 @@ test('checkout waits for physical arrival, buyers leave and are replaced, stock 
  }
  assert.ok(s.sold>400);
 });
+
+test('a hired helper does not instantly stock the dock; catch travels before it is landed',()=>{
+ const s=fresh();s.bought.belt=true;s.cash=155;
+ assert.ok(buy(s,'helper',0));
+ assert.equal(machines(s,3.19).includes('helper'),false);
+ assert.ok(machines(s,3.2).includes('helper'));
+ assert.equal(s.dock.length,0);assert.ok(s.helperHauls.helper);
+ assert.equal(machines(s,4.25).includes('land:helper'),false);
+ assert.ok(machines(s,4.3).includes('land:helper'));
+ assert.equal(s.dock.length,1);assert.equal(s.helperHauls.helper,undefined);
+});
