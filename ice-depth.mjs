@@ -1,7 +1,10 @@
+// Top surface of the fixed sales counter runs along the same projected aisle.
+export const counterSurface={x:161,y:419,slope:-.56};
+export const counterFrontAt=x=>466-.56*(x-141);
 // World-space silhouettes of visible furniture. Actor depth is evaluated at its own x.
 export const occluders=[
  {poly:[[203,289],[230,248],[250,246],[294,271],[291,330],[251,356],[202,330]],depth:x=>Math.min(354,Math.max(330,352-.35*Math.abs(x-251)))},
- {poly:[[109,435],[200,384],[232,402],[232,415],[141,466],[109,448]],depth:x=>466-.56*(x-141)},
+ {poly:[[109,435],[200,384],[232,402],[232,415],[141,466],[109,448]],depth:counterFrontAt},
  {poly:[[239,475],[263,462],[357,514],[357,524],[332,538],[239,485]],depth:x=>485+.56*(x-239)}
 ];
 // Same post positions as the painted board, including the shopper's exit.

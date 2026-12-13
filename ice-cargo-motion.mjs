@@ -7,7 +7,7 @@ export const actorScale=.64;
 export function cargoSlot(kind,anchor,i){
  const {rows,dx,dy}=cargoStyle[kind],column=Math.floor(i/rows);
  const lane=column?Math.ceil(column/2)*(column%2?1:-1):0;
- return {x:anchor.x+lane*dx,y:anchor.y+lane*dx*.26-(i%rows)*dy};
+ return {x:anchor.x+lane*dx,y:anchor.y+lane*dx*(anchor.slope??.26)-(i%rows)*dy};
 }
 export function handAnchors(p,heading){
  const theta=heading*Math.PI/4,side=Math.sin(theta),front=Math.cos(theta),right=side>.3?-1:1;

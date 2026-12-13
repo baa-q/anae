@@ -1,16 +1,17 @@
-import {cargoStyle,cargoSlot,handAnchors,actorScale,makeCargoMotion} from './ice-cargo-motion.mjs?v=28';
+import {manualCutPose,cutterPhase} from './ice-manual-cutter.mjs?v=29';
+import {cargoStyle,cargoSlot,handAnchors,actorScale,makeCargoMotion} from './ice-cargo-motion.mjs?v=29';
 import {createIceWalkway} from './ice-walkway.mjs?v=28';
 import {padIcon} from './ice-pad-art.mjs?v=26';
-import {occluders,pathPoints,exitStep} from './ice-depth.mjs?v=28';
+import {occluders,pathPoints,exitStep,counterSurface,counterFrontAt} from './ice-depth.mjs?v=29';
 import {fishMouth,rodTip,castRow,reelProgress} from './ice-tackle.mjs?v=20';
-import {makeIceCanvas} from './ice-model-canvas.mjs?v=28';
+import {makeIceCanvas} from './ice-model-canvas.mjs?v=29';
 import {makeBelt,makeRod,ROD_GEOMETRY} from './ice-machinery-art.mjs?v=20';
 import {cameraTarget,smoothCamera,pointOnMap} from './ice-follow-camera.mjs?v=28';
 import {workAt,workZones} from './ice-workzones.mjs?v=20';
 import {balance,openForPayment,cashStackSize,contribute} from './ice-model-wallet.mjs?v=20';
 import {direction8,walkFrame,swimFrame} from './ice-model-sprites.mjs?v=20';
-import {riverSvg} from './ice-river-art.mjs?v=28';
-import {SIZE,stations,buildingKeys,helperPosts,BUYERS_MAX,STOCK_MAX,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,process,pickUpFromCutter,pickUpFromDock,collectCash,spots,deliver,machines} from './ice-river-rules.mjs?v=28';
+import {riverSvg,rawDockArt} from './ice-river-art.mjs?v=29';
+import {SIZE,stations,buildingKeys,helperPosts,BUYERS_MAX,STOCK_MAX,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,beginManualCut,pickUpFromCutter,pickUpFromDock,collectCash,spots,deliver,machines} from './ice-river-rules.mjs?v=29';
 const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
 const el=(name,attrs={},parent)=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent?.append(n);return n;};
 const attr=(n,k,v)=>{v=String(v);if(n.getAttribute(k)!==v)n.setAttribute(k,v);};
@@ -32,7 +33,7 @@ for(const [id,file,x,y,w,h] of [
  let g=$(id);if(!g)g=el('g',{id},staticArt.querySelector('defs'));else g.replaceChildren();
  el('image',{href:'./'+file,x,y,width:w,height:h,preserveAspectRatio:'none'},g);
 }
-const backdrop=el('image',{width:640,height:800,href:'./ice-map-28.webp','data-static-map':''},staticArt);
+const backdrop=el('image',{width:640,height:800,href:'./ice-map-29.webp','data-static-map':''},staticArt);
 backdrop.addEventListener('error',()=>{staticArt.innerHTML=svg;},{once:true});
 const hot=el('g',{fill:'transparent','pointer-events':'all'},$('river-spots'));
 for(const [id,shape] of Object.entries({cashOut:'87,427 105,418 126,431 125,447 106,459 86,448',cutOut:'244,510 262,501 281,512 282,528 263,538 245,529',hire:'203,288 227,249 294,271 296,334 254,355 202,330',market:'107,435 200,383 232,401 232,415 141,467 107,448',cut:'239,475 263,462 357,514 357,524 332,538 239,485'})){
@@ -181,9 +182,18 @@ function paintBuyers(){
 const counterPile=el('g',{},actors);
 const tillPile=el('g',{'id':'market-cash'},actors);
 
+const dockStand=el('g',{'data-world-id':'rodOut','data-raw-plinth':'','aria-hidden':'true'},actors);
+dockStand.innerHTML=rawDockArt;show(dockStand,false);
 const dockPile=el('g',{},actors);
 const cutTrayArt=el('g',{'id':'cut-tray','aria-hidden':'true'},actors);
-const cutter=el('path',{d:'M278 482l13 7-7 4-13-7Z',fill:'#d8f3fc',stroke:'#354c58','stroke-width':2},actors);
+const cutter=el('g',{'data-cutter-phase':'idle'},actors);
+el('path',{d:'M252 478l9-5 18 10v7l-9 5-18-10Z',fill:'#355963',stroke:'#a4c9c9','stroke-width':.85},cutter);
+el('path',{d:'M252 478l9-5 18 10-9 5Z',fill:'#88b8b8',stroke:'#d9eeee','stroke-width':.75},cutter);
+el('path',{d:'M255 479l6-3 14 8-6 3Z',fill:'#233d46'},cutter);
+el('path',{d:'M254 484l15 8 8-4',fill:'none',stroke:'#638d96','stroke-width':1},cutter);
+const cutLamp=el('path',{d:'M272 499l19 11v5l-19-11Z',fill:'#b7ffae',opacity:'.12'},cutter);
+const cutWork=el('path',{d:'M276 482l11 6m-7-8 11 6m-7-8 11 6',fill:'none',
+ stroke:'#edffee','stroke-width':1.4,'stroke-linecap':'round',opacity:'0'},cutter);
 const loaded=el('g',{},actors);
 const avatar=el('g',{id:'ice-player'},actors);
 const avatarArt=use('river-fisher',avatar);
@@ -191,13 +201,17 @@ const back=el('g',{'id':'carried-fish'},actors);
 const cashPile=el('g',{'id':'carried-cash'},actors);
 const finishDialog=$('ice-complete');
 let completionAt=Infinity,completed=false;
-const cargo=makeCargoMotion(),counterAt={x:161,y:429};
+const cargo=makeCargoMotion();
 const bases={
  dock:()=>({...spots.raw,z:spots.raw.y+8}),tray:()=>({...spots.packed,z:spots.packed.y+7}),
- counter:()=>({...counterAt,z:447}),till:()=>({...spots.cash,z:spots.cash.y+12}),
+ counter:()=>counterSurface,till:()=>({...spots.cash,z:spots.cash.y+12}),
  bag:()=>handAnchors(p,heading).bag,ready:()=>handAnchors(p,heading).ready,wallet:()=>handAnchors(p,heading).wallet
 };
-const atCargo=(kind,key,i)=>{const base=bases[key]();return {...cargoSlot(kind,base,i),bx:base.bx??base.x,z:base.z};};
+const atCargo=(kind,key,i)=>{
+ const base=bases[key](),point=cargoSlot(kind,base,i);
+ if(key==='counter')return {...point,bx:point.x,z:counterFrontAt(point.x)+2};
+ return {...point,bx:base.bx??base.x,z:base.z};
+};
 function ship(kind,from,fromCount,to,toCount,n){
  if(reduce||n<=0)return;
  const movingTo=typeof to==='string';
@@ -210,9 +224,25 @@ function ship(kind,from,fromCount,to,toCount,n){
  }
 }
 const cargoArtId={fish:'river-prey',fillet:'river-steak',cash:'river-note'};
-function cargoSprite(kind,x,y,bx,z){
- const {w,h}=cargoStyle[kind];
- return onScreen(x,y,64)?painter.extra(kind,x-w/2,y-h/2,w,h,bx,z):true;
+function cargoSprite(kind,x,y,bx,z,scale=1,alpha=1){
+ const {w,h}=cargoStyle[kind],sw=w*scale,sh=h*scale;
+ return onScreen(x,y,64)?painter.extra(kind,x-sw/2,y-sh/2,sw,sh,bx,z,alpha):true;
+}
+function drawManualCutter(){
+ const phase=cutterPhase(s.manualCuts,t);
+ attr(cutter,'data-cutter-phase',phase);
+ const working=phase==='working';
+ attr(cutLamp,'opacity',working?'.92':phase==='idle'?'.12':'.51');
+ attr(cutWork,'opacity',working?'.8':'0');
+ if(!reduce&&working)attr(cutWork,'transform',`translate(${(Math.sin(t*46)*1.05).toFixed(2)} 0)`);
+ if(reduce)return;
+ let slot=s.cutTray.length;
+ for(const job of s.manualCuts){
+  const q=manualCutPose(job,t,atCargo('fillet','tray',slot));
+  if(!q)continue;
+  if(q.kind==='fillet')slot++;
+  cargoSprite(q.kind,q.x,q.y,q.bx,q.z,q.scale,q.alpha);
+ }
 }
 
 function say(s,howLong=1.4){notice=s;until=t+howLong;}
@@ -288,10 +318,10 @@ function perform(){
  const atWork=workAt(p),atCut=atWork==='cut',atSell=atWork==='sell';
  rodCycle();dock();
  if(atCut&&!marked('cutOut')&&t>=nextCut){
-  nextCut=t+.23;const start=s.raw.length,end=s.cutTray.length;
-  if(process(s)){
-   lastCutAt=t;ship('fillet',atCargo('fish','bag',start-1),1,'tray',end,1);
-   say('손질품은 파란 상자에 쌓여요.',.85);
+  nextCut=t+.23;
+  if(s.raw.length&&beginManualCut(s,t,atCargo('fish','bag',s.raw.length-1))){
+   lastCutAt=t;
+   say('생선이 손질기로 들어가요.',.85);
   }
  }
  if(marked('cutOut')&&t-lastCutAt>.48&&s.cutTray.length){
@@ -437,11 +467,12 @@ function render(){
  drawStack(counterPile,'counter','fillet',s.counter.length);
  drawStack(tillPile,'till','cash',cashStackSize(s.marketCash));
  drawStack(cutTrayArt,'tray','fillet',s.cutTray.length);
+ show(dockStand,s.bought.rod||s.bought.helper);
  drawStack(dockPile,'dock','fish',s.dock.length);
  cargo.render(t,o=>o.key?atCargo(o.kind,o.key,o.slot):null,cargoSprite);
 
  paintEquipment();
- attr(cutter,'transform',activeWork==='cut'&&s.raw.length&&!reduce?`translate(0 ${(Math.sin(t*25)*4).toFixed(1)})`:'');
+ drawManualCutter();
  target=inRiver(p)?nearestFish():null;
  for(const f of fish){
   const z=f.hook?hookedFish(f.hook):{x:f.x,y:f.y,face:f.heading??2};

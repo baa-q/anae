@@ -1,18 +1,18 @@
-import {occluders,behind,postMasks} from './ice-depth.mjs?v=28';
+import {occluders,behind,postMasks} from './ice-depth.mjs?v=29';
 import {sheets,TILE} from './ice-model-sprites.mjs?v=20';
 // All moving mesh sprites share one viewport-sized surface and one image per sheet.
 export function makeIceCanvas(canvas,mobile){
- const ctx=canvas.getContext('2d',{alpha:true}), resources=new Map(),queue=[];
+ const ctx=canvas.getContext('2d',{alpha:true}), meshes=new Map(), cargoImages=new Map(),queue=[];
  let originX=0,originY=0,scaleX=1,scaleY=1,dpr=1,w=1,h=1,count=0;
  function asset(kind){
-  if(!resources.has(kind)){
+  if(!meshes.has(kind)){
    const im=new Image(), a={im,ready:false};
    im.onload=()=>{a.ready=true;im.onload=im.onerror=null;};
    im.onerror=()=>{im.onload=im.onerror=null;};
    im.src=new URL('./ice-model-'+kind+'.webp?v='+(['fish','helper'].includes(kind)?20:12),import.meta.url);
-   resources.set(kind,a);
+   meshes.set(kind,a);
   }
-  return resources.get(kind);
+  return meshes.get(kind);
  }
  function begin(scene,viewport,cam){
   count=0;if(!ctx||!scene||!viewport||!cam)return;
@@ -36,8 +36,9 @@ export function makeIceCanvas(canvas,mobile){
  }
  function extra(kind,x,y,width,height,baseX=x,baseY=y,alpha=1){
   if(!ctx)return false;
-  let a=resources.get(kind);
-  if(!a){const im=new Image();a={im,ready:false};resources.set(kind,a);
+  // Cargo fish is a single image; a swimming fish is an 8 × 8 atlas.
+  let a=cargoImages.get(kind);
+  if(!a){const im=new Image();a={im,ready:false};cargoImages.set(kind,a);
    im.onload=()=>{a.ready=true;im.onload=im.onerror=null;};im.onerror=()=>{im.onload=im.onerror=null;};
    im.src=new URL('./ice-cargo-'+kind+'-24.webp',import.meta.url);
   }

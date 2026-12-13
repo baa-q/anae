@@ -26,6 +26,10 @@ const grit=Array.from({length:42},(_,i)=>{
  const x=fr(i,7)*566+40,y=fr(i,13)*318+328;
  return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1.1+fr(i,14)*3).toFixed(1)}" ry=".85" fill="${i%3===0?'#ffdfba':'#987158'}" opacity=".25"/>`;
 }).join('');
+// The stock stand is assembled with the first fishing upgrade.
+export const rawDockArt=`<path d="M468 469 481 462 494 469v6l-13 8-13-7Z" fill="#527788" stroke="#405966"/>
+ <path d="M468 469 481 462 494 469l-13 8Z" fill="#8eb9c4" stroke="#d1edf1" stroke-width="1.05"/>
+ <path d="M472 469l9-5 9 5-9 5Z" fill="#7196a6" opacity=".7"/>`;
 export function riverSvg(){return `
 <defs>
  <linearGradient id="river-snow-fill" x1="0" x2=".56" y2="1"><stop stop-color="#d1dce5"/><stop offset=".48" stop-color="#e7edf1"/><stop offset="1" stop-color="#afbfcf"/></linearGradient>
@@ -194,8 +198,6 @@ ${fence(...fenceRuns[1])}
  <path d="M247 516 263 507 280 516v8l-17 10-16-9Z" fill="#376e8a" stroke="#274e65"/>
  <path d="M247 516 263 507 280 516l-17 10Z" fill="#83c7e0" stroke="#c6ebf7" stroke-width="1.3"/>
  <path d="M253 516l10-6 11 6-11 6Z" fill="#416b89"/>
- <path d="M468 469 481 462 494 469v6l-13 8-13-7Z" fill="#527788" stroke="#405966"/>
- <path d="M468 469 481 462 494 469l-13 8Z" fill="#8eb9c4" stroke="#d1edf1" stroke-width="1.05"/>
 </g>
 <!-- Non-interactive foreground fence is drawn after the yard to keep the raised edge legible. -->
 ${fence(...fenceRuns[2])}

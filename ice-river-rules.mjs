@@ -1,3 +1,4 @@
+import {CUT_TOTAL} from './ice-manual-cutter.mjs?v=29';
 export const SIZE={w:640,h:800};
 export const stations={
  fish:{x:388,y:338,r:58,icon:'🎣',title:'얼음 물길'},
@@ -6,9 +7,9 @@ export const stations={
  cutOut:{x:252,y:523,r:22,title:'손질품 수거'},
  rodOut:{x:481,y:472,r:30,title:'낚싯대 생선 수거'},
  sell:{x:170,y:460,r:30,icon:'₩',title:'판매대'},
- rod:{x:450,y:465,r:32,icon:'🎣',title:'자동 낚싯대',cost:45},
+ rod:{x:414,y:465,r:32,icon:'🎣',title:'자동 낚싯대',cost:45},
  belt:{x:442,y:568,r:32,icon:'▤',title:'컨베이어',cost:95,requires:'rod'},
- helper:{x:258,y:351,r:27,icon:'♟',title:'낚시 동료 1',cost:155},
+ helper:{x:274,y:387,r:27,icon:'♟',title:'낚시 동료 1',cost:155},
  helper2:{x:359,y:405,r:24,icon:'♟',title:'낚시 동료 2',cost:195,requires:'helper'},
  helper3:{x:535,y:500,r:24,icon:'♟',title:'낚시 동료 3',cost:245,requires:'helper2'},
  sellBelt:{x:172,y:502,r:25,icon:'▤',title:'판매 벨트',cost:125,requires:'belt'},
@@ -53,15 +54,24 @@ export const fresh=()=>({
  cash:0,marketCash:0,raw:[],ready:[],cutTray:[],dock:[],counter:[],
  bought:Object.fromEntries(buildingKeys.map(k=>[k,false])),sold:0,
  rodDue:0,rodHaul:0,beltDue:0,helperDue:0,helper2Due:0,helper3Due:0,sellBeltDue:0,saleDue:0,
- buyers:BUYERS_MAX,nextBuyer:0,hireTimes:{},helperHauls:{},feedTransit:null,saleTransit:null,upgrade:null
+ buyers:BUYERS_MAX,nextBuyer:0,hireTimes:{},helperHauls:{},manualCuts:[],feedTransit:null,saleTransit:null,upgrade:null
 });
 export function capacity(s){return 12+(s.bought.helper?8:0)+(s.bought.helper2?4:0)+(s.bought.helper3?4:0);}
 export function haul(s,fish){
  if(s.raw.length>=capacity(s))return false;
  s.raw.push(fish.value);return true;
 }
+const reservedCutStock=s=>s.cutTray.length+(s.feedTransit?1:0)+(s.manualCuts?.length??0);
+export function beginManualCut(s,t,from){
+ if(!s.raw.length||reservedCutStock(s)>=STOCK_MAX)return false;
+ (s.manualCuts??=[]).push({value:s.raw.shift(),born:t,arrive:t+CUT_TOTAL,from});
+ return true;
+}
+function completeManualCuts(s,t){
+ while(s.manualCuts?.length&&s.manualCuts[0].arrive<=t)s.cutTray.push(s.manualCuts.shift().value);
+}
 export function process(s){
- if(!s.raw.length||s.cutTray.length+(s.feedTransit?1:0)>=STOCK_MAX)return false;
+ if(!s.raw.length||reservedCutStock(s)>=STOCK_MAX)return false;
  s.cutTray.push(s.raw.shift());return true;
 }
 export function pickUpFromCutter(s){
@@ -95,6 +105,7 @@ export function buy(s,id,t){
 }
 export function machines(s,t,ev=[]){
  ev.length=0;
+ completeManualCuts(s,t);
  if(s.rodHaul&&t>=s.rodHaul&&s.dock.length<RAW_DOCK_MAX){
   s.rodHaul=0;s.dock.push(7);ev.push('land:rod');
  }
@@ -105,7 +116,7 @@ export function machines(s,t,ev=[]){
  if(s.feedTransit&&t>=s.feedTransit.arrive){
   s.cutTray.push(s.feedTransit.value);s.feedTransit=null;ev.push('cut-done');
  }
- if(s.bought.belt&&!s.feedTransit&&t>=s.beltDue&&s.dock.length>2&&s.cutTray.length<STOCK_MAX){
+ if(s.bought.belt&&!s.feedTransit&&t>=s.beltDue&&s.dock.length>2&&reservedCutStock(s)<STOCK_MAX){
   s.beltDue=t+.72;s.feedTransit={value:s.dock.shift(),arrive:s.beltDue};ev.push('belt');
  }
  for(const id of ['helper','helper2','helper3']){
