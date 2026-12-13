@@ -44,3 +44,11 @@ test('production only; no advertising, custom identifier, or original query data
  assert.deepEqual(event[2],{send_to:id,arcade_game:'house',arcade_stage:'3',arcade_release:'v3',page_location:'https://baa-q.github.io/anae/house.html',page_referrer:''});
  c.win['ga-disable-'+id]=true;send('arcade_game_replay');assert.equal(c.win.dataLayer.length,cmds.length);
 });
+
+test('water metrics use the sole canonical water path, stripping query values',()=>{
+ const c=setup('https://baa-q.github.io/anae/water.html?v=1&discard=secret'),send=installAnalytics('water',c);
+ send('arcade_stage_attempt',{stage:6});
+ const event=c.win.dataLayer.map(a=>Array.from(a)).find(a=>a[0]==='event');
+ assert.deepEqual(event[2],{send_to:id,arcade_game:'water',arcade_stage:'6',arcade_release:'v3',page_location:'https://baa-q.github.io/anae/water.html',page_referrer:''});
+ const wrong=setup('https://baa-q.github.io/anae/tower.html');installAnalytics('water',wrong)('arcade_game_start');assert.equal(wrong.scripts.length,0);
+});
