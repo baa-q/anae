@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {fresh,stations,haul,process,pickUpFromCutter,deliver,buy,machines,capacity,fishAt,inRiver,species,nextPoint,dist,spawn} from './ice-river-rules.mjs';
+import {fresh,stations,haul,process,pickUpFromCutter,deliver,buy,machines,capacity,buildingKeys,BUYERS_MAX,STOCK_MAX,fishAt,inRiver,species,nextPoint,dist,spawn} from './ice-river-rules.mjs';
 test('new game has no facilities, gear, catch or cash and cannot buy anything',()=>{
- const s=fresh();assert.deepEqual(s.bought,{rod:false,belt:false,helper:false});assert.equal(s.cash,0);
+ const s=fresh();assert.ok(buildingKeys.every(k=>!s.bought[k]));assert.equal(s.cash,0);
  for(const id of ['rod','belt','helper'])assert.equal(buy(s,id,0),false);
 });
 test('raw catch must first be cut and deposited, then sales pay out; upgrades are gated',()=>{
@@ -29,4 +29,21 @@ test('fish stay in the river and all ground areas can be reached on foot',()=>{
  for(const f of species)for(let t=0;t<80;t+=.33)assert.ok(inRiver(fishAt(f,t)));
  for(const at of Object.values(stations)){let p=spawn;for(let i=0;i<300;i++)p=nextPoint(p,at,.02);assert.ok(dist(p,at)<.1);}
  const s=fresh();for(let i=0;i<capacity(s);i++)assert.ok(haul(s,{value:6}));assert.equal(haul(s,{value:8}),false);
+});
+
+test('checkout waits for physical arrival, buyers leave and are replaced, stock caps hold',()=>{
+ const s=fresh();s.cash=2000;
+ for(const k of buildingKeys)assert.ok(buy(s,k,0),k);
+ s.cutTray.push(9);const spent=s.cash;
+ assert.ok(machines(s,1).includes('sellBelt'));assert.equal(s.cash,spent);
+ assert.equal(s.counter.length,0);assert.equal(s.saleTransit.value,9);
+ machines(s,1.72);assert.equal(s.cash,spent);
+ assert.deepEqual(machines(s,1.77).find(x=>Array.isArray(x)),['sale',9]);
+ assert.equal(s.cash,spent+9);assert.equal(s.buyers,BUYERS_MAX-1);
+ assert.ok(machines(s,2.4).includes('arrival'));
+ for(let t=3;t<900;t+=.08){
+  machines(s,t);assert.ok(s.cutTray.length<=STOCK_MAX);assert.ok(s.counter.length<=STOCK_MAX);
+  assert.ok(s.dock.length<=12&&s.buyers>=0&&s.buyers<=BUYERS_MAX);
+ }
+ assert.ok(s.sold>400);
 });

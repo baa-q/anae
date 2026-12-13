@@ -25,10 +25,6 @@ const grit=Array.from({length:42},(_,i)=>{
  const x=fr(i,7)*566+40,y=fr(i,13)*318+328;
  return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1.1+fr(i,14)*3).toFixed(1)}" ry=".85" fill="${i%3===0?'#ffdfba':'#987158'}" opacity=".25"/>`;
 }).join('');
-const queue=Array.from({length:34},(_,i)=>{
- const c=i%7,r=Math.floor(i/7),x=95+c*15+r*-7.5+(fr(i,13)-.5)*3.8,y=412+c*.70-r*13+(fr(i,12)-.5)*3.8;
- return {x,y,s:.44+.07*fr(i,31),warm:i%7===3};
-}).filter(o=>o.x>43).sort((a,b)=>a.y-b.y).map(o=>use(o.warm?'guest':'helper',o.x.toFixed(1),o.y.toFixed(1),o.s.toFixed(2))).join('');
 export function riverSvg(){return `
 <defs>
  <linearGradient id="river-snow-fill" x1="0" x2=".56" y2="1"><stop stop-color="#d1dce5"/><stop offset=".48" stop-color="#e7edf1"/><stop offset="1" stop-color="#afbfcf"/></linearGradient>
@@ -123,7 +119,7 @@ export function riverSvg(){return `
 <!-- Back fence/shore hatch is open by the rod, as in the reference. -->
 ${fence([27,455],[140,388])}
 ${fence([187,360],[246,327])}
-<g aria-hidden="true"><ellipse cx="128" cy="405" rx="91" ry="19" fill="url(#river-cast-shadow)" transform="rotate(-13 128 405)"/>${queue}</g>
+<g aria-hidden="true"><ellipse cx="128" cy="405" rx="91" ry="19" fill="url(#river-cast-shadow)" transform="rotate(-13 128 405)"/></g>
 <!-- Counter faces the players below it. -->
 <g transform="translate(170 443)" data-world-id="market">
  <ellipse cx="2" cy="5" rx="79" ry="17" fill="url(#river-cast-shadow)" transform="rotate(-16 2 5)"/><path d="m-69 5 118-30 26 13L-41 22Z" fill="#775d54" opacity=".15"/>

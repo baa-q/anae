@@ -1,9 +1,10 @@
+import {makeBelt,makeRod,ROD_GEOMETRY} from './ice-machinery-art.mjs?v=17';
 import {cameraTarget,smoothCamera,pointOnMap} from './ice-follow-camera.mjs?v=15';
 import {workAt,workZones} from './ice-workzones.mjs?v=14';
-import {balance,openForPayment,cashStackSize,contribute} from './ice-model-wallet.mjs?v=12';
-import {direction8,walkFrame,swimFrame,modelLayer} from './ice-model-sprites.mjs?v=12';
-import {riverSvg} from './ice-river-art.mjs?v=15';
-import {SIZE,stations,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,process,pickUpFromCutter,deliver,machines} from './ice-river-rules.mjs?v=14';
+import {balance,openForPayment,cashStackSize,contribute} from './ice-model-wallet.mjs?v=17';
+import {direction8,walkFrame,swimFrame,modelLayer} from './ice-model-sprites.mjs?v=17';
+import {riverSvg} from './ice-river-art.mjs?v=17';
+import {SIZE,stations,buildingKeys,helperPosts,BUYERS_MAX,STOCK_MAX,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,process,pickUpFromCutter,deliver,machines} from './ice-river-rules.mjs?v=17';
 const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
 const el=(name,attrs={},parent)=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent?.append(n);return n;};
 const attr=(n,k,v)=>{v=String(v);if(n.getAttribute(k)!==v)n.setAttribute(k,v);};
@@ -14,8 +15,18 @@ const show=(n,on)=>attr(n,'display',on?'inline':'none');
 const map=$('river-map'),stage=$('ice-stage'),view=$('ice-camera'),panel=$('river-actions'),actors=$('river-actors'),fxLayer=$('river-fx');
 $('river-art').innerHTML=riverSvg();
 const s=fresh(),fish=species.map((f,i)=>({...f,i,hits:f.hp,back:0,...fishAt(f,0)}));
-let p={...spawn},goal=null,keyDir={},face=1,t=0,last=null,moving=false,nextCast=0,nextCut=0,target=null,build=null,notice='',until=0,fx=[],cast=null,lastDisplay='';
-let gesture=null,heading=0,stride=0,rodFire=-3,beltMoved=-3;
+let p={...spawn},goal=null,keyDir={},face=1,t=0,last=null,moving=false,nextCast=0,nextCut=0,target=null,build=null,notice='',until=0,cast=null,lastDisplay='';
+let gesture=null,heading=0,stride=0,rodFire=-3;
+const eventBatch=[];
+const HUD={cash:$('ice-cash'),bag:$('ice-bag'),ready:$('ice-ready'),goal:$('river-goal'),notice:$('river-notice')};
+const mobile=matchMedia('(pointer:coarse)').matches||window.innerWidth<650;
+const DRAW_RATE=mobile?30:45;
+const onScreen=(x,y,pad=80)=>{
+ if(!camera||!sceneRect)return true;
+ const u=sceneRect.x+camera.x+x*sceneRect.w*camera.zoom/SIZE.w;
+ const v=sceneRect.y+camera.y+y*sceneRect.h*camera.zoom/SIZE.h;
+ return u>-pad&&v>-pad&&u<viewport.w+pad&&v<viewport.h+pad;
+};
 const stick=$('river-stick'),knob=stick.querySelector('i');
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let camera=null,sceneRect=null,viewport=null,lastCamera='';
@@ -52,11 +63,13 @@ const glyph={
  sell:'M-12-5h24v10h-24z M-7-5v10 M4-2q5-2 4 2t-4 2',
  rod:'M-10 6h20 M-5 6v-8l16-10 m0 0 2 3v8 m0 0 q-4 5-7 0',
  belt:'M-12-6h24v12h-24z M-7-6v12 M0-6v12 M7-6v12',
+ sellBelt:'M-14-3h23v9h-23z M-9-3v9 M-2-3v9 M4-3v9 M6-10h8 M10-13l4 3-4 3',
  helper:'M-12 8q1-10 10-10t12 10 M-7-6a5 5 0 1 0 0-10 5 5 0 0 0 0 10 M4-7a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
 };
 for(const [id,at] of Object.entries(stations)){
  const g=el('g',{'data-plot':id},$('river-spots'));
  pos(g,at.x,at.y);
+ if(at.cost&&['helper2','helper3','sellBelt'].includes(id))show(g,false);
  // Artwork already identifies the working areas; no floating station labels.
  // The purchase stamp lives in the same isometric plane as the floor square.
  let tile=null,price=null,bar=null;
@@ -65,7 +78,7 @@ for(const [id,at] of Object.entries(stations)){
   el('rect',{x:-27,y:-22,width:54,height:54,rx:4,fill:'#a17b67',opacity:'.55'},plate);
   tile=el('rect',{x:-27,y:-27,width:54,height:54,rx:3.4,fill:'#554037',stroke:'#fff3d5','stroke-width':2.4},plate);
   el('rect',{x:-23,y:-23,width:46,height:46,rx:2,fill:'none',stroke:'#d8aa8b','stroke-width':'.8',opacity:'.5'},plate);
-  el('path',{d:glyph[id],transform:'translate(0 -10)',stroke:'#fff6dd',fill:'none','stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'},plate);
+  el('path',{d:glyph[id]??(id==='sellBelt'?glyph.belt:glyph.helper),transform:'translate(0 -10)',stroke:'#fff6dd',fill:'none','stroke-width':3,'stroke-linejoin':'round','stroke-linecap':'round'},plate);
   const note=use('river-note',plate);
   pos(note,-13,14,.62);
   price=el('text',{x:7,y:14,'text-anchor':'middle','dominant-baseline':'central',fill:'#fff9e5','font-size':16,'font-weight':900,stroke:'#332d2a','stroke-width':1.4,'paint-order':'stroke'},plate);
@@ -75,22 +88,55 @@ for(const [id,at] of Object.entries(stations)){
  }
  const b=document.createElement('button');b.dataset.station=id;b.className='river-button model-pad';
  b.style.left=at.x/SIZE.w*100+'%';b.style.top=at.y/SIZE.h*100+'%';
- panel.append(b);stationG[id]={tile,bar,b,price};
+ panel.append(b);stationG[id]={g,tile,bar,b,price};
  b.addEventListener('click',()=>{goal={x:at.x,y:at.y};});
 }
 const workHalos=Object.fromEntries(Object.entries(workZones).map(([id,{points}])=>{
  const polygon=el('polygon',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#ffe396','stroke-width':3.5,'stroke-linejoin':'round',opacity:0,'data-work-active':id,'pointer-events':'none'},$('river-spots'));
  return [id,polygon];
 }));
-const conveyor=el('g',{},actors);
-el('path',{d:'M457 472L514 507Q533 520 516 535L447 580Q429 591 407 577L304 527',stroke:'#4b3434','stroke-width':26,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},conveyor);
-el('path',{d:'M457 472L514 507Q533 520 516 535L447 580Q429 591 407 577L304 527',stroke:'#98938d','stroke-width':18,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},conveyor);
-el('path',{d:'M457 472L514 507Q533 520 516 535L447 580Q429 591 407 577L304 527',stroke:'#3a3a42','stroke-width':16,'stroke-dasharray':'2 10',fill:'none'},conveyor);
-const beltPath=conveyor.querySelector('path'),beltLength=beltPath.getTotalLength();
-const beltOn=use('river-steak',conveyor);
-const auto=el('g',{},actors),aide=el('g',{},actors);
-const autoModel=modelLayer('rod',auto,use('river-tool',auto));
-const aideModel=modelLayer('helper',aide,use('river-helper',aide));
+const feed=makeBelt(actors,'M457 472L514 507Q533 520 516 535L447 580Q429 591 407 577L304 527');
+const checkout=makeBelt(actors,'M292 510L269 544Q253 551 236 540L148 491Q130 481 140 465L157 451');
+const conveyors=[feed,checkout];
+for(const belt of conveyors){
+ belt.group.dataset.belt=belt===feed?'cutting':'sales';
+ belt.item=use('river-steak',belt.group);belt.last=-100;show(belt.group,false);
+ belt.points=Array.from({length:51},(_,i)=>belt.track.getPointAtLength(belt.length*i/50));
+}
+const auto=makeRod(actors);auto.group.dataset.rod='mounted';pos(auto.group,453,453,1.03);show(auto.group,false);
+const helpers=Object.entries(helperPosts).map(([id,h],i)=>{
+ const g=el('g',{'data-helper':id},actors);show(g,false);
+ const model=modelLayer('helper',g,use('river-helper',g));
+ const line=el('path',{fill:'none',stroke:'#edfdff','stroke-width':1.55,opacity:0,'stroke-linecap':'round'},g);
+ return {g,model,line,i,id,h,lastCatch:-100};
+});
+const buyersLayer=el('g',{'id':'camp-buyers'},actors);
+const waiting=Array.from({length:BUYERS_MAX},(_,i)=>{
+ const g=use('river-fisher',buyersLayer,{'data-waiting-buyer':i});
+ const row=Math.floor(i/5),col=i%5;
+ pos(g,132-row*15+col*18,417-row*20-col*6,.52,i%4===0?-1:1);return g;
+});
+const exits=Array.from({length:7},(_,i)=>{
+ const g=el('g',{'data-departing-buyer':i},buyersLayer);show(g,false);
+ use('river-fisher',g);const pack=use('river-steak',g);pos(pack,-10,-22,.6);
+ return {g,born:-100,lane:0};
+});
+function depart(){
+ let slot=exits.find(o=>t-o.born>1.45)||exits.reduce((a,b)=>a.born<b.born?a:b);
+ slot.born=t;slot.lane=s.sold%3;
+}
+function paintBuyers(){
+ for(let i=0;i<waiting.length;i++)show(waiting[i],i<s.buyers);
+ const visible=onScreen(126,433,150);
+ for(const o of exits){
+  const progress=(t-o.born)/1.45;
+  const on=visible&&progress<1;
+  show(o.g,on);if(!on)continue;
+  const x=132-progress*128,y=425+Math.sin(progress*1.5)*31+o.lane*6;
+  pos(o.g,x,y+(reduce?0:Math.sin(t*24)*1.4),.53,-1);
+  attr(o.g,'opacity',Math.min(1,(1-progress)*4).toFixed(2));
+ }
+}
 const counterPile=el('g',{},actors);
 
 const dockPile=el('g',{},actors);
@@ -105,24 +151,34 @@ const cashPile=el('g',{'id':'carried-cash'},avatar);
 const line=el('path',{stroke:'#eeffff','stroke-width':2.4,fill:'none','stroke-linecap':'round'},fxLayer);
 const diamond=el('circle',{r:3.8,fill:'#ffcf7a',stroke:'#fff','stroke-width':1.2},fxLayer);
 function say(s,howLong=1.4){notice=s;until=t+howLong;}
-function addFx(x,y,text,color='#fbffca',sprite=null,from=null,to=null){
- if(fx.length>=24){fx[0].g.remove();fx.shift();}
- const g=el('g',{},fxLayer); 
- if(sprite){use(sprite,g);}
- else{const m=el('text',{y:-17,'text-anchor':'middle','font-size':18,'font-weight':900,fill:color,stroke:'#243645','stroke-width':3,'paint-order':'stroke'},g);m.textContent=text;}
- fx.push({g,born:t,x,y,from,to});
-}
-function splash(x,y){
- if(reduce)return;
- const g=el('g',{},fxLayer);
+const fxPool=Array.from({length:18},()=>{
+ const g=el('g',{'data-fx-slot':''},fxLayer);show(g,false);
+ const item=use('river-note',g);
+ const label=el('text',{y:-17,'text-anchor':'middle','font-size':18,'font-weight':900,stroke:'#243645','stroke-width':3,'paint-order':'stroke'},g);
  const ripple=el('ellipse',{rx:10,ry:6,fill:'none',stroke:'#c3f8ff','stroke-width':2.4},g);
- const droplets=Array.from({length:5},(_,i)=>el('circle',{r:1.9+i%2,fill:'#d8fcff'},g));
- fx.push({g,born:t,x,y,ripple,droplets});
+ return {g,item,label,ripple,born:-100,life:0,kind:'none'};
+});
+function effect(kind,x,y,life){
+ if(!onScreen(x,y,105))return null;
+ const o=fxPool.find(f=>t-f.born>=f.life)||fxPool.reduce((a,b)=>a.born<b.born?a:b);
+ o.x=x;o.y=y;o.life=life;o.born=t;o.kind=kind;o.from=o.to=null;
+ show(o.item,kind==='item');show(o.label,kind==='label');show(o.ripple,kind==='splash');
+ return o;
 }
+function addFx(x,y,text,color='#fbffca',sprite=null,from=null,to=null){
+ const o=effect(sprite?'item':'label',from?.x??x,from?.y??y,from ? .33 : .8);
+ if(!o)return;
+ o.from=from;o.to=to;
+ if(sprite)attr(o.item,'href','#'+sprite);else{attr(o.label,'fill',color);write(o.label,text);}
+}
+function splash(x,y){if(!reduce)effect('splash',x,y,.6);}
 function nearestFish(){
- const reachable=fish.filter(f=>always(f)&&!f.back&&dist(f,p)<=112);
- reachable.sort((a,b)=>dist(a,p)-dist(b,p));
- return reachable[0];
+ let best,bestD=112;
+ for(const f of fish){
+  if(!always(f)||f.back)continue;
+  const d=dist(f,p);if(d<bestD){bestD=d;best=f;}
+ }
+ return best;
 }
 function rodCycle(){
  if(!inRiver(p)||s.raw.length>=capacity(s)||t<nextCast)return;
@@ -156,7 +212,7 @@ function perform(){
   }
  }
  if(atSell&&deliver(s)){say('손님들이 값을 치르는 중이에요.',1.15);addFx(stations.sell.x,stations.sell.y,'판매!', '#fbf39b');}
- const at=['rod','belt','helper'].find(k=>dist(p,stations[k])<stations[k].r);
+ const at=buildingKeys.find(k=>openForPayment(s,k)&&dist(p,stations[k])<stations[k].r);
  if(at&&openForPayment(s,at)&&s.cash>0){
   if(build?.id!==at)build={id:at,next:t+.14};
   if(t>=build.next){
@@ -169,36 +225,86 @@ function perform(){
    }
   }
  }else build=null;
- for(const event of machines(s,t)){
-  if(Array.isArray(event)){addFx(0,0,'',undefined,'river-note',{x:179,y:434},{x:p.x+12,y:p.y-30});if(atSell)addFx(p.x,p.y-6,'+'+event[1],'#b9f994');}
-  else if(event==='belt')beltMoved=t;
-  else if(event==='rod'||event==='helper'){
-   if(event==='rod')rodFire=t;
-   const a=stations.rod;
-   addFx(0,0,'',undefined,'river-prey',{x:a.x+15,y:a.y-30},{x:a.x+27,y:a.y});
+ for(const event of machines(s,t,eventBatch)){
+  if(Array.isArray(event)){
+   depart();
+   if(atSell)addFx(0,0,'',undefined,'river-note',{x:179,y:434},{x:p.x+12,y:p.y-30});
+  }else if(event==='belt')feed.last=t;
+  else if(event==='sellBelt')checkout.last=t;
+  else if(event==='rod'){rodFire=t;splash(512,372);}
+  else if(helperPosts[event]){
+   const actor=helpers.find(o=>o.id===event);actor.lastCatch=t;
+   splash(actor.h.x+24,actor.h.y-27);
   }
  }
 }
 function stats(){
- const key=JSON.stringify([s.cash,s.raw.length,s.ready.length,s.cutTray.length,s.dock.length,s.bought,s.paid,s.sold,notice,until>t]);if(key===lastDisplay)return;lastDisplay=key;
- write($('ice-cash'),s.cash);write($('ice-bag'),s.raw.length+'/'+capacity(s));write($('ice-ready'),s.ready.length);
- let next=s.bought.helper?null:!s.bought.rod?'rod':!s.bought.belt?'belt':'helper';
+ const key=[s.cash,s.raw.length,s.ready.length,s.cutTray.length,s.sold,notice,until>t,...buildingKeys.map(k=>s.bought[k]?-1:(s.paid?.[k]||0))].join('|');if(key===lastDisplay)return;lastDisplay=key;
+ write(HUD.cash,s.cash);write(HUD.bag,s.raw.length+'/'+capacity(s));write(HUD.ready,s.ready.length);
+ const next=buildingKeys.find(k=>openForPayment(s,k));
  const hint=s.raw.length?'손질 준비':s.ready.length?'판매 준비':s.cutTray.length?'손질대에 '+s.cutTray.length+'개 대기':next&&openForPayment(s,next)?'다음 시설 · '+stations[next].title:s.bought.belt?'자동 손질 중':'얼음 물길';
- write($('river-goal'),hint);write($('river-notice'),until>t?notice:next?`💵 ${s.cash} / ${balance(s,next)}`:'어시장 완성!');
- for(const [k,{b,price}] of Object.entries(stationG)){
+ write(HUD.goal,hint);write(HUD.notice,until>t?notice:next?`💵 ${s.cash} / ${balance(s,next)}`:'어시장 완성!');
+ for(const [k,{b,price,g}] of Object.entries(stationG)){
   const a=stations[k];
+  const revealed=!['helper2','helper3','sellBelt'].includes(k)||!!s.bought[a.requires];
+  show(g,revealed);b.hidden=!revealed||!!s.bought[k];
   if(price)write(price,s.bought[k]?'✓':balance(s,k));
   attr(b,'aria-label',a.title+(a.cost&&!s.bought[k]?' '+balance(s,k)+'코인':''));
   b.toggleAttribute('data-build',!!a.cost);b.toggleAttribute('data-ready',openForPayment(s,k)&&s.cash>0);b.toggleAttribute('data-bought',!!s.bought[k]);
  }
 
 }
+const stackCache=new WeakMap();
 function stack(group,id,n,x,y,size=.35,dy=5){
- const k=id+':'+n;
- if(group.dataset.stack!==k){group.dataset.stack=k;group.replaceChildren();
- for(let i=0;i<n;i++){const a=use(id,group);pos(a,i%2?1:-1,-i*dy,size);}
+ let pool=stackCache.get(group);
+ if(!pool){pool={nodes:[],count:0};stackCache.set(group,pool);}
+ if(n!==pool.count){
+  for(let i=pool.nodes.length;i<n;i++){
+   const a=use(id,group);pos(a,i%2?1:-1,-i*dy,size);
+   pool.nodes.push(a);show(a,false);
+  }
+  for(let i=Math.min(n,pool.count);i<Math.max(n,pool.count);i++)show(pool.nodes[i],i<n);
+  pool.count=n;group.dataset.count=n;
  }
  pos(group,x,y);
+}
+function paintEquipment(){
+ paintBuyers();
+ for(const belt of conveyors){
+  const on=s.bought[belt===feed?'belt':'sellBelt'];
+  show(belt.group,on);if(!on)continue;
+  const phase=clamp((t-belt.last)/(belt===feed ? .72 : .76),0,1);
+  const showItem=phase<1&&!reduce;
+  show(belt.item,showItem);
+  if(showItem){
+   const point=belt.points[Math.floor(50*phase)];
+   pos(belt.item,point.x,point.y,.59);
+  }
+  attr(belt.rollers,'stroke-dashoffset',showItem?(-9.7*phase).toFixed(1):0);
+ }
+ const rodOn=s.bought.rod&&onScreen(480,425,120);
+ show(auto.group,rodOn);
+ if(rodOn){
+  const delta=t-rodFire,bend=reduce||delta>.57?0:Math.sin(delta/.57*Math.PI)*13;
+  const [px,py]=ROD_GEOMETRY.pivot,[tx,ty]=ROD_GEOMETRY.tip,r=bend*Math.PI/180;
+  const tipX=px+Math.cos(r)*(tx-px)-Math.sin(r)*(ty-py),tipY=py+Math.sin(r)*(tx-px)+Math.cos(r)*(ty-py);
+  const bx=63+bend*.36,by=-84+(reduce?0:Math.sin(t*3)*1.5)+bend*.27;
+  attr(auto.arm,'transform',`rotate(${bend.toFixed(1)} ${px} ${py})`);
+  attr(auto.line,'d',`M${tipX.toFixed(1)} ${tipY.toFixed(1)}Q${(bx-6).toFixed(1)} ${(by-8).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
+  pos(auto.bobber,bx,by);
+ }
+ for(const actor of helpers){
+  const {g,model,line,id,h,lastCatch}=actor;
+  if(!s.bought[id])continue;
+  const k=clamp((t-s.hireTimes[id])/2.6,0,1);
+  const x=251+(h.x-251)*k,y=340+(h.y-340)*k;
+  const showIt=onScreen(x,y,75);show(g,showIt);if(!showIt)continue;
+  pos(g,x,y,.66);
+  const firing=t-lastCatch<.4&&k===1;
+  model.frame(k<1?direction8(h.x-251,h.y-340):3,k<1?walkFrame(k*110,reduce):0);
+  attr(line,'opacity',firing ? .9 : 0);
+  if(firing)attr(line,'d','M1-41Q18-64 40-49');
+ }
 }
 function render(){
  const activeWork=workAt(p);
@@ -216,28 +322,13 @@ function render(){
  stack(cutTrayArt,'river-steak',Math.min(10,s.cutTray.length),290,500,.56,5);
  stack(dockPile,'river-prey',Math.min(10,s.dock.length),477,470,.39,7);
 
- show(conveyor,s.bought.belt);show(auto,s.bought.rod);show(aide,s.bought.helper);
- if(s.bought.belt){
-  show(beltOn,!!s.dock.length&&s.cutTray.length<24);
-  const at=beltPath.getPointAtLength(beltLength*clamp((t-beltMoved)/.72,0,1));
-  pos(beltOn,at.x,at.y,.58);
- }
- if(s.bought.rod){
-  pos(auto,453,453,1.03);autoModel.frame(0,!reduce&&t-rodFire<.55?Math.floor((t-rodFire)/.55*11):0);
- }
- if(s.bought.helper){
-  const motion=t*.84;
-  pos(aide,454+19*Math.cos(motion),392+10*Math.sin(motion),.67);
-  aideModel.frame(direction8(-19*Math.sin(motion),10*Math.cos(motion)),walkFrame(t*33,reduce));
- }
+ paintEquipment();
  attr(cutter,'transform',activeWork==='cut'&&s.raw.length&&!reduce?`translate(0 ${(Math.sin(t*25)*4).toFixed(1)})`:'');
  target=inRiver(p)?nearestFish():null;
  for(const f of fish){
-  const a=schools[f.i];show(a.g,always(f)&&!f.back);if(!always(f)||f.back)continue;
-  const q=fishAt(species[f.i],t),ahead=fishAt(species[f.i],t+.12);
-  Object.assign(f,q);
-  a.model.frame(direction8(ahead.x-q.x,ahead.y-q.y,q.face>0?2:6),swimFrame(t,f.phase,reduce));
-
+  const a=schools[f.i],visible=always(f)&&!f.back&&onScreen(f.x,f.y,82);
+  show(a.g,visible);if(!visible)continue;
+  a.model.frame(f.heading,swimFrame(t,f.phase,reduce));
   pos(a.g,f.x,f.y,f.i===5?1.51:.76+(f.i%5)*.088);
   attr(a.sprite,'transform',`scale(${f.face} 1)`);
   attr(a.ring,'opacity',f===target?.95:.45);
@@ -258,18 +349,15 @@ function render(){
  }
  show(line,!!cast&&cast.until>t);show(diamond,!!cast&&cast.until>t);
  if(cast&&cast.until>t){attr(line,'d',`M${p.x} ${p.y-35} Q${(p.x+cast.x)/2} ${Math.min(cast.y,p.y)-57} ${cast.x} ${cast.y}`);attr(diamond,'cx',cast.x);attr(diamond,'cy',cast.y);}
- for(let i=fx.length-1;i>=0;i--){
-  const o=fx[i],d=(t-o.born)/(o.from?.33:.8);
-  if(d>=1){o.g.remove();fx.splice(i,1);continue;}
-  if(o.ripple){
-   pos(o.g,o.x,o.y);
-   attr(o.ripple,'rx',10+d*27);attr(o.ripple,'ry',6+d*14);
-   o.droplets.forEach((drop,i)=>{
-    attr(drop,'cx',(i-2)*d*13);attr(drop,'cy',-Math.sin(d*Math.PI)*(20+i*3)+d*6);
-   });
-  }else if(o.from)pos(o.g,o.from.x+(o.to.x-o.from.x)*d,o.from.y+(o.to.y-o.from.y)*d-(reduce?0:Math.sin(d*Math.PI)*27),.38+.10*d);
-  else pos(o.g,o.x,o.y-(reduce?0:37*d),1);
-  attr(o.g,'opacity',1-Math.max(0,(d-.68)/.32));
+ for(const o of fxPool){
+  const factor=(t-o.born)/o.life,active=factor>=0&&factor<1;
+  show(o.g,active);if(!active)continue;
+  if(o.kind==='splash'){
+   pos(o.g,o.x,o.y);attr(o.ripple,'rx',(10+factor*27).toFixed(1));attr(o.ripple,'ry',(6+factor*14).toFixed(1));
+  }else if(o.from){
+   pos(o.g,o.from.x+(o.to.x-o.from.x)*factor,o.from.y+(o.to.y-o.from.y)*factor-(reduce?0:Math.sin(factor*Math.PI)*27),.43);
+  }else pos(o.g,o.x,o.y-(reduce?0:37*factor));
+  attr(o.g,'opacity',(1-Math.max(0,(factor-.64)/.36)).toFixed(2));
  }
  stats();
 }
@@ -303,6 +391,7 @@ function stop(e,bail){
 $('ice').addEventListener('pointerup',e=>stop(e,false));
 for(const ev of ['pointercancel','lostpointercapture'])$('ice').addEventListener(ev,e=>stop(e,true));
 window.addEventListener('blur',()=>{if(gesture)stop({pointerId:gesture.id},true);keyDir={};});
+let frameId=0,lastDraw=-100,fishTick=-100;
 function frame(now){
  const dt=last===null?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;t+=dt;
  let x=gesture?.x||0,y=gesture?.y||0;
@@ -313,7 +402,24 @@ function frame(now){
  const step=dist(old,p);moving=step>.13;
  if(moving){heading=direction8(p.x-old.x,p.y-old.y,heading);stride+=step;}
  if(Math.abs(old.x-p.x)>.18)face=old.x>p.x?-1:1;
- for(const f of fish)if(f.back&&t>=f.back)f.back=0;
- perform();render();followCamera(dt);requestAnimationFrame(frame);
+ if(t-fishTick>=1/30){
+  fishTick=t;
+  for(const f of fish){
+   if(f.back&&t>=f.back)f.back=0;
+   if(f.back)continue;
+   const q=fishAt(species[f.i],t);
+   f.heading=direction8((q.x-f.x)*10,(q.y-f.y)*10,f.heading??(q.face>0?2:6));
+   f.x=q.x;f.y=q.y;f.face=q.face;
+  }
+ }
+ perform();
+ if(now-lastDraw>=1000/DRAW_RATE-2){
+  followCamera(Math.min(.08,Math.max(0,(now-lastDraw)/1000)));render();lastDraw=now;
+ }
+ frameId=requestAnimationFrame(frame);
 }
-render();requestAnimationFrame(frame);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){cancelAnimationFrame(frameId);frameId=0;last=null;}
+ else if(!frameId){lastDraw=-100;frameId=requestAnimationFrame(frame);}
+});
+render();frameId=requestAnimationFrame(frame);

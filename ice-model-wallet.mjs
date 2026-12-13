@@ -1,4 +1,4 @@
-import {stations} from './ice-river-rules.mjs?v=11';
+import {stations,builtNow} from './ice-river-rules.mjs?v=17';
 export const balance=(state,key)=>Math.max(0,(stations[key]?.cost||0)-(state.paid?.[key]||0));
 export const openForPayment=(s,key)=>!!(stations[key]?.cost&&!s.bought[key]&&(!stations[key].requires||s.bought[stations[key].requires]));
 export const cashStackSize=(cash)=>Math.min(16,Math.ceil(Math.max(0,cash)/5));
@@ -9,6 +9,6 @@ export function contribute(s,key,t,packet=5){
  s.paid??={};
  s.paid[key]=(s.paid[key]||0)+spent;
  const built=balance(s,key)===0;
- if(built){s.bought[key]=true;s[key+'Due']=t+.4;}
+ if(built)builtNow(s,key,t);
  return {spent,built};
 }
