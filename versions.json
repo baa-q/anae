@@ -1,6 +1,6 @@
 {
   "site": {
-    "version": "v36",
+    "version": "v37",
     "date": "2026-12-13"
   },
   "bridge": {
@@ -16,7 +16,7 @@
     "date": "2026-12-13"
   },
   "archer": {
-    "version": "v5",
+    "version": "v6",
     "date": "2026-12-13"
   }
 }

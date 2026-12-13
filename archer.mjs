@@ -372,7 +372,7 @@ function paint(t,dt){
   s.elapsed<7?'드래그로 이동하면 궁수가 알아서 쏴요.':s.wave>=3?'세 길에서 겹쳐 와요. 먼 길목에도 초소를 세워요.':'코인을 주워 길목이나 성 앞 발판에 써요.';
  if($('tip').textContent!==tip)$('tip').textContent=tip;
  const k=[stage,s.wallet,s.life,s.maxLife,s.hero.hp].join('/');
- if(k!==uiKey){uiKey=k;$('wave').textContent=stage;$('wallet').textContent=s.wallet;$('hp').textContent=s.life;$('life').max=s.maxLife;$('life').value=s.life;const hud=$('hero-life');hud.dataset.hp=s.hero.hp;hud.setAttribute('aria-label',`궁수 체력 ${s.hero.hp} / ${s.hero.maxHp}`);}
+ if(k!==uiKey){uiKey=k;$('wave').textContent=stage;$('wallet').textContent=s.wallet;$('hp').textContent=s.life;$('life').max=s.maxLife;$('life').value=s.life;const hud=$('hero-life');hud.dataset.hp=s.hero.hp;hud.setAttribute('aria-label',`내 체력 ${s.hero.hp} / ${s.hero.maxHp}`);}
 }
 function cover(status){
  const c=$('cover');
