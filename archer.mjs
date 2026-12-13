@@ -1,6 +1,6 @@
 import * as T from './three.mjs';
-import {fresh,play,step,paths,pads,ally,roadTower,WAVE_COUNT} from './archer-rules.mjs?v=3';
-import {makeArcherAudio} from './archer-audio.mjs?v=3';
+import {fresh,play,step,paths,pads,ally,roadTower,WAVE_COUNT} from './archer-rules.mjs?v=4';
+import {makeArcherAudio} from './archer-audio.mjs?v=4';
 import {angle,frameTarget,frameSize,followFactor} from './archer-view.mjs?v=2';
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('field'),vr=(x,y,z)=>new T.Vector3(x,y,z);
 const view=new T.OrthographicCamera(-8,8,14,-14,.1,130);
@@ -39,17 +39,42 @@ function ribbon(points,w,m,y){
 }
 box(scene,colors.grass,0,-.31,-4,50,.58,54);
 for(const p of paths){const curves=new T.CatmullRomCurve3(p.map(([x,z])=>vr(x,0,z)));const pts=curves.getPoints(28);ribbon(pts,1.36,colors.border,.014);ribbon(pts,1.24,colors.dirt,.02);}
-box(scene,colors.sand,0,.016,3.25,7.1,.065,5.65);
-function fence(x,z,rot,len){
- const g=new T.Group();scene.add(g);g.position.set(x,0,z);g.rotation.y=rot;
- box(g,colors.darkwood,0,.49,0,len,.18,.16);
- for(let i=0;i<=Math.floor(len/.37);i++){
-  const x=(i*.37)-len*.5,h=.81+Math.sin(i*3.1)*.07;
-  round(g,colors.wood,x,h*.5,0,.15,h,.15);mesh(taper,colors.sand,g,x,h+.08,0,.149,.16,.149);
+const CASTLE_X=4.6, CASTLE_FRONT=.27, CASTLE_BACK=7.5;
+box(scene,colors.sand,0,.016,(CASTLE_FRONT+CASTLE_BACK)/2,CASTLE_X*2,.065,CASTLE_BACK-CASTLE_FRONT);
+const timberWall=mat('#946248'),brickWall=mat('#a79d84'),brickLight=mat('#d5c7a3'),ironTrim=mat('#48627a'),bannerBlue=mat('#38689c');
+const wallTiers=Array.from({length:3},()=>{const g=new T.Group();g.userData.dynamic=true;scene.add(g);return g;});
+function wall(x,z,rot,len){
+ for(let tier=0;tier<wallTiers.length;tier++){
+  const g=new T.Group();wallTiers[tier].add(g);g.position.set(x,0,z);g.rotation.y=rot;
+  if(tier===0){
+   box(g,colors.darkwood,0,.38,0,len,.16,.18);
+   const n=Math.ceil(len/.34);
+   for(let i=0;i<n;i++){const x=((i+.5)/n-.5)*len,h=.62+Math.sin(i*3.1)*.055;
+    round(g,timberWall,x,h*.5,0,.148,h,.148);mesh(taper,colors.sand,g,x,h+.04,0,.148,.084,.148);
+   }
+   continue;
+  }
+  const h=tier===1?.77:1.08,segments=Math.ceil(len/.61),bw=len/segments;
+  box(g,colors.stoneDark,0,.12,0,len,.20,.34);
+  for(let row=0;row<=tier;row++)for(let i=0;i<segments;i++){
+   box(g,(row+i)%3===0?brickLight:brickWall,(i+.5)*bw-len/2,.24+(row+.5)*(h-.27)/(tier+1),0,bw-.020,(h-.27)/(tier+1)-.015,.26);
+  }
+  box(g,tier===1?brickLight:ironTrim,0,h-.03,0,len,.105,tier===1?.31:.36);
+  if(tier===2){
+   const n=Math.ceil(len/.84);
+   for(let i=0;i<n;i++)box(g,brickLight,((i+.5)/n-.5)*len,h+.085,0,.29,.25,.29);
+   for(let i=0;i<Math.floor(len/2.3);i++){
+    const x=((i+.5)/Math.floor(len/2.3)-.5)*len;
+    box(g,ironTrim,x,.44,0,.18,.86,.41);
+    box(g,bannerBlue,x+.24,.6,.196,.3,.46,.04);box(g,colors.gold,x+.24,.55,.223,.12,.10,.019);
+   }
+  }
  }
 }
-fence(-3.6,3.1,Math.PI/2,5.85);fence(3.6,3.1,Math.PI/2,5.85);fence(0,6,0,7.15);
-fence(-2.36,.27,0,2.38);fence(2.36,.27,0,2.38);
+const sideLen=CASTLE_BACK-CASTLE_FRONT, frontLen=CASTLE_X-1.18;
+wall(-CASTLE_X,CASTLE_FRONT+sideLen/2,Math.PI/2,sideLen);wall(CASTLE_X,CASTLE_FRONT+sideLen/2,Math.PI/2,sideLen);
+wall(0,CASTLE_BACK,0,CASTLE_X*2);
+wall(-(CASTLE_X+1.18)/2,CASTLE_FRONT,0,frontLen);wall((CASTLE_X+1.18)/2,CASTLE_FRONT,0,frontLen);
 function roof(p,x,y,z,r,h,mat){
  const g=new T.ConeGeometry(r,h,4,1);const a=mesh(g,mat,p,x,y,z);a.rotation.y=Math.PI*.25;return a;
 }
@@ -77,7 +102,7 @@ for(const x of [-.96,.96]){
 box(gateBraces[1],colors.plate,0,1.13,.25,.82,.25,.095);
 
 {
- const g=new T.Group();scene.add(g);g.position.set(0,0,3.33);shadow(g,0,.09,1.33,.98);
+ const g=new T.Group();scene.add(g);g.position.set(-.78,0,6.19);shadow(g,0,.09,1.33,.98);
  box(g,colors.stone,0,.58,0,1.55,1.05,1.26);
  const a=roof(g,0,1.42,0,1.25,.87,colors.redroof);a.scale.z=.86;
  box(g,colors.darkwood,0,.32,.65,.31,.62,.08);
@@ -110,11 +135,12 @@ for(const p of pads){
  const texture=new T.CanvasTexture(label);texture.colorSpace=T.SRGBColorSpace;
  const printed=new T.Mesh(new T.PlaneGeometry(1.22,1.10),new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
  printed.rotation.x=-Math.PI/2;printed.position.y=.181;g.add(printed);
- const d=document.createElement('span');d.className='landmark'+(p.road?'':' home-pad-label');d.hidden=!!renderer;$('markers').append(d);padViews.set(p.id,{d,lit,ink,texture,key:''});
+ padViews.set(p.id,{lit,ink,label,texture,key:''});
 }
+const bowPts=Array.from({length:12},(_,k)=>{const t=(k/11-.5)*Math.PI;return vr(.22*Math.cos(t),.38*Math.sin(t),0);});
+const bowGeo=new T.TubeGeometry(new T.CatmullRomCurve3(bowPts),12,.026,5,false);
 function bow(p,x,y,z,m=colors.wood){
- const pts=[];for(let k=0;k<12;k++){const t=(k/11-.5)*Math.PI;pts.push(vr(x+.22*Math.cos(t),y+.38*Math.sin(t),z));}
- const m2=new T.TubeGeometry(new T.CatmullRomCurve3(pts),12,.026,5,false);mesh(m2,m,p,0,0,0);box(p,colors.white,x,y,z,.012,.75,.012);
+ mesh(bowGeo,m,p,x,y,z);box(p,colors.white,x,y,z,.012,.75,.012);
 }
 function person(kind,leader=false){
  const g=new T.Group(),shape=new T.Group();g.add(shape);shadow(g,0,0,.38,.29);
@@ -135,50 +161,61 @@ function person(kind,leader=false){
  g.userData={shape,feet,arm1,arm2};return g;
 }
 // Flatten repeated scenery to instanced draws; this keeps the mobile GPU free for moving characters.
-function batchScenery(){
+function batchScenery(root=scene){
  const groups=new Map(),pool=new Set([sphere,cube,cyl,taper,shadowGeo]);
  scene.updateMatrixWorld(true);
- scene.traverse(o=>{
+ root.traverse(o=>{
   if(!o.isMesh||o.isInstancedMesh||!pool.has(o.geometry))return;
-  for(let n=o;n&&n!==scene;n=n.parent)if(n.userData.dynamic)return;
+  for(let n=o;n&&n!==root;n=n.parent)if(n.userData.dynamic)return;
   const key=o.geometry.id+':'+o.material.id;
   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o);
  });
  for(const list of groups.values()){
   if(list.length<3)continue;
   const m=new T.InstancedMesh(list[0].geometry,list[0].material,list.length);m.frustumCulled=false;
-  list.forEach((o,i)=>{m.setMatrixAt(i,o.matrixWorld);o.removeFromParent();});
-  scene.add(m);m.instanceMatrix.needsUpdate=true;
+  const inverse=root.matrixWorld.clone().invert();
+  list.forEach((o,i)=>{m.setMatrixAt(i,o.matrixWorld.clone().premultiply(inverse));o.removeFromParent();});
+  root.add(m);m.instanceMatrix.needsUpdate=true;
  }
 }
-batchScenery();
+batchScenery();wallTiers.forEach(g=>batchScenery(g));
 const hero=person(0,true);scene.add(hero);
 const mobs=new Map(),hauls=new Map(),shots=new Map(),marks=new Map();const posts=[];
 const roadPosts=new Map();
-const greenRoof=mat('#416c62'),ochreRoof=mat('#946745'),bands=mat('#d0ad69');
-function tower(road=false){
- const g=new T.Group(),top=new T.Group();
- const archer=person(0);archer.position.y=1.55;archer.scale.setScalar(.82);g.add(archer);shadow(g,0,0,.72,.57);
- if(road)box(g,colors.stoneDark,0,.087,0,1.32,.17,1.16);
- for(const x of [-.42,.42])for(const z of [-.39,.39]){
-  box(g,colors.wood,x,.72,z,.15,1.44,.15);
-  if(road)box(g,bands,x,.23,z,.171,.12,.17);
+const greenRoof=mat('#416c62'),oakRail=mat('#b27a4c'),bands=mat('#d0ad69');
+function tower(){
+ const g=new T.Group(),top=new T.Group(),archer=person(0),versions=[];
+ archer.scale.setScalar(.77);g.add(archer);shadow(g,0,0,.72,.57);
+ const floor=[1.18,1.65,2.08];
+ for(let i=0;i<3;i++){
+  const h=floor[i],grade=new T.Group();g.add(grade);versions.push(grade);
+  box(grade,i?colors.stoneDark:colors.sand,0,.095,0,1.29+.16*i,.19,1.18+.15*i);
+  for(const x of [-.43,.43])for(const z of [-.39,.39]){
+   box(grade,i===2?colors.stone:colors.wood,x,h*.5,z,.16+.03*i,h,.16+.03*i);
+   if(i)box(grade,i===1?bands:ironTrim,x,.33,z,.22,.22,.22);
+  }
+  for(const x of [-.42,.42]){const a=box(grade,colors.darkwood,x,h*.45,0,.105,h*.83,.095);a.rotation.x=.54;}
+  box(grade,i===2?colors.stoneDark:oakRail,0,h,0,1.17+.11*i,.19,1.05+.10*i);
+  box(grade,i===2?ironTrim:colors.darkwood,0,h+.17,-.47,1.22,.25,.11);
+  if(i>0){
+   for(const x of [-.57,.57])box(grade,i===1?oakRail:brickLight,x,h+.19,0,.11,.34,1.12);
+   box(grade,bannerBlue,.46,h-.11,.58,.31,.42,.04);box(grade,colors.gold,.46,h-.09,.61,.16,.11,.015);
+  }
+  if(i===2){
+   for(const x of [-.56,.56])for(const z of [-.48,.48])box(grade,colors.darkwood,x,h+.72,z,.10,1.28,.10);
+   roof(grade,0,h+1.42,0,1.08,.72,greenRoof);
+   box(grade,bands,0,h+1.09,0,1.57,.10,1.53);
+   round(grade,colors.gold,0,h+1.80,0,.085,.14,.085);
+  }
  }
- for(const i of [-1,1]){const a=box(g,colors.darkwood,i*.41,.68,0,.12,1.12,.08);a.rotation.x=.64;}
- box(g,colors.wood,0,1.43,0,1.19,.19,1.05);box(g,colors.darkwood,0,1.61,-.45,1.15,.24,.12);
- g.add(top);g.userData.cher=archer;g.userData.grades=[];
- if(road){
-  round(g,colors.darkwood,.52,1.81,-.42,.038,.79,.038);
-  const pennant=box(g,bands,.38,2.14,-.42,.27,.15,.034);
-  const braces=new T.Group();g.add(braces);
-  for(const x of [-.51,.51])box(braces,colors.stone,x,.26,.06,.24,.39,1.03);
-  for(const z of [-.46,.46])box(braces,colors.stoneDark,0,.2,z,1.13,.29,.21);
-  const crenels=new T.Group();g.add(crenels);
-  for(const x of [-.51,.51]){box(crenels,greenRoof,x,1.64,0,.11,.22,1);box(crenels,greenRoof,x,1.78,-.27,.17,.17,.19);box(crenels,greenRoof,x,1.78,.3,.17,.17,.19);}
-  box(crenels,ochreRoof,.16,2.23,-.42,.36,.17,.035);
-  g.userData.grades=[braces,crenels];g.userData.pennant=pennant;
- }
- return g;
+ g.add(top);round(top,colors.darkwood,.56,0,-.39,.030,.74,.030);
+ const pennant=box(top,bands,.43,.23,-.39,.26,.15,.04);
+ g.userData={...g.userData,cher:archer,grades:versions,pole:top,pennant,floor,grade:-1};return g;
+}
+function towerGrade(g,grade){
+ const u=g.userData,idx=Math.max(0,Math.min(2,grade-1));if(u.grade===idx)return;
+ u.grade=idx;u.grades.forEach((m,i)=>m.visible===idx);u.cher.position.y=u.floor[idx]+.12;
+ u.pole.visible=idx===1;u.pole.position.y=u.floor[idx]+.6;
 }
 for(let i=0;i<3;i++){const a=person(0);scene.add(a);posts.push(a);}
 for(let i=0;i<2;i++){const a=tower();scene.add(a);posts.push(a);}
@@ -203,7 +240,8 @@ function resize(){
 }
 new ResizeObserver(resize).observe(game);resize();
 function poseCamera(dt=1){
- const p=frameTarget(s.hero),f=camFresh||reducedMotion?1:followFactor(dt);
+ const p=frameTarget(s.hero),baseFocus=Math.max(0,1-Math.abs(s.hero.x)/5)*Math.min(1,Math.max(0,(s.hero.z+3)/3));p.x-=.43*baseFocus;p.z+=.52*baseFocus;
+ const f=camFresh||reducedMotion?1:followFactor(dt);
  target.x+=(p.x-target.x)*f;target.z+=(p.z-target.z)*f;camFresh=false;
  view.position.copy(target).add(origin);view.lookAt(target);view.updateMatrixWorld(true);
  right.setFromMatrixColumn(view.matrixWorld,0);right.y=0;right.normalize();
@@ -211,6 +249,7 @@ function poseCamera(dt=1){
 }
 function paint3d(t){
  const h=s.hero;hero.position.set(h.x,0,h.z);hero.rotation.y=h.angle;
+ hero.userData.shape.visible=reducedMotion||h.hurt<=0||Math.floor(h.hurt*14)%2===0;
  animatePerson(hero,t*15,Math.hypot(moving.x,moving.z)>.08);
  const draw=Math.max(0,(h.cd-.20)/.17);hero.userData.arm2.rotation.x=-draw*.74;hero.userData.arm2.position.z=.085+draw*.095;
  for(let i=0;i<3;i++){
@@ -224,28 +263,29 @@ function paint3d(t){
   const a=posts[3+i];a.visible=i<s.level.tower;if(!a.visible)continue;
   const p=ally(s,s.level.archers+i),age=(s.elapsed??0)-(s.paidAt.tower??-10);
   const grow=i===s.level.tower-1&&!reducedMotion?Math.min(1,Math.max(0,age/.56)):1;
-  a.position.set(p.x,-.72*(1-grow)**2,p.z);a.rotation.y=Math.PI;
+  a.position.set(p.x,-.72*(1-grow)**2,p.z);a.rotation.y=Math.PI;towerGrade(a,s.level.tower===2?3:1);
  }
  for(let i=0;i<gateBraces.length;i++)gateBraces[i].visible=s.level.gate>i;
+ wallTiers.forEach((g,i)=>{g.visible=i===s.level.gate;});
  for(const p of roadPads){
   const t0=roadTower(s,p.id),g=roadPosts.get(p.id);g.visible=!!t0;
   if(!t0)continue;
   const buildAge=(s.elapsed??s.time??0)-(s.paidAt[p.id]??-10);
   const newBuild=buildAge>=0&&buildAge<.46;
   g.position.set(t0.x,newBuild&&!reducedMotion?-.28*(1-buildAge/.46):0,t0.z);
-  g.userData.grades.forEach((mesh,i)=>mesh.visible=t0.grade>=i+2);
+  towerGrade(g,t0.grade);
   const shoot=s.shots.find(a=>a.source==='road'&&(a.towerId===p.id||(!a.towerId&&Math.hypot(a.fromX-t0.x,a.fromZ-t0.z)<.22)));
   const u=g.userData.cher;
   if(shoot)u.rotation.y=Math.atan2(shoot.to.x-t0.x,shoot.to.z-t0.z);
   if(!reducedMotion)g.userData.pennant.rotation.y=.15*Math.sin(t*9+t0.x);
  }
- gateObject.rotation.z=s.status==='lost'?.16:0;
+ gateObject.rotation.z=s.lossReason==='gate'?.16:0;
  sync(s.foes,mobs,a=>{const g=person(a.kind+1);g.scale.setScalar([.80,1.12,1.68][a.kind]);return g;},(g,a)=>{
   g.position.set(a.x,0,a.z);g.rotation.y=a.angle+(a.hit>0?Math.sin(a.hit*70)*.15:0);animatePerson(g,t*13+a.id,true);
   g.userData.shape.scale.setScalar(a.hit>0?.94:1);
  });
  sync(s.coins,hauls,()=>{const g=new T.Group();mesh(coinGeo,colors.gold,g,0,0,0);round(g,colors.goldLight,0,.044,0,.106,.012,.106);return g;},(g,a)=>{
-  g.position.set(a.x,.15+Math.sin(t*5+a.id)*.036+(a.age<.25?Math.sin(a.age/.25*Math.PI)*.31:0),a.z);g.rotation.y=t*1.9+a.id;
+  g.position.set(a.x,a.flying?.15+.56*Math.min(1,a.air/.19)+a.y:.15+Math.sin(t*5+a.id)*.036+(a.age<.25?Math.sin(a.age/.25*Math.PI)*.31:0),a.z);g.rotation.y=t*(a.flying?9:1.9)+a.id;g.rotation.x=a.flying?Math.sin(t*10+a.id)*.87:0;
  });
  sync(s.shots,shots,()=>{const g=new T.Group();box(g,colors.wood,0,.0,0,.05,.045,.39);box(g,colors.goldLight,0,0,.18,.09,.065,.1);return g;},(g,a)=>{
   const u=Math.min(1,a.age/a.life),x=a.fromX+(a.to.x-a.fromX)*u,z=a.fromZ+(a.to.z-a.fromZ)*u,hi=a.source==='tower'||a.source==='road'?2.13:1.03;
@@ -253,7 +293,7 @@ function paint3d(t){
   const heading=Math.atan2(a.to.x-a.fromX,a.to.z-a.fromZ);
   g.position.set(x+Math.cos(heading)*spread,hi+((a.to.kind===2?1.13:.6)-hi)*u+Math.sin(u*Math.PI)*(.38+(a.burstIndex??0)*.095),z-Math.sin(heading)*spread);g.rotation.y=heading;
  });
- sync(s.fx,marks,a=>{const m=new T.MeshBasicMaterial({color:{buy:0xffdf67,hit:0xffc785,coin:0xffe48a,damage:0xe0704e}[a.type],transparent:true,depthWrite:false});const g=new T.Mesh(ringGeo,m);g.rotation.x=-Math.PI/2;return g;},(g,a)=>{
+ sync(s.fx,marks,a=>{const m=new T.MeshBasicMaterial({color:{buy:0xffdf67,hit:0xffc785,coin:0xffe48a,damage:0xe0704e,heroHit:0xff5b42}[a.type],transparent:true,depthWrite:false});const g=new T.Mesh(ringGeo,m);g.rotation.x=-Math.PI/2;return g;},(g,a)=>{
   g.position.set(a.x,a.type==='hit'?.49:.10,a.z);g.scale.setScalar(.58+a.age*3.4);g.material.opacity=Math.max(0,.95-a.age*1.7);
  });
  renderer.render(scene,view);
@@ -265,7 +305,7 @@ function paint2d(){
  function spot(x,z,r,col,y=0,ratio=.72){const [X,Y]=project(x,y,z);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(X,Y,r,r*ratio,0,0,6.284);ctx.fill();}
  const scale=width/(view.right-view.left);
  for(const p of paths){const pts=p.map(([x,z])=>project(x,0,z));line(pts,scale*1.29,'#b7a669');line(pts,scale*1.14,'#eed9a0');}
- const yard=[[-3.6,.27],[-3.6,6],[3.6,6],[3.6,.27]].map(([x,z])=>project(x,0,z));ctx.fillStyle='#cfb681';ctx.beginPath();yard.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();line([...yard,yard[0]],scale*.26,'#774d3b');
+ const yard=[[-CASTLE_X,CASTLE_FRONT],[-CASTLE_X,CASTLE_BACK],[CASTLE_X,CASTLE_BACK],[CASTLE_X,CASTLE_FRONT]].map(([x,z])=>project(x,0,z));ctx.fillStyle='#cfb681';ctx.beginPath();yard.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();line([...yard,yard[0]],scale*[.26,.39,.55][s.level.gate],['#774d3b','#93866f','#52667a'][s.level.gate]);
  for(let i=0;i<40;i++){const x=Math.sin(i*31.94)*9,z=Math.cos(i*27.23)*14-4;spot(x,z,.13*scale,'#8ab769');}
  for(const x of [-.93,.93]){spot(x,.6,.44*scale,'#b6ad8a',.52);spot(x,.6,.45*scale,'#57798a',1.32);}
  for(const p of roadPads){const a=roadTower(s,p.id);if(!a)continue;
@@ -275,32 +315,46 @@ function paint2d(){
   ctx.fillStyle=a.grade>1?'#788c78':'#bd8d5c';ctx.beginPath();cap.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();
   spot(a.x,a.z,.23*scale,'#457394',1.78);spot(a.x,a.z,.14*scale,'#f3bf8b',2.02);
  }
- for(const a of s.coins)spot(a.x,a.z,.16*scale,'#ffe05a',.12);
+ for(const p of pads){const [x,y]=project(p.x,.10,p.z),w=scale*(p.road?1.27:1.58),pic=padViews.get(p.id).label;ctx.fillStyle='#495748';ctx.beginPath();ctx.ellipse(x,y,w*.65,w*.47,0,0,6.284);ctx.fill();ctx.drawImage(pic,x-w/2,y-w*.38,w,w*.76);}
+ for(const a of s.coins)spot(a.x,a.z,.16*scale,'#ffe05a',a.flying?.15+.56*Math.min(1,a.air/.19)+a.y:.12);
  const people=[...s.foes.map(a=>({...a,col:'#ab453f'})),...Array.from({length:s.level.archers+s.level.tower},(_,i)=>({...ally(s,i),col:'#5079a6'})),{...s.hero,col:'#2c4e86',hero:true}];
  people.sort((a,b)=>a.z-b.z);
  for(const a of people){const r=scale*(a.kind===2?.39:.26);spot(a.x,a.z,r,'#476541');spot(a.x,a.z,r,a.col,.45);spot(a.x,a.z,r*.78,'#f3b18c',.88);spot(a.x,a.z,r*.74,a.hero?'#f6d061':a.col,1.025);}
  for(const a of s.shots){const u=Math.min(1,a.age/a.life),x=a.fromX+(a.to.x-a.fromX)*u,z=a.fromZ+(a.to.z-a.fromZ)*u;line([project(x,.75,z),project(x+.14,.74,z+.14)],2,'#ffe5a2');}
+}
+function paintPadIcon(ink,kind){
+ ink.save();ink.translate(96,54);ink.lineJoin='round';ink.lineCap='round';
+ const gold=ink.createLinearGradient(0,-46,0,54);gold.addColorStop(0,'#fff5ba');gold.addColorStop(.56,'#e8bb70');gold.addColorStop(1,'#aa6a35');
+ ink.strokeStyle='#273023';ink.lineWidth=8;ink.fillStyle=gold;
+ function silhouette(points){ink.beginPath();points.forEach(([x,y],i)=>i?ink.lineTo(x,y):ink.moveTo(x,y));ink.closePath();ink.stroke();ink.fill();}
+ if(kind==='gate'){
+  silhouette([[-31,-29],[0,-40],[31,-29],[26,10],[13,31],[0,41],[-13,31],[-26,10]]);
+  ink.fillStyle='#477280';ink.beginPath();ink.moveTo(0,-27);ink.lineTo(19,-21);ink.lineTo(16,10);ink.lineTo(0,26);ink.lineTo(-16,10);ink.lineTo(-19,-21);ink.closePath();ink.fill();
+  ink.fillStyle='#eaca7a';ink.fillRect(-4,-16,8,29);ink.fillRect(-11,-8,22,7);
+ }else if(kind==='tower'){
+  silhouette([[-35,-34],[-21,-34],[-21,-23],[-8,-23],[-8,-34],[8,-34],[8,-23],[21,-23],[21,-34],[35,-34],[35,-10],[23,-4],[24,35],[-24,35],[-23,-4],[-35,-10]]);
+  ink.fillStyle='#433d28';ink.beginPath();ink.rect(-5,-7,10,21);ink.fill();ink.fillRect(-24,25,48,4);
+ }else{
+  ink.beginPath();ink.moveTo(-21,-37);ink.quadraticCurveTo(56,-1,-21,39);ink.stroke();ink.strokeStyle=gold;ink.lineWidth=10;ink.stroke();
+  ink.strokeStyle='#f5daa0';ink.lineWidth=3;ink.beginPath();ink.moveTo(-20,-32);ink.lineTo(-20,34);ink.stroke();
+  silhouette([[-41,-6],[22,-6],[22,-16],[44,0],[22,16],[22,6],[-41,6]]);
+ }
+ ink.restore();
 }
 let uiKey='';
 function paint(t,dt){
  poseCamera(dt);
  if(renderer)paint3d(t);else paint2d();
  for(const p of pads){
-  const label=padViews.get(p.id),{d,lit,ink,texture}=label,cost=p.cost[s.level[p.id]],ok=cost!=null&&s.wallet>=cost;
-  const [x,y]=project(p.x,p.road?.43:.52,p.z);
-  d.hidden=!!renderer&&(p.road||Math.hypot(s.hero.x-p.x,s.hero.z-p.z)>4.7);
-  d.style.left=x.toFixed(1)+'px';d.style.top=y.toFixed(1)+'px';d.classList.toggle('buyable',ok);
-  const words=p.road?'길목 초소':homeWords[p.id],rank=s.level[p.id]||0;
-  const caption=words+' '+(cost??'완료');
-  const overlay=renderer?words:caption;if(d.textContent!==overlay)d.textContent=overlay;
-  lit.color.set(ok?'#8b864b':p.road?'#526c4d':p.id==='gate'?'#665743':p.id==='tower'?'#525e73':'#496a59');
-  const key=caption+'/'+rank;
-  if(ink&&label.key!==key){
-   label.key=key;ink.clearRect(0,0,192,174);ink.textAlign='center';ink.lineJoin='round';ink.strokeStyle='#18261f';ink.lineWidth=5;
-   ink.font='900 33px system-ui, sans-serif';ink.fillStyle='#fff3bf';ink.strokeText(words,96,45,186);ink.fillText(words,96,45,186);
-   const price=String(cost??'완료');ink.font='950 60px system-ui';ink.strokeText(price,96,113,176);ink.fillText(price,96,113,176);
-   const label2=p.road?(rank?'화살 '+rank+'발':'설치'):(rank?'Lv. '+rank:'');
-   ink.font='850 30px system-ui, sans-serif';ink.fillStyle='#fbdc88';ink.strokeText(label2,96,150,174);ink.fillText(label2,96,150,174);texture.needsUpdate=true;
+  const pad=padViews.get(p.id),{lit,ink,texture}=pad,rank=s.level[p.id]||0,cost=p.cost[rank],ok=cost!=null&&s.wallet>=cost;
+  const key=[cost,rank,ok].join('/');
+  if(pad.key!==key&&ink){
+   pad.key=key;lit.color.set(ok?'#8b864b':p.road?'#526c4d':p.id==='gate'?'#665743':p.id==='tower'?'#525e73':'#496a59');
+   ink.clearRect(0,0,192,174);paintPadIcon(ink,p.road?'tower':p.id);
+   ink.textAlign='center';ink.lineJoin='round';ink.strokeStyle='#18261f';ink.lineWidth=5;
+   const price=cost==null?'✓':String(cost);
+   ink.font='950 60px system-ui';ink.fillStyle='#fff0b5';ink.strokeText(price,96,151,170);ink.fillText(price,96,151,170);
+   texture.needsUpdate=true;
   }
  }
  const stage=s.wave?(s.hold>0?s.wave+' / '+WAVE_COUNT+' 준비':s.wave+' / '+WAVE_COUNT+' 공격'):'준비';
@@ -310,8 +364,8 @@ function paint(t,dt){
  const tip=nearest?(nearest.cost[rank]==null?nearest.label+' · 강화 완료'+(nearest.road?' · '+cue:''):(homeWords[nearest.id]??nearest.label)+' · '+cue+' · '+nearest.cost[rank]+'코인'):
   s.elapsed<7?'드래그로 이동하면 궁수가 알아서 쏴요.':s.wave>3?'여러 길에서 동시에 와요. 길목 초소를 강화하세요.':'코인을 주워 길목이나 성 앞 발판에 써요.';
  if($('tip').textContent!==tip)$('tip').textContent=tip;
- const k=[stage,s.wallet,s.life,s.maxLife].join('/');
- if(k!==uiKey){uiKey=k;$('wave').textContent=stage;$('wallet').textContent=s.wallet;$('hp').textContent=s.life;$('life').max=s.maxLife;$('life').value=s.life;}
+ const k=[stage,s.wallet,s.life,s.maxLife,s.hero.hp].join('/');
+ if(k!==uiKey){uiKey=k;$('wave').textContent=stage;$('wallet').textContent=s.wallet;$('hp').textContent=s.life;$('life').max=s.maxLife;$('life').value=s.life;const hud=$('hero-life');hud.dataset.hp=s.hero.hp;hud.setAttribute('aria-label',`궁수 체력 ${s.hero.hp} / ${s.hero.maxHp}`);}
 }
 function cover(status){
  const c=$('cover');
@@ -319,7 +373,7 @@ function cover(status){
  c.hidden=false;
  if(status==='ready')return;
  $('cover-note').textContent=status==='won'?'DEFENDED':'GAME OVER';
- $('cover-title').textContent=status==='won'?'성문을 지켜냈어요!':'성문이 무너졌어요';
+ $('cover-title').textContent=status==='won'?'방어 성공!':s.lossReason==='hero'?'궁수가 쓰러졌어요':'성문이 무너졌어요';
  $('cover-copy').textContent=`막은 적 ${s.total}명 · 해금한 강화 ${Object.values(s.level).reduce((a,b)=>a+b,0)}개`;
  $('go').textContent='다시 하기';$('exit').hidden=false;
  $('go').focus({preventScroll:true});
@@ -373,7 +427,7 @@ function frame(now){
  const dt=last?Math.min(.048,(now-last)/1000):0;last=now;
  if(!document.hidden){
   anim+=dt;const before=s.status,d=input();moving={...d};step(s,dt,d);
-  for(const e of s.fx)if(e.id>seen){seen=e.id;sfx.play(e.type);}
+  for(const e of s.fx)if(e.id>seen){seen=e.id;sfx.play(e.type==='heroHit'?'hero-damage':e.type);}
   for(const e of s.shots)if(e.id>shotSeen){shotSeen=e.id;if(!e.burstIndex)sfx.play('bow');}
   if(s.wave>waveSeen&&s.hold===0){waveSeen=s.wave;if(waveSeen>3)sfx.play('wave');}
   checkUpgrades();

@@ -19,13 +19,53 @@ test('hits occur after a visible arrow flight, not on spawn',()=>{
 });
 test('coins collect once, pads charge once per approach, and fresh restarts clear upgrades',()=>{
  const s=fresh();play(s);const p=pads[0];s.hero.x=p.x;s.hero.z=p.z;
- drop(s,p.x,p.z,8);run(s,2);assert.equal(s.level.archers,1);
+ drop(s,p.x,p.z,8);run(s,18);assert.equal(s.level.archers,1);
  s.wallet=40;run(s,20);assert.equal(s.level.archers,1);assert.equal(s.wallet,40);
  run(s,16,{x:0,z:1});run(s,16,{x:0,z:-1});assert.equal(s.level.archers,2);assert.equal(s.wallet,28);
  const next=fresh();assert.equal(next.wallet,0);assert.equal(next.level.archers,0);assert.equal(next.status,'ready');
 });
+test('coin magnet shows an airborne pickup before crediting and follows the moving hero',()=>{
+ const s=fresh();play(s);drop(s,.9,.15,1);
+ run(s,3);const c=s.coins[0];
+ assert.ok(c.flying&&c.y>0&&c.x<.9);assert.equal(s.wallet,0);
+ run(s,14,{x:-1,z:0});assert.equal(s.wallet,1);assert.equal(s.coins.length,0);
+ run(s,14);assert.equal(s.wallet,1);
+});
+test('merged coin stacks preserve the full wallet amount through delayed collection',()=>{
+ const s=fresh();play(s);
+ for(let i=0;i<141;i++)drop(s,0,.15,1);
+ assert.equal(s.coins.length,120);assert.equal(s.coins.reduce((n,c)=>n+c.value,0),141);
+ run(s,2);assert.equal(s.wallet,0);run(s,16);
+ assert.equal(s.wallet,141);assert.equal(s.coins.length,0);
+});
+test('four distinct enemy contacts lose the game even with an intact gate',()=>{
+ const s=fresh();play(s);s.hold=100;s.hero.cd=100;
+ const touch=f=>{
+  f.progress=3;Object.assign(s.hero,along(f.lane,f.progress+.04836));
+  step(s,.026);
+ };
+ for(let hit=1;hit<=4;hit++){
+  spawn(s,1);const f=s.foes.at(-1);touch(f);
+  assert.equal(s.hero.hp,4-hit);assert.equal(s.life,24);
+  if(hit===4)break;
+  // Keep the same foe at the same touching position beyond the iframe.
+  for(let i=0;i<48;i++)touch(f);
+  assert.equal(s.hero.hurt,0);assert.equal(s.hero.hp,4-hit);
+  s.foes=[];
+ }
+ assert.equal(s.hero.hitCount,4);assert.equal(s.status,'lost');assert.equal(s.lossReason,'hero');
+ assert.equal(fresh().hero.hp,4);
+});
+test('invulnerability protects from separate enemies and allows a new hit after leaving overlap',()=>{
+ const s=fresh();play(s);s.hold=100;s.hero.cd=100;spawn(s,1);spawn(s,1);
+ const foes=s.foes.slice(),touch=f=>{f.progress=3;Object.assign(s.hero,along(f.lane,3.04836));step(s,.026);};
+ foes[1].progress=0;touch(foes[0]);assert.equal(s.hero.hp,3);
+ touch(foes[1]);assert.equal(s.hero.hp,3);assert.ok(s.hero.hurt>0);
+ Object.assign(s.hero,{x:2,z:-8});run(s,50);assert.equal(s.hero.hurt,0);
+ touch(foes[1]);assert.equal(s.hero.hp,2);
+});
 test('the gate can still fail, and restarting clears all six plots',()=>{
- const lose=fresh();play(lose);lose.hero.z=5.4;run(lose,6000);assert.equal(lose.status,'lost');
+ const lose=fresh();play(lose);lose.hero.z=5.4;run(lose,6000);assert.equal(lose.status,'lost');assert.equal(lose.lossReason,'gate');assert.equal(lose.hero.hp,4);
  const reset=fresh();assert.equal(reset.elapsed,0);assert.equal(reset.life,24);
  assert.deepEqual(pads.map(p=>reset.level[p.id]),[0,0,0,0,0,0]);
 });
@@ -64,7 +104,7 @@ test('late waves add enemies as well as overlapping lanes, without changing the 
   stats.push({launches,triple,lastClock,peak});
  }
  assert.deepEqual(stats.slice(0,3).map(s=>s.launches),[12,15,17]);
- assert.ok(stats.slice(3).every((s,i)=>s.triple&&s.peak>=[10,11,12,15][i]&&s.launches>=[25,30,35,45][i]&&s.lastClock<50),JSON.stringify(stats));
+ assert.ok(stats.slice(3).every((s,i)=>s.triple&&s.peak>=[11,13,14,18][i]&&s.launches===[32,39,46,61][i]&&s.lastClock<50),JSON.stringify(stats));
 });
 test('rank-three road volley splits across live targets and cannot double-pay a defeated target',()=>{
  const s=fresh();play(s);s.hero.z=5.4;s.level.west=3;
@@ -101,7 +141,7 @@ test('a fresh no-grants route affords a tower by wave 2, upgrades during the rou
   return true;
  };
  const way=[{x:0,z:.06},{x:0,z:.83},{x:-2.1,z:1.5},{x:2.1,z:1.5},
-  {x:-2,z:4.96},{x:2,z:4.96},{x:-4.02,z:-.25},{x:4.02,z:-.25},
+  {x:-2,z:4.96},{x:2,z:4.96},{x:-5.02,z:-.25},{x:5.02,z:-.25},
   ...pads.filter(p=>p.road).flatMap(p=>[[-.75,0],[.75,0],[0,-.75],[0,.75]].map(([x,z])=>({x:p.towerX+x,z:p.towerZ+z})))];
  function next(a,b){
   if(clear(a,b))return b;

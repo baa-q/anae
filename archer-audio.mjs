@@ -28,14 +28,15 @@ export function makeArcherAudio(Audio=globalThis.AudioContext||globalThis.webkit
  }
  function play(event){
   if(!on||ctx?.state!=='running')return false;
-  const now=ctx.currentTime+.003,fade={bow:.061,hit:.063,coin:.068,buy:.15,damage:.14,wave:.98}[event];
+  const now=ctx.currentTime+.003,fade={bow:.061,hit:.063,coin:.09,buy:.15,damage:.14,'hero-damage':.125,wave:.98}[event];
   if(fade==null||now-(times[event]??-100)<fade)return false;
   times[event]=now;
   try{
    if(event==='bow'){voice(now,360,128,.084,.15,'triangle');puff(now,2500,880,.11,.12);}
    else if(event==='hit'){voice(now,225,90,.094,.18,'triangle');puff(now,730,365,.058,.09);}
-   else if(event==='coin'){voice(now,2410,2300,.087,.13);voice(now+.010,3910,3770,.061,.057);}
+   else if(event==='coin'){voice(now,1690,1650,.142,.112);voice(now,2670,2590,.107,.074);voice(now+.002,3970,3910,.078,.046);puff(now,5900,2770,.035,.040);voice(now+.028,3070,2960,.096,.068);voice(now+.032,4860,4770,.059,.031);}
    else if(event==='buy'){voice(now,440,510,.11,.13,'triangle');voice(now+.061,660,760,.13,.115);voice(now+.12,1046,1000,.16,.093);}
+   else if(event==='hero-damage'){voice(now,208,118,.13,.145,'triangle');voice(now+.007,415,190,.088,.042);puff(now,1290,480,.10,.10);}
    else if(event==='damage'){puff(now,685,155,.17,.15);voice(now,151,62,.2,.19,'triangle');}
    else {voice(now,155,103,.21,.15,'triangle');voice(now+.155,195,145,.23,.12,'triangle');}
    return true;

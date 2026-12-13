@@ -1,14 +1,14 @@
 export const FORT={x:0,z:2};
-export const LIMIT={x:8.6,z0:-12,z1:6.2};
+export const LIMIT={x:8.6,z0:-12,z1:7.7};
 export const paths=[
  [[-9.6,-7.7],[-6.4,-6.8],[-3.4,-4.8],[-1.4,-2.8],[-.65,-.65],[0,1.4]],
  [[.1,-13.1],[.65,-10.2],[-.55,-7.4],[.5,-4.5],[.4,-2.55],[0,1.4]],
  [[9.5,-6.8],[6.8,-6.6],[4,-5],[2.45,-3.5],[1.25,-1.8],[0,1.4]]
 ];
 export const pads=[
- {id:'archers',label:'궁수',x:-2.15,z:2.8,cost:[6,12,20],icon:'🏹'},
- {id:'tower',label:'초소',x:2.07,z:2.68,cost:[10,17],icon:'🏰'},
- {id:'gate',label:'성문',x:0,z:4.66,cost:[8,14],icon:'🛡'},
+ {id:'archers',label:'궁수',x:-2.55,z:2.37,cost:[6,12,20],icon:'🏹'},
+ {id:'tower',label:'초소',x:2.15,z:2.96,cost:[10,17],icon:'🏰'},
+ {id:'gate',label:'성문',x:0,z:3.65,cost:[8,14],icon:'🛡'},
  {id:'west',label:'왼쪽 길목',x:-5.1,z:-4.25,towerX:-5.62,towerZ:-3.28,cost:[8,16,27],icon:'🏹',road:true,lane:0},
  {id:'north',label:'가운데 길목',x:-2.05,z:-8.45,towerX:-2.92,towerZ:-8.8,cost:[8,16,27],icon:'🏹',road:true,lane:1},
  {id:'east',label:'오른쪽 길목',x:5.65,z:-3.75,towerX:6.3,towerZ:-2.9,cost:[8,16,27],icon:'🏹',road:true,lane:2}
@@ -22,10 +22,10 @@ const waves=[
  ['1 1 1 0 2 1 0 2 1 0 2 1',21.8],
  ['0 02 0 b 2 a 0 21 0 2 c 0 1',26.6],
  ['2 12 c 2 0 b 2 02 a 21 2 c 1 2',28.2],
- ['b 10 02 b1 12 a 012 c0 b2 10 B02 01 2 12',28.6],
- ['a2 c1 02 a1 10 b02 02 a2 10 A12 20 c1 012 10 02',29.5],
- ['c0 a2 12 b02 21 02 c01 10 012 c0 C01 12 a12 20 012 21',30.2],
- ['a12 b02 c01 012 b0 02 a12 c01 102 A12 c0 B02 12 C01 a12 b02 c01 012',31.6]
+ ['b 102 02 b12 12 a0 012 c01 b2 10 B02 01 20 12',28.6],
+ ['a2 c10 012 a1 102 b02 02 a21 10 A12 20 c10 012 10 012',29.5],
+ ['c01 a2 012 b02 210 02 c01 102 012 c02 C01 120 a12 201 012 210',30.2],
+ ['a122 b02 c010 012 b01 012 a122 c01 1020 A12 c02 B022 120 C01 a122 b02 c010 012',31.6]
 ];
 export const WAVE_COUNT=waves.length;
 const plans=waves.map(([pattern,lastAt])=>{
@@ -48,7 +48,7 @@ export function along(lane,progress){
 }
 export function fresh(){
  return {status:'ready',wave:0,clock:0,elapsed:0,spawnAt:0,hold:1.15,life:24,maxLife:24,wallet:0,
-  level:Object.fromEntries(pads.map(p=>[p.id,0])),hero:{x:0,z:.15,angle:Math.PI,cd:0},
+  level:Object.fromEntries(pads.map(p=>[p.id,0])),lossReason:null,hero:{x:0,z:.15,angle:Math.PI,cd:0,hp:4,maxHp:4,hurt:0,hitCount:0},
   foes:[],coins:[],shots:[],fx:[],paidAt:{},locks:{},sequence:0,allyNext:[],roadNext:{},total:0};
 }
 export function play(s){if(s.status==='ready')s.status='playing';}
@@ -58,13 +58,13 @@ export function spawn(s,lane,kind=0){
 }
 export function drop(s,x,z,n){
  for(let i=0;i<n;i++){const id=++s.sequence,a=id*2.399;
-  const px=clip(x+Math.cos(a)*.17*i,-8.5,8.5),pz=clip(z+Math.sin(a)*.17*i,-11.9,6);
+  const px=clip(x+Math.cos(a)*.17*i,-8.5,8.5),pz=clip(z+Math.sin(a)*.17*i,-11.9,7.55);
   // Old piles don't expire; if there are already many loose coins, combine with
   // the nearest visible piece so late waves cannot grow the render pool without bound.
   if(s.coins.length>=120){
    const p={x:px,z:pz},stack=s.coins.reduce((best,c)=>distance(c,p)<distance(best,p)?c:best);
    stack.value=(stack.value??1)+1;
-  }else s.coins.push({id,x:px,z:pz,age:0,value:1});
+  }else s.coins.push({id,x:px,z:pz,age:0,value:1,flying:false,y:0});
  }
 }
 function cue(s,type,x,z){if(s.fx.length<42)s.fx.push({id:++s.sequence,type,x,z,age:0});}
@@ -100,16 +100,16 @@ function shoot(s,x,z,range,power,source,lane=-1){
  return true;
 }
 export function blocked(x,z,s){
- const side=Math.abs(Math.abs(x)-3.6)<.24&&z>.03&&z<6.24;
- const front=Math.abs(z-.27)<.23&&Math.abs(x)>1.12&&Math.abs(x)<3.83;
- const back=Math.abs(z-6)<.23&&Math.abs(x)<3.83;
- const lodge=Math.abs(x)<.85&&Math.abs(z-3.33)<.71;
+ const side=Math.abs(Math.abs(x)-4.6)<.24&&z>.03&&z<7.74;
+ const front=Math.abs(z-.27)<.23&&Math.abs(x)>1.12&&Math.abs(x)<4.83;
+ const back=Math.abs(z-7.5)<.23&&Math.abs(x)<4.83;
+ const lodge=Math.abs(x+.78)<.85&&Math.abs(z-6.19)<.71;
  return side||front||back||lodge||(s&&roadPads.some(p=>(s.level[p.id]??0)>0&&Math.hypot(x-p.towerX,z-p.towerZ)<.48))||false;
 }
 export function step(s,dt,input={x:0,z:0}){
  if(s.status!=='playing')return;
  dt=clip(dt,0,.052);s.elapsed+=dt;
- const h=s.hero,l=Math.hypot(input.x,input.z);
+ const h=s.hero,l=Math.hypot(input.x,input.z);h.hurt=Math.max(0,h.hurt-dt);
  if(l>.06){
   const mx=input.x/Math.max(1,l),mz=input.z/Math.max(1,l);
   h.angle=Math.atan2(mx,mz);
@@ -122,12 +122,27 @@ export function step(s,dt,input={x:0,z:0}){
   const line=plans[s.wave-1];
   while(line&&s.spawnAt<line.length&&line[s.spawnAt][0]<=s.clock){const [,lane,kind]=line[s.spawnAt++];spawn(s,lane,kind||0);}
  }
+ let contact=null;
  for(const f of s.foes){
   f.hit=Math.max(0,f.hit-dt);if(f.hp<=0)continue;
   f.progress+=[1.86,1.28,.94][f.kind]*dt;
   const pt=along(f.lane,f.progress);Object.assign(f,pt);
-  if(f.progress>=pt.len){f.hp=-1;s.life=Math.max(0,s.life-[2,4,9][f.kind]);cue(s,'damage',FORT.x,FORT.z);}
+  if(f.progress>=pt.len){f.hp=-1;s.life=Math.max(0,s.life-[2,4,9][f.kind]);cue(s,'damage',FORT.x,FORT.z);continue;}
+  const gap=distance(h,f);
+  if(gap>.87)f.contact=false;
+  else if(gap < [ .43,.51,.64 ][f.kind]&&!f.contact){
+   f.contact=true;if(!contact&&h.hurt===0)contact=f;
+  }
  }
+ if(contact){
+  h.hp--;h.hitCount++;h.hurt=1.12;cue(s,'heroHit',h.x,h.z);
+  const dx=h.x-contact.x,dz=h.z-contact.z,d=Math.hypot(dx,dz),vx=d>.001?dx/d:Math.cos(contact.angle),vz=d>.001?dz/d:-Math.sin(contact.angle);
+  for(let n=0;n<6;n++){
+   const x=clip(h.x+vx*.12,-LIMIT.x,LIMIT.x),z=clip(h.z+vz*.12,LIMIT.z0,LIMIT.z1);
+   if(!blocked(x,h.z,s))h.x=x;if(!blocked(h.x,z,s))h.z=z;
+  }
+ }
+ if(h.hp<=0||s.life===0){s.lossReason=h.hp<=0?'hero':'gate';s.status='lost';return;}
  h.cd-=dt;if(h.cd<=0&&shoot(s,h.x,h.z,4.7,1,'hero'))h.cd=.37;
  const n=s.level.archers+s.level.tower;
  for(let i=0;i<n;i++){
@@ -151,7 +166,17 @@ export function step(s,dt,input={x:0,z:0}){
  s.foes=s.foes.filter(f=>f.hp>0);
  for(const c of s.coins){
   c.age+=dt;
-  if(distance(h,c)<.88){c.taken=true;s.wallet+=c.value??1;cue(s,'coin',c.x,c.z);}
+  if(!c.flying){
+   if(c.age<.045||distance(h,c)>1.28||blocked((h.x+c.x)*.5,(h.z+c.z)*.5,s))continue;
+   c.flying=true;c.air=0;
+  }
+  c.air+=dt;
+  const gap=distance(h,c),speed=5.5+c.air*22,advance=Math.min(1,speed*dt/Math.max(.001,gap));
+  c.x+=(h.x-c.x)*advance;c.z+=(h.z-c.z)*advance;
+  // It rises immediately, then converges toward the pouch while following the player.
+  const u=clip(c.air/.24,0,1);
+  c.y=.12*u+.77*Math.sin(Math.PI*u);
+  if(c.air>=.19&&distance(h,c)<.13){c.taken=true;s.wallet+=c.value??1;cue(s,'coin',h.x,h.z);}
  }
  s.coins=s.coins.filter(c=>!c.taken);
  for(const p of pads){
@@ -167,7 +192,6 @@ export function step(s,dt,input={x:0,z:0}){
  }
  for(const e of s.fx)e.age+=dt;
  s.fx=s.fx.filter(e=>e.age<.6);
- if(s.life===0){s.status='lost';return;}
  const current=plans[s.wave-1];
  if(!s.wave){if(!s.hold){s.wave=1;s.clock=0;s.spawnAt=0;}return;}
  if(!s.hold&&s.spawnAt>=current.length&&!s.foes.length){
