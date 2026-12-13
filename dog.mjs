@@ -1,10 +1,11 @@
-import {W,H,ROUND,TICK,levels,extend,start,tick,length} from './dog-physics.mjs?v=3';
-import {art} from './dog-art.mjs?v=3';
+import {W,H,ROUND,TICK,levels,extend,start,tick,length} from './dog-physics.mjs?v=4';
+import {art} from './dog-art.mjs?v=4';
 import {gameMetrics} from './arcade-analytics.mjs?v=4';
 const $=id=>document.getElementById(id),board=$('board'),ctx=board.getContext('2d'),metrics=gameMetrics('dog');
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 let idx=0,level=levels[0],stroke=[],round=null,phase='draw',pointer=null,guide=true;
 let boxScale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,carry=0,now=0,reaction=0,muted=false,audio;
+let inkLeft=level.ink;
 let resultShown=false,oldTime='';
 const stage=()=>idx+1;
 function say(text){$('note').textContent=text;}
@@ -25,6 +26,11 @@ function sound(kind){
 function showTime(t){
  const value=Math.max(0,t).toFixed(1)+'초';if(value!==oldTime){$('time').textContent=value;oldTime=value;}
 }
+function showInk(){
+ const pct=inkLeft<=1e-6?0:Math.ceil(inkLeft/level.ink*100);
+ $('ink').value=pct;
+ $('ink').classList.toggle('low',pct<=20);
+}
 function paint(){
  if(!ctx)return;
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,board.width,board.height);
@@ -40,7 +46,7 @@ function fit(){
 function reset(retry=false){
  if(retry&&round)metrics.retry(stage());
  if(pointer!=null&&board.hasPointerCapture(pointer))board.releasePointerCapture(pointer);
- pointer=null;round=null;phase='draw';resultShown=false;carry=0;reaction=0;level=levels[idx];stroke=[];
+ pointer=null;round=null;phase='draw';resultShown=false;carry=0;reaction=0;level=levels[idx];stroke=[];inkLeft=level.ink;showInk();
  $('result').hidden=true;$('step').textContent=stage()+' / '+levels.length;$('stage-title').textContent=level.title;
  showTime(ROUND);say(level.hint);paint();
 }
@@ -79,12 +85,14 @@ function point(e){
 function draw(e){
  const [x,y]=point(e);
  if(stroke.length===0&&(x<4||x>W-4||y<4||y>H-4))return;
- const r=extend(stroke,x,y,level.dog,level.land);
- if(r.bad)say('얼굴에 닿지 않게 돌아서 그려요.');
+ const r=extend(stroke,x,y,level.dog,level.land,inkLeft);
+ if(r.used){inkLeft=Math.max(0,inkLeft-r.used);showInk();}
+ if(inkLeft<=1e-6)say('잉크를 다 썼어요. 손을 떼면 벌떼가 나와요.');
+ else if(r.bad)say('귀와 얼굴에 닿지 않게 돌아서 그려요.');
 }
 board.addEventListener('pointerdown',e=>{
  if(phase!=='draw'||pointer!==null||(e.pointerType==='mouse'&&e.button!==0))return;
- e.preventDefault();stroke=[];draw(e);if(!stroke.length)return;
+ e.preventDefault();stroke=[];inkLeft=level.ink;showInk();draw(e);if(!stroke.length)return;
  pointer=e.pointerId;guide=false;board.setPointerCapture(pointer);say('손을 떼면 선이 떨어지고 벌떼가 나와요.');
 });
 board.addEventListener('pointermove',e=>{

@@ -1,4 +1,4 @@
-import {W,H} from './dog-physics.mjs?v=3';
+import {W,H} from './dog-physics.mjs?v=4';
 const dark='#2c211b';
 function ellipse(c,x,y,rx,ry,fill,stroke=null,lw=2){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
@@ -61,8 +61,8 @@ function hive(c,x,y,i,t){
  c.restore();
 }
 function face(c,x,y,phase,t,hit){
- const fail=phase==='fail',ok=phase==='win',bob=fail?0:Math.sin(t*3.15)*1.7;
- c.save();c.translate(x,y+bob);c.lineCap='round';
+ const fail=phase==='fail',ok=phase==='win';
+ c.save();c.translate(x,y);c.lineCap='round';
  const swell=fail?Math.min(1,t*8):0,jump=fail?Math.sin(swell*Math.PI)*.15:0;
  if(fail){c.translate((hit?.dx||1)*Math.sin(t*42)*Math.max(0,.19-t)*22,0);c.rotate(-.1*hit.dx*swell);c.scale(1+jump,1-jump*.65);}
  c.scale(fail?.9+.15*swell:.92,fail?.9+.13*swell:.92);

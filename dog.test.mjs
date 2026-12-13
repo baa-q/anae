@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {levels,ROUND,TICK,extend,length,start,tick,normalize} from './dog-physics.mjs';
+import {levels,ROUND,TICK,extend,length,start,tick,normalize,hitsEar,INK_R} from './dog-physics.mjs';
 const paths=[
- [[84,421],[85,392],[95,365],[113,350],[133,347],[155,350],[174,370],[178,421]],
+ [[84,421],[85,392],[94,346],[111,336],[133,333],[157,336],[176,347],[178,421]],
  [[80,273],[107,271],[143,267],[179,263],[217,266],[260,277],[284,284]],
- [[95,419],[96,380],[99,355],[116,340],[142,337],[165,342],[178,356],[179,377],[187,389],[205,389]],
- [[132,387],[132,364],[144,329],[164,309],[185,311],[208,336],[216,358],[214,387]],
+ [[95,419],[96,380],[98,344],[115,330],[142,329],[167,337],[178,356],[179,377],[187,389],[205,389]],
+ [[132,387],[132,359],[135,308],[146,300],[174,295],[201,300],[214,308],[216,359],[214,387]],
  [[164,251],[206,250],[237,250],[242,260],[243,307],[246,360],[248,411]],
  [[169,246],[178,243],[217,244],[247,245],[249,258],[249,295],[260,366],[260,431]],
  [[116,257],[148,256],[181,256],[211,257],[240,259],[244,284],[249,333],[251,411]],
@@ -13,7 +13,7 @@ const paths=[
 ];
 export function solution(_l,i){return paths[i];}
 export const slitOpen=[[184,259],[210,259],[240,259],[244,284],[249,333],[251,411]];
-const make=(pairs,l)=>normalize(pairs,l.dog,l.land);
+const make=(pairs,l)=>normalize(pairs,l.dog,l.land,l.ink);
 const rollout=(path,l,seed)=>{
  const g=start(l,path,seed);for(let n=0;n<615&&g.phase==='fly';n++)tick(g);return g;
 };
@@ -21,7 +21,7 @@ test('eight distinct strokes protect the dog for five seconds with multiple bee 
  assert.equal(levels.length,8);
  for(const [i,l] of levels.entries())for(const seed of [4351+i*71,509,1791]){
   const p=make(solution(l,i),l),g=rollout(p,l,seed);
-  assert.equal(g.phase,'win',l.title);assert.ok(g.time>=ROUND);assert.ok(g.bees.length>=10);assert.equal(g.hit,null);
+  assert.ok(Math.abs(length(p)*1.2-l.ink)<1e-6,l.title); assert.equal(g.phase,'win',l.title);assert.ok(g.time>=ROUND);assert.ok(g.bees.length>=10);assert.equal(g.hit,null);
  }
 });
 test('a mid-air barrier actually falls instead of freezing where drawn',()=>{
@@ -44,11 +44,33 @@ test('face and solid interiors block drawing without spending ink or disconnecti
  extend(pts,185,270,l.dog,l.land);
  assert.ok(Math.abs(length(pts)-130)<.00001);
 });
-test('a stroke much longer than the old ink ceiling still accepts its final point',()=>{
- const l=levels[0],pts=[],zig=Array.from({length:24},(_,i)=>[i%2===0?36:319,105+i*4]);
- for(const [x,y] of zig)extend(pts,x,y,l.dog,l.land);
- assert.ok(length(pts)>6000);
- assert.deepEqual(pts.at(-1),{x:319,y:197});
+test('the cap clips exactly to the remaining distance and a capped stroke still begins a round',()=>{
+ const l=levels[0],pts=[];
+ let remaining=l.ink;
+ for(const [x,y] of [[36,108],[319,108],[36,114],[319,120]]){
+  remaining-=extend(pts,x,y,l.dog,l.land,remaining).used;
+ }
+ assert.ok(Math.abs(length(pts)-l.ink)<1e-6);
+ assert.equal(remaining,0);
+ const sim=start(l,pts,4351);
+ assert.equal(sim.phase,'fly');assert.equal(sim.hit,null);
+ assert.equal(rollout(pts,l,4351).phase,'fail');
+});
+test('stage 4 crossing is clipped at the ears outside the round face',()=>{
+ const l=levels[3],pts=[];
+ assert.equal(extend(pts,120,316,l.dog,l.land,l.ink).bad,false);
+ const outcome=extend(pts,229,316,l.dog,l.land,l.ink);
+ assert.equal(outcome.bad,true);
+ assert.ok(pts.at(-1).x<154);
+ assert.ok(pts.every(({x,y})=>!hitsEar(x,y,l.dog,INK_R)));
+ assert.ok(Math.abs(length(pts)-outcome.used)<1e-6);
+});
+test('a dropped line lands against ears before the round face',()=>{
+ const l={...levels[3],count:0},pts=make([[130,294],[215,294]],l),sim=start(l,pts,1);
+ for(let i=0;i<60;i++)tick(sim);
+ const top=l.dog[1]-34;
+ assert.ok(Math.abs(sim.shield.world.find(p=>Math.abs(p.x-198)<2).y-top)<9);
+ assert.ok(sim.shield.world.every(p=>!hitsEar(p.x,p.y,l.dog,1)));
 });
 test('identical late bees press a marginal cave shield aside and enter, while a braced stroke holds',()=>{
  const i=4,l=levels[i],seed=4351+i*71;

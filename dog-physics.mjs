@@ -3,6 +3,8 @@ const C=8,CW=W/C,CH=H/C,NB=CW*CH;
 const floor=(x,y,w,h=29,material='grass')=>({x,y,w,h,material});
 const rock=(x,y,w,h)=>floor(x,y,w,h,'stone');
 const level=(title,hint,dog,hives,land,speed,count,water=null,pressure=0)=>({title,hint,dog,hives,land,speed,count,water,pressure});
+// Measured on the practical mobile strokes exercised by dog.test.mjs.
+const referenceInk=[237.98438281089875,207.0199729938972,225.75886791905805,242.9664911870717,235.32691843751877,265.51631965108476,276.6992229732363,494.81600123025476];
 export const levels=[
  level('처음 한붓','땅에서 시작해서 강아지 머리 위를 덮어 보세요.',[132,382],[[279,128]],[floor(23,425,278)],132,11),
  level('골짜기','골짜기 양쪽 어깨에 선을 걸치면 입구를 한 번에 막아요.',[179,373],[[55,170],[303,177]],[floor(0,277,113,187),floor(247,288,113,176),floor(111,414,138,50)],145,14),
@@ -12,30 +14,52 @@ export const levels=[
  level('지붕 끝에 걸기','튀어나온 지붕 끝에 선을 걸고, 반대 끝을 낮은 턱에 놓아 보세요.',[147,362],[[308,288]],[rock(13,272,59,136),rock(13,247,164,38),rock(174,250,67,21),rock(13,409,214,60),rock(225,435,107,34)],169,18,null,.66),
  level('천장의 작은 틈','옆 입구만 막으면 위에서 들어와요. 천장 틈도 한붓으로 덮어 보세요.',[162,370],[[151,147],[307,319]],[rock(16,288,60,128),rock(16,261,124,29),rock(162,263,73,27),rock(16,415,306,54)],174,20,null,.85),
  level('양쪽 벌떼','지붕 위로 한 번에 이어 왼쪽과 오른쪽을 같이 막아 보세요.',[180,374],[[51,309],[309,309]],[rock(105,259,151,35),rock(35,419,291,54)],186,24,null,1)
-];
+].map((level,i)=>({...level,ink:referenceInk[i]*1.2}));
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export const length=(pts)=>pts.slice(1).reduce((t,p,i)=>t+Math.hypot(p.x-pts[i].x,p.y-pts[i].y),0);
-export function extend(pts,x,y,dog,land=[]){
- if(!Number.isFinite(x)||!Number.isFinite(y))return {bad:false};
+// Convex silhouettes enclose the painted outer contour, including its dark rim.
+const dogEars=[-1,1].map(s=>[[8,-16],[19,-30],[22,-35],[25,-35],[27,-32],[28,-17],[25,-7]].map(([x,y])=>({x:s*x,y})));
+function earContact(x,y,r,out){
+ if(Math.abs(x)<8-r||Math.abs(x)>29+r||y< -35-r||y> -7+r)return false;
+ const poly=dogEars[x>=0?1:0],sign=x>=0?1:-1;
+ let inside=true,best=Infinity,bx=0,by=0,bnx=0,bny=0;
+ for(let i=0;i<poly.length;i++){
+  const a=poly[i],b=poly[(i+1)%poly.length],ex=b.x-a.x,ey=b.y-a.y,px=x-a.x,py=y-a.y;
+  if((ex*py-ey*px)*sign<0)inside=false;
+  const t=clamp((ex*px+ey*py)/(ex*ex+ey*ey),0,1),dx=px-ex*t,dy=py-ey*t,q=dx*dx+dy*dy;
+  if(q<best){best=q;bx=dx;by=dy;bnx=sign*ey;bny=-sign*ex;}
+ }
+ const d=Math.sqrt(best);
+ if(!inside&&d>=r)return false;
+ if(out){
+  const dir=inside?-1:1, den=Math.hypot(bnx,bny);
+  out.nx=d>1e-6?dir*bx/d:bnx/den;out.ny=d>1e-6?dir*by/d:bny/den;
+  out.d=r-dir*d;
+ }
+ return true;
+}
+export function hitsEar(x,y,dog,r=INK_R){return earContact(x-dog[0],y-dog[1],r);}
+export function extend(pts,x,y,dog,land=[],remaining=Infinity){
+ if(!Number.isFinite(x)||!Number.isFinite(y))return {bad:false,used:0};
  x=clamp(x,4,W-4);y=clamp(y,4,H-4);
  const last=pts.at(-1),dx=last?x-last.x:0,dy=last?y-last.y:0,dist=Math.hypot(dx,dy);
- if(last&&dist<2.0)return {bad:false};
+ if(last&&(dist<2||remaining<=1e-6))return {bad:false,used:0};
  const inside=(px,py)=>land.some(z=>px>z.x+2&&px<z.x+z.w-2&&py>z.y+2&&py<z.y+z.h-2);
- let bad=false;
+ const hitsDog=(px,py)=>Math.hypot(px-dog[0],py-dog[1])<DOG_R+INK_R||hitsEar(px,py,dog,INK_R+.55);
  if(!last){
-  if(Math.hypot(x-dog[0],y-dog[1])<DOG_R+INK_R)return {bad:true};
-  if(inside(x,y))return {bad:false};
-  pts.push({x,y});return {bad};
+  if(hitsDog(x,y))return {bad:true,used:0};
+  if(inside(x,y))return {bad:false,used:0};
+  pts.push({x,y});return {bad:false,used:0};
  }
- const n=Math.ceil(dist/3.8);
+ const run=Math.min(dist,remaining),n=Math.ceil(run/3.8);
+ let used=0;
  for(let i=1;i<=n;i++){
-  const t=i/n,px=last.x+dx*t,py=last.y+dy*t;
-  if(Math.hypot(px-dog[0],py-dog[1])<DOG_R+INK_R){bad=true;break;}
+  const travel=i===n?run:run*i/n,t=travel/dist,px=last.x+dx*t,py=last.y+dy*t;
+  if(hitsDog(px,py))return {bad:true,used};
   if(inside(px,py))break;
-  pts.push({x:px,y:py});
-  if(i===n)return {bad};
+  pts.push({x:px,y:py});used=travel;
  }
- return {bad};
+ return {bad:false,used};
 }
 function body(pts){
  const x=pts.reduce((sum,p)=>sum+p.x,0)/pts.length,y=pts.reduce((sum,p)=>sum+p.y,0)/pts.length;
@@ -94,6 +118,7 @@ function rigidStep(sim,dt){
    // The dog is a real obstruction to a falling line, but only a bee can sting.
    const dx=p.x-sim.level.dog[0],dy=p.y-sim.level.dog[1],d=Math.hypot(dx,dy),dep=DOG_R+INK_R-d;
    if(d>.001&&dep>0&&(!best||dep>best.d))best={p,nx:dx/d,ny:dy/d,d:dep};
+   if(earContact(dx,dy,INK_R,hit)&&(!best||hit.d>best.d))best={...hit,p};
   }
   if(!best)break;
   const {p,nx,ny,d}=best,px=p.x-b.x,py=p.y-b.y,arm=px*ny-py*nx;
@@ -187,7 +212,7 @@ function beeStep(sim,e,dt){
    }
   }
  }
- if(Math.hypot(e.x-dx,e.y-dy)<DOG_R+BEE_R-2){
+ if(Math.hypot(e.x-dx,e.y-dy)<DOG_R+BEE_R-2||earContact(e.x-dx,e.y-dy,BEE_R-1)){
   sim.hit={x:e.x,y:e.y,dx:Math.sign(e.x-dx)||1};sim.phase='fail';
  }
 }
@@ -230,8 +255,8 @@ export function tick(sim,dt=TICK){
  if(sim.time>=ROUND)sim.phase='win';
  return sim.phase;
 }
-export function normalize(pointPairs,dog,land=[]){
- const points=[];
- for(const [x,y] of pointPairs)extend(points,x,y,dog,land);
+export function normalize(pointPairs,dog,land=[],budget=Infinity){
+ const points=[];let remaining=budget;
+ for(const [x,y] of pointPairs)remaining-=extend(points,x,y,dog,land,remaining).used;
  return points;
 }
