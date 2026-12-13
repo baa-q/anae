@@ -82,6 +82,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe080;outline-offset:2p
 
 /* The last golem takes the whole ledge, not a single ordinary enemy slot. */
 .floor.final-boss-floor{left:31%;width:48%;grid-template-columns:minmax(44px,1fr)}
-.final-boss-floor .target img{height:111%;max-width:100%;bottom:1%}
-.final-boss-floor .target span{left:79%;top:-7%;background:#694229f5;color:#fff1c5}
+.final-boss-floor .target img{height:139%;max-width:98%;bottom:1%;transform-origin:center bottom;pointer-events:auto}
+.final-boss-floor .target span{left:89%;top:-4%;background:#694229f5;color:#fff1c5}
 .final-boss-floor .target[data-lock=true] img{filter:brightness(.8) saturate(.85) drop-shadow(0 3px 3px #130b0a)}
+
+@media (orientation:portrait) and (max-height:645px){
+ .final-boss-floor .target img{height:min(139%,calc(100% + max(16px, (100dvh - 560px)*.40)));}
+ .final-boss-floor .target span{top:1%}
+}

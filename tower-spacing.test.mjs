@@ -22,3 +22,8 @@ test('distance and ledge changes pick an approach on the current side when space
  assert.deepEqual(attackSpot({x:27,y:70},50,55),{x:36,y:55,face:1});
  assert.deepEqual(attackSpot({x:73,y:70},70,55),{x:56,y:55,face:1});
 });
+test('the oversized final boss moves the approach back without changing ordinary fights',()=>{
+ assert.deepEqual(attackSpot({x:36,y:29},55,11.44,27),{x:28,y:11.44,face:1});
+ assert.deepEqual(attackSpot({x:72,y:29},55,11.44,27),{x:28,y:11.44,face:1});
+ assert.deepEqual(attackSpot({x:28,y:11.44},55,11.44,27),{x:28,y:11.44,face:1});
+});

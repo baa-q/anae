@@ -2,7 +2,7 @@ import {attachPortraitArt} from './portrait-art.mjs?v=1';
 import {stages,startStage,play,available,valueLabel} from './tower-rules.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=2';
 import {makeMotion,motionFrame} from './tower-motion.mjs?v=2';
-import {freeCenter,attackSpot} from './tower-spacing.mjs?v=6';
+import {freeCenter,attackSpot} from './tower-spacing.mjs?v=10';
 const $=id=>document.getElementById(id);
 const metrics=gameMetrics('tower'), floors=$('floors'), hero=$('hero'), note=$('note'), power=$('power'), spark=$('spark');
 const portraitArt=attachPortraitArt(document.querySelector('.tower'),$('scene'),document.querySelector('.portrait-edge'));
@@ -187,7 +187,7 @@ async function move(n,btn){
  const scene=$('scene').getBoundingClientRect(),box=btn.getBoundingClientRect();
  const target=(box.left+box.width*.5-scene.left)/scene.width*100;
  const y=lines[n.floor];
- const approach=n.kind==='enemy'?attackSpot(position,target,y):{x:Math.max(26,target-14),y,face:1};
+ const approach=n.kind==='enemy'?attackSpot(position,target,y,btn.closest('.final-boss-floor')?27:14):{x:Math.max(26,target-14),y,face:1};
  await travel(approach);
  hero.style.setProperty('--face',approach.face);
  if(n.kind==='enemy'){

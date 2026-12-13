@@ -1,6 +1,6 @@
 {
   "site": {
-    "version": "v60",
+    "version": "v61",
     "date": "2026-12-14"
   },
   "bridge": {
@@ -24,8 +24,8 @@
     "date": "2026-12-13"
   },
   "tower": {
-    "version": "v9",
-    "date": "2026-12-13"
+    "version": "v10",
+    "date": "2026-12-14"
   },
   "water": {
     "version": "v1",

@@ -11,12 +11,13 @@ export function freeCenter(x, half, obstacles, {left=20,right=79,margin=.75}={})
 }
 
 // An adjacent player can attack without moving. Otherwise prefer the side already occupied.
-export function attackSpot(from,target,y){
+export function attackSpot(from,target,y,standOff=14){
  const side=from.x>target?-1:1;
  const distance=Math.abs(from.x-target);
- if(Math.abs(from.y-y)<.5&&distance>=10&&distance<=19)return {x:from.x,y,face:side};
+ if(Math.abs(from.y-y)<.5&&distance>=standOff-4&&distance<=standOff+5)return {x:from.x,y,face:side};
  const clamp=x=>Math.min(74,Math.max(25,x));
- const nearest=clamp(target-side*14);
- if(Math.abs(target-nearest)>=9.5)return {x:nearest,y,face:side};
- return {x:clamp(target+side*14),y,face:-side};
+ const nearest=clamp(target-side*standOff);
+ if(Math.abs(target-nearest)>=standOff-4.5)return {x:nearest,y,face:side};
+ const other=clamp(target+side*standOff);
+ return Math.abs(target-other)>Math.abs(target-nearest)?{x:other,y,face:-side}:{x:nearest,y,face:side};
 }
