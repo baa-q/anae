@@ -1,4 +1,4 @@
-import {brushSprite} from './pin-brush-art.mjs?v=22';
+import {brushSprite} from './pin-brush-art.mjs?v=23';
 /* Original SVG illustration. Board geometry belongs to the physics module. */
 export const artDefs=`
  <linearGradient id="pin-room" x2="0" y2="1"><stop stop-color="#485276"/><stop offset=".56" stop-color="#353956"/><stop offset="1" stop-color="#272437"/></linearGradient>

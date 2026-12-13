@@ -1,6 +1,6 @@
-import {brushSprite} from './pin-brush-art.mjs?v=22';
+import {brushSprite} from './pin-brush-art.mjs?v=23';
 import {sceneArt} from './pin-scene-art.mjs?v=8';
-import {artDefs,flame} from './pin-art.mjs?v=22';
+import {artDefs,flame} from './pin-art.mjs?v=23';
 const line=s=>'M'+s.x1+' '+s.y1+'L'+s.x2+' '+s.y2;
 const cavities=[
  ['M55 56Q85 39 119 56V141L133 181L153 210L182 237L220 251Q292 260 286 321L274 350L243 358L212 337L166 314L126 284L92 243L68 195L55 140Z'],
@@ -45,7 +45,7 @@ export function potMasks(level,idx){
 export function boardArt(level,idx,{backdrop=true}={}){
  const rim=rims[idx], tubes=cavities[idx];
  const rails=level.rails.map(({svg})=>`<path d="${svg}" fill="none" stroke="#492e44" stroke-opacity=".74" stroke-width="15"/><path d="${svg}" fill="none" stroke="url(#pin-rail)" stroke-width="10.5"/><path transform="translate(0 -2)" d="${svg}" fill="none" stroke="#fff1d6" stroke-opacity=".67" stroke-width="2.2"/>`).join('');
- return `<defs>${artDefs}<image id="pin-brush-sheet" href="./pin-brush-22.webp" width="392" height="520"/>
+ return `<defs>${artDefs}
  <linearGradient id="pin-tube" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#322139"/><stop offset=".45" stop-color="${rim[2]}"/><stop offset="1" stop-color="#a56770"/></linearGradient>
  <linearGradient id="pin-rail" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffddae"/><stop offset=".4" stop-color="${rim[0]}"/><stop offset=".8" stop-color="${rim[1]}"/><stop offset="1" stop-color="#ac6870"/></linearGradient>
  <linearGradient id="pin-glass" x1="0" x2="1" y1="0" y2=".76"><stop stop-color="#b6f3ff" stop-opacity=".67"/><stop offset=".25" stop-color="#74b3ef" stop-opacity=".41"/><stop offset=".59" stop-color="#399bc4" stop-opacity=".35"/><stop offset=".89" stop-color="#95e7ee" stop-opacity=".64"/><stop offset="1" stop-color="#f9ffff" stop-opacity=".78"/></linearGradient>

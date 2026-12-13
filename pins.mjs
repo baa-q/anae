@@ -1,6 +1,6 @@
-import {brushSprite} from './pin-brush-art.mjs?v=22';
+import {brushSprite} from './pin-brush-art.mjs?v=23';
 import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=21';
-import {boardArt,cargoArt} from './pin-board-art.mjs?v=22';
+import {boardArt,cargoArt} from './pin-board-art.mjs?v=23';
 const $=x=>document.getElementById(x),board=$('pin-board'),controls=$('pin-controls');
 const mark=(s)=>document.createElementNS('http://www.w3.org/2000/svg',s);
 const themes=['snow','hearth','greenhouse','workshop','dawn'];
