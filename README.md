@@ -12,3 +12,6 @@
 Three.js의 라이선스는 THREE-LICENSE.txt에 있습니다.
 
 테스트: `node --test *.test.mjs`
+
+얼음낚시 모델 비교: [새 모델 테스트판](https://baa-q.github.io/anae/ice-models.html?v=12) · [이전 플레이판](https://baa-q.github.io/anae/ice.html?v=11).
+새 테스트판은 직접 만든 3D 메시를 8방향 동작 이미지로 구워 사용합니다. 아트 다시 굽기: Python 3과 Pillow 환경에서 `python ice-model-bake.py`.
