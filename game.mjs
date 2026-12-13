@@ -26,6 +26,17 @@ const light=new T.HemisphereLight(0xe7f8ff,0x4a4c61,1.83);scene.add(light);
 const sun=new T.DirectionalLight(0xffefd6,2.40);sun.position.set(-12,23,7);scene.add(sun);
 const box=new T.BoxGeometry(1,1,1), cylinder=new T.CylinderGeometry(.5,.5,1,12), sphere=new T.SphereGeometry(.5,compact?9:14,compact?6:9), dome=new T.SphereGeometry(.5,compact?9:14,compact?5:7,0,Math.PI*2,0,Math.PI*.55);
 const material=(color,roughness=.76)=>new T.MeshStandardMaterial({color,roughness});
+function materialGrain(base,stone=false){
+ const c=document.createElement('canvas');c.width=c.height=64;
+ const q=c.getContext('2d');q.fillStyle=base;q.fillRect(0,0,64,64);
+ let seed=73541;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<380;i++){
+  q.globalAlpha=.035+random()*.10;q.fillStyle=i%3?'#fff0d6':'#21252c';
+  q.fillRect(random()*64,random()*64,stone?random()*1.8+1:random()*4+1,random()*1.55+.6);
+ }
+ q.globalAlpha=1;const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
+ return texture;
+}
 const road=material(0x686e72),rim=material(0xb8bdc3),line=material(0xe9e7dd),iron=material(0xb93432),dark=material(0x303846),warm=material(0xdfad60);
 const neonBlue=new T.MeshBasicMaterial({color:0x47c9ff}),neonRed=new T.MeshBasicMaterial({color:0xff6467});
 const glassBlue=new T.MeshBasicMaterial({color:0x54cbff,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide});
@@ -36,6 +47,9 @@ const wc=water.getContext('2d');wc.fillStyle='#2c7195';wc.fillRect(0,0,256,256);
 for(let i=0;i<160;i++){const a=(i*71.73)%256,b=(i*8.47)%256;wc.fillStyle=i%3?'#6eacc02f':'#143e5b3a';wc.fillRect(a,b,4+i%19,1+i%2);}
 const tex=new T.CanvasTexture(water);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(42,30);tex.colorSpace=T.SRGBColorSpace;
 const barrierSteel=material(0x354656),barrierConcrete=material(0x76777e),barrierAmber=material(0xffb329),barrierRed=material(0xc64c34);
+road.map=materialGrain('#c6c1b4',true);
+barrierConcrete.map=materialGrain('#c4b8a7',true);
+barrierSteel.map=materialGrain('#aabcc2');
 const sea=new T.Mesh(new T.PlaneGeometry(420,265),new T.MeshStandardMaterial({map:tex,roughness:.88,side:T.DoubleSide}));sea.rotation.x=-Math.PI/2;sea.position.set(0,-2.9,-41);sea.userData.ocean=true;scene.add(sea);
 const cableMat=material(0x9c2229), crimson=material(0xcd453c), gateGold=new T.MeshBasicMaterial({color:0xffbf62}), goldRim=material(0x9e542a), cSteel=material(0x4a4852);
 function strut(g,a,b,thickness,mat){const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A);const mesh=brick(g,mat,...A.clone().addScaledVector(d,.5).toArray(),thickness,d.length(),thickness,cylinder);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return mesh;}
@@ -152,8 +166,14 @@ function buildRows(){
   if(spec.kind==='gate')for(const [side,op] of [[-1,spec.left],[1,spec.right]]){
    const xx=side*2.38,bad=isBad(op),beam=bad?neonRed:neonBlue;
    const glow=bad?glassRed:glassBlue;
-   for(const edge of [-1,1]){brick(g,beam,xx+edge*2.16,1.02,0,.083,1.98,.14);brick(g,dark,xx+edge*2.16,.085,.12,.29,.18,.47);}
-   brick(g,beam,xx,2.04,0,4.36,.10,.16);brick(g,glow,xx,1.05,0,4.30,1.88,.08);
+   for(const edge of [-1,1]){
+    const gx=xx+edge*2.16;
+    brick(g,barrierSteel,gx,1.02,-.077,.145,1.97,.23);
+    brick(g,beam,gx,1.02,.056,.051,1.84,.065);brick(g,dark,gx,.075,.12,.34,.15,.55);
+    brick(g,barrierSteel,gx,.23,.11,.23,.23,.39);
+    brick(g,rim,gx,.25,.34,.052,.052,.11,cylinder).rotation.x=Math.PI/2;
+   }
+   brick(g,barrierSteel,xx,2.06,-.031,4.44,.14,.23);brick(g,beam,xx,2.047,.104,4.26,.041,.06);brick(g,glow,xx,1.05,0,4.30,1.88,.08);
    for(let i=0;i<3;i++)brick(g,beam,xx,.04,-.26-i*.15,4.26,.023,.039);
    tags.push(tag(gateName(op),bad?'harm':''));
   }

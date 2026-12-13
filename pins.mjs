@@ -1,18 +1,20 @@
 import {brushSprite} from './pin-brush-art.mjs?v=23';
-import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=21';
-import {boardArt,cargoArt} from './pin-board-art.mjs?v=23';
+import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin,pinBlockMessage} from './pin-rules.mjs?v=24';
+import {boardArt,cargoArt} from './pin-board-art.mjs?v=24';
 const $=x=>document.getElementById(x),board=$('pin-board'),controls=$('pin-controls');
 const mark=(s)=>document.createElementNS('http://www.w3.org/2000/svg',s);
-const themes=['snow','hearth','greenhouse','workshop','dawn'];
+const themes=['snow','hearth','greenhouse','workshop','dawn','snow'];
 const backgroundFor=theme=>new URL('./pin-stage-'+theme+'.webp?v=8',import.meta.url).href;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let idx=0,state,particles=[],awarded=new Set(),total=0,coinNodes=new Map(),handleNodes=new Map(),pinBars=new Map();
+const linkedStage=Number(new URLSearchParams(location.search).get("stage")??1);
+let idx=Number.isInteger(linkedStage)&&linkedStage>=1&&linkedStage<=levels.length?linkedStage-1:0,state,particles=[],awarded=new Set(),total=0,coinNodes=new Map(),handleNodes=new Map(),pinBars=new Map();
+let bridgeDraw=-1;
 let pullTimers=new Set(),last=0,acc=0,previousPhase='play',previousHeat=false,previousScale=false,lastHeat=-1,lastImpact=-1,displayedCoins=-1;
 function drawStage(){
  const level=levels[idx];
  for(const t of pullTimers)clearTimeout(t);pullTimers.clear();
  $('pin-backdrop').style.setProperty('--pin-scene-art','url("'+backgroundFor(themes[idx])+'")');
- state=initialPin(level);particles=[];last=0;acc=0;previousPhase='play';previousHeat=state.heat;previousScale=false;lastHeat=-1;lastImpact=-1;displayedCoins=-1;
+ state=initialPin(level);bridgeDraw=-1;particles=[];last=0;acc=0;previousPhase='play';previousHeat=state.heat;previousScale=false;lastHeat=-1;lastImpact=-1;displayedCoins=-1;
  board.classList.remove('scale-is-down');delete board.dataset.scaleProgress;board.dataset.phase='play';board.innerHTML=boardArt(level,idx,{backdrop:false});controls.replaceChildren();coinNodes=new Map();handleNodes=new Map();pinBars=new Map();
  for(const p of level.pins){
   const button=document.createElement('button');
@@ -58,6 +60,8 @@ function showMessage(message){if(message&&$('pin-message').textContent!==message
 function play(id){
  const level=levels[idx],now=state,handle=handleNodes.get(id);
  if(state.phase!=='play'||handle.disabled||state.pins.has(id))return;
+ const blocked=pinBlockMessage(level,state,id);
+ if(blocked){state.message=blocked;showMessage(blocked);return;}
  const focused=document.activeElement===handle||document.activeElement===document.body;
  handle.disabled=true;
  pinBars.get(id).classList.add('is-pulled');
@@ -65,7 +69,11 @@ function play(id){
  if(focused)[...handleNodes.values()].find(x=>!x.disabled)?.focus({preventScroll:true});
  const release=()=>{
   if(now!==state||!pullPin(level,state,id))return;
-  if(id==='route')$('pin-detour').setAttribute('visibility','visible');
+  if(level.jump){
+   $('pin-lock-'+id)?.setAttribute('opacity','0');
+   if(id==='bottom')$('pin-jump-cable-bottom')?.setAttribute('opacity','0');
+   if(id==='middle')$('pin-jump-cable-top')?.setAttribute('opacity','0');
+  }
   showMessage(state.message);
  };
  // Keep the support closed until the ring has visibly slid beyond its slot.
@@ -109,15 +117,21 @@ function renderFrame(a){
   $('pin-fire-strength')?.setAttribute('transform','scale('+[1,.92,.84,.63][lastHeat]+' '+[1,.77,.55,.28][lastHeat]+')');
   const stove=$('pin-stove');if(stove)stove.dataset.waterHits=lastHeat;
  }
+ const pivot=levels[idx].bridgePivot, bp=state.bridgeProgress;
+ if(pivot&&bp!==bridgeDraw){
+  bridgeDraw=bp;const angle=58*(1-bp*bp);
+  $('pin-detour').setAttribute('transform','rotate('+angle.toFixed(2)+' '+pivot.x2+' '+pivot.y2+')');
+  board.dataset.bridgeDown=bp===1?'yes':'no';
+ }
  if(state.scaleImpact!==null&&lastImpact!==state.scaleProgress){
   lastImpact=state.scaleProgress;
   const p=state.scaleProgress, lean=-17*(1-(1-p)**2), drop=Math.max(0,(p-.35)/.65), offset=-55*drop;
   $('pin-seated-weight').setAttribute('opacity','1');
   $('pin-scale-arm').setAttribute('transform','rotate('+lean.toFixed(2)+' 282 173)');
   $('pin-latch').setAttribute('transform','translate('+offset.toFixed(2)+' 0)');
-  $('pin-latch').setAttribute('opacity',String(1-drop*.68));
+
   const y=179+Math.sin(lean*Math.PI/180)*24;
-  const cable='M'+(112+offset).toFixed(1)+' 244 191 228 305 '+y.toFixed(1);
+  const cable='M'+Math.max(85,110+offset).toFixed(1)+' 242H85Q78 242 78 235L189 211Q199 210 205 202L305 '+y.toFixed(1);
   $('pin-scale-link').setAttribute('d',cable);$('pin-scale-link-shadow').setAttribute('d',cable);
   board.dataset.scaleProgress=p.toFixed(2);
  }

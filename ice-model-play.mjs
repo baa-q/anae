@@ -18,6 +18,16 @@ const map=$('river-map'),stage=$('ice-stage'),view=$('ice-camera'),panel=$('rive
 const staticArt=$('river-art');
 const svg=riverSvg();
 staticArt.innerHTML=svg.slice(svg.indexOf('<defs>'),svg.indexOf('</defs>')+7);
+// Paint only the visible stock, coins and waiting customer sprites. Hit areas stay independent.
+for(const [id,file,x,y,w,h] of [
+ ['river-prey','ice-cargo-fish-24.webp',-31,-21,62,39],
+ ['river-note','ice-cargo-cash-24.webp',-15,-12,30,24],
+ ['river-steak','ice-cargo-fillet-24.webp',-16,-12,32,24],
+ ['river-buyer','ice-cargo-buyer-24.webp',-33,-57,66,66]
+]){
+ let g=$(id);if(!g)g=el('g',{id},staticArt.querySelector('defs'));else g.replaceChildren();
+ el('image',{href:'./'+file,x,y,width:w,height:h,preserveAspectRatio:'none'},g);
+}
 const backdrop=el('image',{width:640,height:800,href:'./ice-map-20.webp','data-static-map':''},staticArt);
 backdrop.addEventListener('error',()=>{staticArt.innerHTML=svg;},{once:true});
 const hot=el('g',{fill:'transparent','pointer-events':'all'},$('river-spots'));
@@ -135,13 +145,13 @@ const helpers=Object.entries(helperPosts).map(([id,h],i)=>{
 const helperById=Object.fromEntries(helpers.map(h=>[h.id,h]));
 const buyersLayer=el('g',{'id':'camp-buyers'},actors);
 const waiting=Array.from({length:BUYERS_MAX},(_,i)=>{
- const g=use('river-fisher',buyersLayer,{'data-waiting-buyer':i});
+ const g=use('river-buyer',buyersLayer,{'data-waiting-buyer':i});
  const row=Math.floor(i/4),col=i%4;
  pos(g,129+col*18-row*14,415-col*10-row*8,.51,1);return g;
 });
 const exits=Array.from({length:7},(_,i)=>{
  const g=el('g',{'data-departing-buyer':i},buyersLayer);show(g,false);
- use('river-fisher',g);const pack=use('river-steak',g);pos(pack,-10,-22,.6);
+ use('river-buyer',g);const pack=use('river-steak',g);pos(pack,-10,-22,.6);
  return {g,born:-100,lane:0};
 });
 function depart(){

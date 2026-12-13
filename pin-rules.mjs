@@ -31,6 +31,7 @@ const level=(name,theme,lead,pins,sources,paths,extras={})=>{
  const rails=paths.map(railCurve),staticPaths=rails.flatMap(rail=>rail.segments);
  const deckRail=extras.deckPoints?railCurve(extras.deckPoints):null;
  return {name,theme,lead,pins,sources,paths,rails,goal:pot,jarWalls,geometry:[...staticPaths,...jarWalls],
+  bridgePivot:deckRail?.segments.find(g=>g.x2>=172),
   coins:sources.reduce((n,p)=>n+(p.kind==='gold'?p.count:0),0),...extras,...(deckRail?{deckRail,deck:deckRail.segments}:{})};
 };
 export const levels=[
@@ -52,15 +53,15 @@ export const levels=[
    [[96,200],[96,237],[116,251],[159,277],[196,306],[230,346],[244,361]],
    [[167,251],[214,266],[254,284],[274,309],[274,350]]
   ],{heat:{x:128,y:171,w:66,h:58},hint:'물부터 풀어 불을 끄세요. 오른쪽 금화는 불이 꺼진 뒤에 풀어요.'}),
- level('온실의 접이 다리','garden','갈림길에서 아래가 아닌 위쪽으로',[
+ level('온실의 접이 다리','garden','접힌 다리가 펴지면 위쪽 길로',[
   pin('gold','금화 핀','gold',55,118,115,118,['gold']),
-  pin('route','접이 다리 핀','route',224,165,284,165)],
+  pin('route','접이 다리 핀','route',154,96,214,96)],
   [src('gold','gold',18,63,106,5)],
   [
    [[55,46],[55,151],[78,181],[107,199],[133,227],[148,269],[148,306]],
    [[115,46],[115,122],[142,140],[180,150],[217,179],[249,205],[276,254],[284,296],[274,350]],
    [[55,46],[85,37],[115,46]]
-  ],{heat:{x:118,y:230,w:69,h:80},deckPoints:[[66,161],[98,174],[135,190],[171,210],[206,236],[237,268],[250,305],[249,357]],hint:'오른쪽의 접이 다리 핀을 뽑아 갈림길 위에 다리를 펴세요.'}),
+  ],{heat:{x:118,y:230,w:69,h:80},deckPoints:[[66,161],[98,174],[135,190],[171,210],[206,236],[237,268],[250,305],[249,357]],hint:'다리 고정핀부터 빼고 다리가 다 펴지면 금화를 보내세요. 접혀 있으면 금화가 아래 불 쪽으로 가요.'}),
  level('저울이 여는 통','workshop','추가 내려앉아야 자동으로 열리는 바닥',[
   pin('gold','금화 핀','gold',61,118,127,118,['gold']),
   pin('weight','저울추 핀','weight',226,111,298,111,['weight'])],
@@ -84,7 +85,21 @@ export const levels=[
    [[137,58],[137,118]], [[197,58],[197,113]],
    [[268,45],[268,115],[249,148],[220,185],[212,209],[220,235],[243,258]],
    [[324,45],[324,112],[306,151],[283,192],[270,226],[273,267],[274,349]]
-  ],{heat:{x:129,y:171,w:63,h:67},hint:'왼쪽은 물로 식히고, 오른쪽은 먼저 풀어도 돼요. 양쪽 금화를 모아 아래 출구를 열어요.'})
+  ],{heat:{x:129,y:171,w:63,h:67},hint:'왼쪽은 물로 식히고, 오른쪽은 먼저 풀어도 돼요. 양쪽 금화를 모아 아래 출구를 열어요.'}),
+ level('낙하 통의 공중 점프','dawn','아래쪽부터 핀을 빼서 금화가 틈을 뛰어넘게 해요',[
+  pin('gold','위쪽 금화 핀','gold',65,91,117,91,['gold']),
+  pin('middle','중간 걸림 핀','exit',65,156,131,183,['gold']),
+  pin('bottom','아래쪽 걸림 핀','exit',65,222,137,250,['gold'])
+ ],[src('gold','gold',8,101,79,2,9)],[
+  [[65,40],[65,220],[67,226],[84,267],[146,296],[183,310]],
+  [[117,40],[117,101]],
+  [[65,40],[87,35],[117,40]],
+  [[199,334],[244,362]],
+  [[300,280],[293,310],[288,336],[267,369]]
+ ],{
+  jump:true,interlock:{gold:'middle',middle:'bottom'},
+  hint:'아래쪽 → 중간 → 위쪽. 금화가 한 번에 떨어져야 힘을 받아 틈을 뛰어넘어요.'
+ })
 ];
 function scatter(source){
  const {id,kind,count,x:startX,y:startY,cols,spacing}=source;
@@ -95,15 +110,23 @@ function scatter(source){
  });
 }
 export function initialPin(level=levels[0]){
- return {phase:'play',pins:new Set(),bodies:level.sources.flatMap(scatter),elapsed:0,heat:!!level.heat,scaleDown:false,scaleImpact:null,scaleProgress:0,
+ return {phase:'play',pins:new Set(),bodies:level.sources.flatMap(scatter),elapsed:0,heat:!!level.heat,scaleDown:false,bridgeStart:null,bridgeProgress:0,scaleImpact:null,scaleProgress:0,
   collected:0,losses:0,spentWater:0,quiet:0,message:'',events:[],lastPull:null};
 }
+export function pinBlockMessage(level,state,id){
+ const before=level.interlock?.[id];
+ if(!before||state.pins.has(before))return '';
+ return before==='bottom'?'중간 핀은 아래쪽 고리가 잡고 있어요. 아래쪽 핀부터 빼세요.':'금화 핀은 중간 고리가 잡고 있어요. 중간 핀을 먼저 빼세요.';
+}
+
 export function pullPin(level,state,id){
  const pin=level.pins.find(p=>p.id===id);
  if(!pin||state.phase!=='play'||state.pins.has(id))return false;
+ const blocked=pinBlockMessage(level,state,id);if(blocked){state.message=blocked;return false;}
  state.pins.add(id);state.lastPull=id;state.quiet=0;
  if(pin.groups)for(const b of state.bodies)if(pin.groups.includes(b.group))b.falling=true;
- state.message=({gold:'금화가 굴러가기 시작했어요.',water:'물방울이 불을 향해 내려가고 있어요.',route:'다리가 펼쳐졌어요!',weight:'추가 저울로 떨어져요.',exit:'보물병 입구가 열렸어요.'})[pin.kind];
+ if(id==='route')state.bridgeStart=state.elapsed;
+ state.message=({gold:'금화가 굴러가기 시작했어요.',water:'물방울이 불을 향해 내려가고 있어요.',route:'고정핀이 빠져 나무 다리가 내려와요.',weight:'추가 저울로 떨어져요.',exit:'보물병 입구가 열렸어요.'})[pin.kind];
  return true;
 }
 const clamp=(a,lo,hi)=>Math.max(lo,Math.min(hi,a));
@@ -135,6 +158,10 @@ function dispose(s,b,type){b.active=false;s.events.push({type,x:b.x,y:b.y});}
 export function stepPin(level,s){
  if(s.phase!=='play')return;
  s.elapsed+=STEP;
+ if(s.bridgeStart!==null&&s.bridgeProgress<1){
+  s.bridgeProgress=Math.min(1,(s.elapsed-s.bridgeStart)/.47);
+  if(s.bridgeProgress===1){s.events.push({type:'latch',x:69,y:161});s.message='다리가 받침에 닿아 위쪽 길이 열렸어요.';}
+ }
  if(s.scaleImpact!==null&&!s.scaleDown){
   s.scaleProgress=Math.min(1,(s.elapsed-s.scaleImpact)/.46);
   if(s.scaleProgress>=1){
@@ -144,7 +171,7 @@ export function stepPin(level,s){
  }
  const active=s.bodies.filter(b=>b.active);
  const walls=level.geometry,closed=level.pins.filter(p=>!s.pins.has(p.id)&&p.kind!=='route');
- const bridge=s.pins.has('route')?level.deck||[]:[];
+ const bridge=level.deck?level.deck.slice(s.bridgeProgress===1?0:level.deck.indexOf(level.bridgePivot)+1):[];
  for(const b of active){
   b.prevX=b.x;b.prevY=b.y;b.previousAngle=b.angle;b.contact=false;
   b.vy=Math.min(448,b.vy+540*STEP);b.vx*=.999;b.x+=b.vx*STEP;b.y+=b.vy*STEP;

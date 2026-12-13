@@ -7,6 +7,7 @@ const script=[
  [['route',.4],['gold',.9]],
  [['gold',.4],['weight',2.9]],
  [['right',.4],['water',.9],['gold',2.65],['exit',5.1]],
+ [['bottom',.4],['middle',.95],['gold',1.65]],
 ];
 const time=(l,s,n)=>{for(let i=0;i<Math.round(n/STEP)&&s.phase==='play';i++)stepPin(l,s);};
 function sim(idx,moves,end=16){
@@ -17,8 +18,8 @@ function sim(idx,moves,end=16){
  }
  return s;
 }
-test('each of five distinct layouts physically delivers every coin with three timings',()=>{
- assert.equal(new Set(levels.map(l=>l.paths[0].length+':'+l.paths[0][0].join(','))).size,5);
+test('each of six distinct layouts physically delivers every coin with three timings',()=>{
+ assert.equal(new Set(levels.map(l=>l.paths[0].length+':'+l.paths[0][0].join(','))).size,6);
  for(const [idx,l] of levels.entries())for(const factor of [1,1.27,1.72]){
   const s=sim(idx,script[idx].map(([id,t])=>[id,t*factor]),22);
   assert.equal(s.phase,'won',l.name+': '+s.message);
@@ -81,4 +82,44 @@ test('scale impact alone does not open the latch; the loaded beam must finish mo
  assert.notEqual(s.scaleImpact,null);assert.equal(s.scaleDown,false);
  time(l,s,.20);assert.ok(s.scaleProgress>.25&&s.scaleProgress<.8);assert.equal(s.scaleDown,false);
  time(l,s,.35);assert.equal(s.scaleDown,true);assert.equal(s.scaleProgress,1);assert.ok(s.events.some(e=>e.type==='latch'));
+});
+
+
+test('drop stage interlocks wrong order and flies across a real gap under continued momentum',()=>{
+ const l=levels[5],s=initialPin(l);
+ assert.equal(pullPin(l,s,'gold'),false);
+ assert.equal(pullPin(l,s,'middle'),false);
+ assert.equal(s.pins.size,0);
+ assert.match(s.message,/아래쪽/);
+ assert.ok(pullPin(l,s,'bottom'));
+ assert.equal(pullPin(l,s,'gold'),false);
+ assert.equal(s.pins.has('gold'),false);
+ assert.ok(pullPin(l,s,'middle'));
+ assert.ok(pullPin(l,s,'gold'));
+ let airborne=0;
+ for(let i=0;i<1600&&s.phase==='play';i++){
+  stepPin(l,s);
+  if(s.bodies.some(b=>b.active&&b.x>187&&b.x<197&&b.y<335&&b.vx>65&&!b.contact))airborne++;
+ }
+ assert.ok(airborne>0,'gold is airborne across the gap with carried horizontal speed');
+ assert.equal(s.phase,'won');
+ assert.equal(s.collected,l.coins);
+ // Start just beyond the lip with no horizontal motion: gravity alone from here falls short.
+ const slow={...l,coins:1,sources:[{id:'gold',kind:'gold',count:1,x:183,y:313,cols:1,spacing:9}]};
+ const d=initialPin(slow);
+ for(const p of ['bottom','middle','gold'])assert.ok(pullPin(slow,d,p));
+ time(slow,d,5);
+ assert.equal(d.phase,'lost');
+ assert.equal(d.collected,0);
+});
+
+test('a pinned bridge sends coins underneath; removing its pin starts a visible, timed deployment',()=>{
+ const l=levels[2],s=initialPin(l);
+ assert.equal(s.bridgeProgress,0);assert.ok(l.bridgePivot);
+ assert.ok(pullPin(l,s,'route'));
+ time(l,s,.18);
+ assert.ok(s.bridgeProgress>0&&s.bridgeProgress<1);
+ time(l,s,.42);assert.equal(s.bridgeProgress,1);
+ assert.equal(sim(2,[['gold',.35]]).phase,'lost');
+ assert.equal(sim(2,[['route',.35],['gold',1.1]]).phase,'won');
 });
