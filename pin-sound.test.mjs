@@ -3,7 +3,7 @@ import {createPinSound} from './pin-sound.mjs';
 test('game touch initializes sound, objects trigger different sounds, and mute stops them',()=>{
  let ctx; const notes=[];
  const param=()=>({setValueAtTime(){},exponentialRampToValueAtTime(){},setTargetAtTime(){}});
- const node=(type)=>({gain:param(),frequency:param(),connect(){},start(){notes.push(type)},stop(){}});
+ const node=(type)=>({gain:param(),frequency:param(),Q:param(),connect(){},start(){notes.push(type)},stop(){}});
  class Mock {
   constructor(){ctx=this;this.currentTime=1;this.sampleRate=100;this.state='running';}
   createGain(){return node('gain');}createOscillator(){return node('tone');}
