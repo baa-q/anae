@@ -1,5 +1,5 @@
 import {sceneArt} from './pin-scene-art.mjs?v=8';
-import {artDefs,flame} from './pin-art.mjs?v=6';
+import {artDefs,flame} from './pin-art.mjs?v=21';
 const line=s=>'M'+s.x1+' '+s.y1+'L'+s.x2+' '+s.y2;
 const cavities=[
  ['M55 56Q85 39 119 56V141L133 181L153 210L182 237L220 251Q292 260 286 321L274 350L243 358L212 337L166 314L126 284L92 243L68 195L55 140Z'],
@@ -22,8 +22,24 @@ function jar(){return `<g class="pin-jar">
  </g>`;}
 function weightScene(scale,lock){
  if(!scale)return '';
- return `<g id="pin-scale"><path d="M258 183v48M239 231h40" stroke="#663746" stroke-width="7" stroke-linecap="round"/><path d="M258 183v46M241 229h36" stroke="#ffd48f" stroke-width="4" stroke-linecap="round"/><g class="pin-scale-lever"><path d="M228 180q12-8 30 0 22-9 30 0" fill="none" stroke="#e5a15e" stroke-width="5" stroke-linecap="round"/><ellipse cx="257" cy="182" rx="25" ry="5" fill="#ab6745" stroke="#ffe0a0" stroke-width="2"/><path d="M233 183q23 15 48 0" fill="#edae61"/></g><path class="pin-weight-ghost" d="M246 168l7-4 9 3 4 8-5 7-12 1-5-6z" fill="url(#pin-stone)"/></g>
- <path id="pin-weight-lock" d="${line(lock)}" stroke="#e4aa69" stroke-width="8" stroke-linecap="round"/><path class="pin-lock-light" d="${line(lock)}" stroke="#ffe2ad" stroke-width="2" stroke-linecap="round"/>`;}
+ const pan=(x)=>`<path d="M${x-5} 171l-14 17m24-17 14 17" fill="none" stroke="#fce1a3" stroke-width="1.35"/>
+ <ellipse cx="${x}" cy="187" rx="19" ry="4" fill="#885046" stroke="#ffd58c" stroke-width="1.6"/>
+ <path d="M${x-19} 188q19 15 38 0" fill="url(#pin-brass)"/>`;
+ return `<g id="pin-scale">
+ <path d="M282 165v65m-21 1h42" stroke="#673a48" stroke-width="8" stroke-linecap="round"/>
+ <path d="M282 167v60m-18 1h36" stroke="#ffc87c" stroke-width="4" stroke-linecap="round"/>
+ <path id="pin-scale-link-shadow" d="M112 244 191 228 305 179" fill="none" stroke="#432f46" stroke-width="3.2"/>
+ <path id="pin-scale-link" d="M112 244 191 228 305 179" fill="none" stroke="#fac281" stroke-width="1.35"/>
+ <g id="pin-scale-arm">
+  <path d="M251 170Q267 163 282 173Q296 163 309 170" fill="none" stroke="#a45c4b" stroke-width="6" stroke-linecap="round"/>
+  <path d="M251 169Q267 162 282 172Q296 162 309 169" fill="none" stroke="#ffda97" stroke-width="2.7" stroke-linecap="round"/>
+  ${pan(257)}${pan(307)}
+  <g id="pin-seated-weight" opacity="0" transform="translate(255 174)">${cargoArt.weight}</g>
+ </g>
+ <circle cx="282" cy="173" r="5.2" fill="#a65b44" stroke="#ffe3a5" stroke-width="1.6"/>
+ <circle cx="282" cy="172.5" r="1.55" fill="#fae595"/>
+ </g>
+ <g id="pin-latch"><path d="${line(lock)}" stroke="#ae724e" stroke-width="8" stroke-linecap="round"/><path d="${line(lock)}" stroke="#ffe2ad" stroke-width="2.3" stroke-linecap="round"/></g>`;}
 export function boardArt(level,idx,{backdrop=true}={}){
  const rim=rims[idx], tubes=cavities[idx];
  const rails=level.rails.map(({svg})=>`<path d="${svg}" fill="none" stroke="#492e44" stroke-opacity=".74" stroke-width="15"/><path d="${svg}" fill="none" stroke="url(#pin-rail)" stroke-width="10.5"/><path transform="translate(0 -2)" d="${svg}" fill="none" stroke="#fff1d6" stroke-opacity=".67" stroke-width="2.2"/>`).join('');
@@ -33,6 +49,7 @@ export function boardArt(level,idx,{backdrop=true}={}){
  <linearGradient id="pin-glass" x1="0" x2="1" y1="0" y2=".76"><stop stop-color="#b6f3ff" stop-opacity=".67"/><stop offset=".25" stop-color="#74b3ef" stop-opacity=".41"/><stop offset=".59" stop-color="#399bc4" stop-opacity=".35"/><stop offset=".89" stop-color="#95e7ee" stop-opacity=".64"/><stop offset="1" stop-color="#f9ffff" stop-opacity=".78"/></linearGradient>
  <linearGradient id="pin-rim-blue" x2="0" y2="1"><stop stop-color="#d1b9ff"/><stop offset=".55" stop-color="#8c6adb"/><stop offset="1" stop-color="#4e4594"/></linearGradient>
  <radialGradient id="pin-gold-face" cx=".35" cy=".26" r=".81"><stop stop-color="#fff2a3"/><stop offset=".58" stop-color="#ffd058"/><stop offset="1" stop-color="#f19b28"/></radialGradient>
+ <linearGradient id="pin-brass" x2=".22" y2="1"><stop stop-color="#ffe899"/><stop offset=".55" stop-color="#e9a64f"/><stop offset="1" stop-color="#a85640"/></linearGradient>
  <radialGradient id="pin-stone" cx=".27" cy=".21" r=".85"><stop stop-color="#9da5b5"/><stop offset=".54" stop-color="#5f6a82"/><stop offset="1" stop-color="#363b54"/></radialGradient>
  <linearGradient id="pin-pin" x2="0" y2="1"><stop stop-color="#e5fdff"/><stop offset=".26" stop-color="#82e2ff"/><stop offset=".6" stop-color="#50bafa"/><stop offset="1" stop-color="#307ac5"/></linearGradient>
  <linearGradient id="pin-ring" x2=".83" y2="1"><stop stop-color="#d8fbff"/><stop offset=".23" stop-color="#8fe7ff"/><stop offset=".64" stop-color="#55bfff"/><stop offset="1" stop-color="#2263b1"/></linearGradient>
@@ -65,6 +82,6 @@ export function boardArt(level,idx,{backdrop=true}={}){
 }
 export const cargoArt={
  gold:'<circle r="4.6" fill="#cc7951"/><ellipse cy="-.36" rx="4.18" ry="4.05" fill="url(#pin-gold-face)" stroke="#fff1a5" stroke-width=".66"/><circle cy="-.36" r="2.6" fill="none" stroke="#d49734" stroke-width=".55"/><path d="M-.1-2.6.6-1l1.5.6-1.5.6-.7 1.5-.7-1.5-1.5-.6 1.5-.6Z" fill="#fff0a0"/>',
- water:'<path d="M0-4.8Q-4.5 0-3.3 2.5a3.7 3.7 0 0 0 6.6 0Q4.5 0 0-4.8Z" fill="#7dd6fa" stroke="#d7faff" stroke-width=".8"/><path d="M-1-2.1Q-2.6-.4-2.3 1" fill="none" stroke="#fff" stroke-width=".8" stroke-linecap="round"/>',
+ water:'<path d="M0-4.8Q-4.5 0-3.3 2.5a3.7 3.7 0 0 0 6.6 0Q4.5 0 0-4.8Z" fill="#58c7ed" stroke="#d7faff" stroke-width=".8"/><path d="M-1-2.1Q-2.6-.4-2.3 1" fill="none" stroke="#fff" stroke-width=".8" stroke-linecap="round"/>',
  weight:'<path d="M-7-11 4-12l7 6 2 10-7 7-12 1-7-9 1-8z" fill="url(#pin-stone)" stroke="#454561" stroke-width="1.2"/><path d="m-7-10 5 5 8 1 5-2m-13 1-4 6-6 1m6-1 5 7 7 2" fill="none" stroke="#606d85" stroke-width="1.1"/>'
 };

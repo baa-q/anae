@@ -95,7 +95,7 @@ function scatter(source){
  });
 }
 export function initialPin(level=levels[0]){
- return {phase:'play',pins:new Set(),bodies:level.sources.flatMap(scatter),elapsed:0,heat:!!level.heat,scaleDown:false,
+ return {phase:'play',pins:new Set(),bodies:level.sources.flatMap(scatter),elapsed:0,heat:!!level.heat,scaleDown:false,scaleImpact:null,scaleProgress:0,
   collected:0,losses:0,spentWater:0,quiet:0,message:'',events:[],lastPull:null};
 }
 export function pullPin(level,state,id){
@@ -135,6 +135,13 @@ function dispose(s,b,type){b.active=false;s.events.push({type,x:b.x,y:b.y});}
 export function stepPin(level,s){
  if(s.phase!=='play')return;
  s.elapsed+=STEP;
+ if(s.scaleImpact!==null&&!s.scaleDown){
+  s.scaleProgress=Math.min(1,(s.elapsed-s.scaleImpact)/.46);
+  if(s.scaleProgress>=1){
+   s.scaleDown=true;s.events.push({type:'latch',x:130,y:242});
+   s.message='저울이 기울어 잠금쇠가 빠졌어요!';
+  }
+ }
  const active=s.bodies.filter(b=>b.active);
  const walls=level.geometry,closed=level.pins.filter(p=>!s.pins.has(p.id)&&p.kind!=='route');
  const bridge=s.pins.has('route')?level.deck||[]:[];
@@ -153,12 +160,16 @@ export function stepPin(level,s){
  for(const b of active){
   b.angle+=b.vx*STEP/(b.r*1.8);
   if(b.kind==='weight'){
-   if(inBox(b,level.scale)){dispose(s,b,'scale');s.scaleDown=true;s.message='추가 저울에 닿아 통 바닥이 열렸어요!';}
+   if(inBox(b,level.scale)){dispose(s,b,'scale');s.scaleImpact=s.elapsed;s.message='추가 저울판을 눌렀어요.';}
    else if(b.y>HEIGHT)dispose(s,b,'water');
   }else if(b.kind==='water'){
-   if(s.heat&&inBox(b,level.heat)){
-    dispose(s,b,'steam');s.spentWater++;
-    if(s.spentWater>=3){s.heat=false;s.message='물이 불을 껐어요!';}
+   if(inBox(b,level.heat)){
+    dispose(s,b,s.heat?'steam':'splash');
+    if(s.heat&&++s.spentWater>=3){
+     s.heat=false;s.events.push({type:'quench',x:b.x,y:b.y});
+     s.message='물이 불을 껐어요! 이제 금화를 보내도 돼요.';
+    }
+   
    }else if(b.y>340)dispose(s,b,'water');
   }else if(s.heat&&inBox(b,level.heat)){
    dispose(s,b,'ember');s.losses++;s.phase='lost';s.message='금화가 불에 닿았어요. 안전한 길을 먼저 만들어 보세요.';break;
@@ -173,6 +184,6 @@ export function stepPin(level,s){
  if(s.phase==='play'&&gold.length&&((level.lock&&!s.scaleDown&&gold.every(b=>b.y>level.lock.y1-57))||gold.every(b=>Math.abs(b.vx)+Math.abs(b.vy)<7))){
   s.quiet+=STEP;
   if(s.quiet>.75&&closed.some(p=>p.kind==='exit'))s.message='금화가 모였어요. 아래 출구 핀을 열어 보세요.';
-  else if(s.quiet>.75&&level.lock&&!s.scaleDown)s.message='금화가 받침에 모였어요. 저울을 눌러 바닥을 열어 보세요.';
+  else if(s.quiet>.75&&level.lock&&!s.scaleDown&&s.scaleImpact===null)s.message='금화가 받침에 모였어요. 저울을 눌러 바닥을 열어 보세요.';
  }else s.quiet=0;
 }

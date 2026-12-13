@@ -67,3 +67,18 @@ test('the final exit is a real physical stop and a fresh launch is always stage 
  const l=levels[4];assert.ok(pullPin(l,closed,'exit'));time(l,closed,7);assert.equal(closed.phase,'won');
  const fresh=initialPin();assert.equal(fresh.collected,0);assert.equal(fresh.bodies.length,12);assert.equal(fresh.pins.size,0);
 });
+
+test('water triggers steam before the fire goes out and remaining drops visibly splash',()=>{
+ const s=sim(1,[['water',.3]],6);
+ assert.equal(s.heat,false);
+ assert.equal(s.events.filter(e=>e.type==='steam').length,3);
+ assert.equal(s.events.filter(e=>e.type==='quench').length,1);
+ assert.ok(s.events.some(e=>e.type==='splash'));
+});
+test('scale impact alone does not open the latch; the loaded beam must finish moving',()=>{
+ const l=levels[3],s=initialPin(l);pullPin(l,s,'weight');
+ while(s.scaleImpact===null&&s.elapsed<3)stepPin(l,s);
+ assert.notEqual(s.scaleImpact,null);assert.equal(s.scaleDown,false);
+ time(l,s,.20);assert.ok(s.scaleProgress>.25&&s.scaleProgress<.8);assert.equal(s.scaleDown,false);
+ time(l,s,.35);assert.equal(s.scaleDown,true);assert.equal(s.scaleProgress,1);assert.ok(s.events.some(e=>e.type==='latch'));
+});

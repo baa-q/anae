@@ -54,10 +54,10 @@ export function flame(f){
  <rect x="${f.x+4}" y="${burner}" width="${f.w-8}" height="12" rx="5" fill="#7f5360" stroke="#e5a676" stroke-width="1.5"/>
  <path d="M${f.x+12} ${burner+6}h${f.w-24}" stroke="#e9a275" stroke-opacity=".72" stroke-width="2" stroke-dasharray="4 3"/>
  <g id="pin-fire" transform="translate(${c} ${burner+1})">
- <g class="pin-flame-outer"><path d="M-24-2q-8-10-3-19q1 5 8 6q-5-12 8-25q-2 10 4 13q11-10 11-20q14 12 10 24q5-3 8-10q9 9 4 18q7 0 10-5q3 13-7 19z" fill="url(#pin-flame-outer)" stroke="#d97768" stroke-width="1.1"/>
+ <g id="pin-fire-strength"><g class="pin-flame-outer"><path d="M-24-2q-8-10-3-19q1 5 8 6q-5-12 8-25q-2 10 4 13q11-10 11-20q14 12 10 24q5-3 8-10q9 9 4 18q7 0 10-5q3 13-7 19z" fill="url(#pin-flame-outer)" stroke="#d97768" stroke-width="1.1"/>
  <path class="pin-flame-heart" d="M-15-2q-5-5 2-14q-1 5 3 6q7-5 9-16q7 8 4 14q5-1 9-7q7 12-1 17z" fill="url(#pin-flame-inner)"/></g>
- <g class="pin-embers" fill="#ffe6a0"><circle cx="-15" cy="-38" r="1.7"/><circle cx="18" cy="-35" r="1.3"/><circle cx="10" cy="-46" r="1.25"/></g>
- </g></g>`;
+ <g class="pin-embers" fill="#ffe6a0"><circle cx="-15" cy="-38" r="1.7"/><circle cx="18" cy="-35" r="1.3"/><circle cx="10" cy="-46" r="1.25"/><circle cx="-3" cy="-48" r="1.1"/><circle cx="23" cy="-28" r="1.15"/></g></g>
+ </g><path id="pin-wet-ashes" d="M${c-22} ${burner+3}q12-7 24-2t22-1q-7 7-24 7t-22-4Z" fill="#91cfe5" opacity="0"/></g>`;
 }
 
 export const treasure=`

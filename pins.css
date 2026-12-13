@@ -84,3 +84,11 @@
  .pin-track.is-pulled{animation:none;opacity:0}
  .pin-label.is-unlatched{transition:none}
 }
+
+#pin-fire-strength{transition:transform .23s ease-out;transform-origin:0 0}
+#pin-wet-ashes{transition:opacity .42s .16s}
+#pin-stove.is-cool #pin-wet-ashes{opacity:.8}
+#pin-stove[data-water-hits="1"] #pin-fireglow{opacity:.74}
+#pin-stove[data-water-hits="2"] #pin-fireglow{opacity:.42}
+#pin-stove[data-water-hits="3"] #pin-fireglow{opacity:0}
+@media (prefers-reduced-motion:reduce){#pin-fire-strength,#pin-wet-ashes{transition:none}}
