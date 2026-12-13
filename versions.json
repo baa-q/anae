@@ -1,7 +1,7 @@
 {
-  "site": { "version": "v32", "date": "2026-12-13" },
+  "site": { "version": "v33", "date": "2026-12-13" },
   "bridge": { "version": "v25", "date": "2026-12-13" },
   "pins": { "version": "v27", "date": "2026-12-13" },
   "ice": { "version": "v29", "date": "2026-12-13" },
-  "archer": { "version": "v2", "date": "2026-12-13" }
+  "archer": { "version": "v3", "date": "2026-12-13" }
 }

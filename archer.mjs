@@ -1,10 +1,11 @@
 import * as T from './three.mjs';
-import {fresh,play,step,paths,pads,ally,roadTower,WAVE_COUNT} from './archer-rules.mjs?v=2';
+import {fresh,play,step,paths,pads,ally,roadTower,WAVE_COUNT} from './archer-rules.mjs?v=3';
+import {makeArcherAudio} from './archer-audio.mjs?v=3';
 import {angle,frameTarget,frameSize,followFactor} from './archer-view.mjs?v=2';
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('field'),vr=(x,y,z)=>new T.Vector3(x,y,z);
 const view=new T.OrthographicCamera(-8,8,14,-14,.1,130);
 const target=vr(0,0,-3.25),origin=vr(angle.x,angle.y,angle.z),proj=vr(0,0,0),right=vr(0,0,0),down=vr(0,0,0);
-let s=fresh(),width=390,height=800,renderer=null,ctx=null,moving={x:0,z:0},audio,muted=false,lastSound=0;
+let s=fresh(),width=390,height=800,renderer=null,ctx=null,moving={x:0,z:0};
 try{renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'low-power'});renderer.setClearColor('#729653');renderer.outputColorSpace=T.SRGBColorSpace;}catch{ctx=canvas.getContext('2d');}
 const scene=new T.Scene();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -64,6 +65,17 @@ function gate(){
  return g;
 }
 const gateObject=gate();gateObject.userData.dynamic=true;
+const gateBraces=[new T.Group(),new T.Group()];
+for(const part of gateBraces)gateObject.add(part);
+for(const x of [-.96,.96]){
+ box(gateBraces[0],colors.darkwood,x,.82,.34,.82,.16,.12);
+ box(gateBraces[0],colors.wood,x+Math.sign(x)*.18,.53,.33,.14,.99,.14);
+ box(gateBraces[1],colors.plate,x,1.18,.36,.81,.17,.13);
+ box(gateBraces[1],colors.plate,x,.45,.37,.81,.18,.14);
+ for(const k of [-.26,.26])blob(gateBraces[1],colors.gold,x+k,.45,.435,.058,.057,.035);
+}
+box(gateBraces[1],colors.plate,0,1.13,.25,.82,.25,.095);
+
 {
  const g=new T.Group();scene.add(g);g.position.set(0,0,3.33);shadow(g,0,.09,1.33,.98);
  box(g,colors.stone,0,.58,0,1.55,1.05,1.26);
@@ -87,8 +99,10 @@ function pine(x,z,h){
 for(const [x,z,h] of [[-9,-4,1.2],[-8,-1,.87],[-7,3,1],[-7,5,1.12],[8.4,3,1],[7,5,.95],[9,-2,1.1],[6,-11.9,.89],[-5,-11,1.08],[-7,-11,.85],[9,-10,1.2],[5,-13,.8],[-10,3,1.2],[-9,6,1],[5,7,1.05],[6,8,.67]])pine(x,z,h);
 for(const [x,z] of [[-6.2,-3.6],[5.1,-4],[3.2,-8.8],[-2.5,-10.5],[-7,3.2],[5.6,4],[-4.8,6.1],[7.5,-9],[7,-.5]]){shadow(scene,x,z,.37,.27);blob(scene,colors.stone,x,.14,z,.34,.27,.29);blob(scene,colors.stoneDark,x+.29,.09,z+.09,.18,.16,.17);}
 const padViews=new Map();
+const homeWords={archers:'궁수 추가',tower:'성 앞 초소',gate:'성문 내구도'};
 for(const p of pads){
  const g=new T.Group();g.userData.dynamic=true;scene.add(g);g.position.set(p.x,0,p.z);
+ if(!p.road)g.scale.set(1.19,1,1.12);
  box(g,colors.darkwood,0,.062,0,1.48,.13,1.33);
  const lit=new T.MeshStandardMaterial({color:p.road?'#61785b':'#778375',roughness:.7});box(g,lit,0,.134,0,1.36,.044,1.22);
  for(let i of [-1,1]){box(g,colors.sand,0,.17,i*.56,1.25,.035,.045);box(g,colors.sand,i*.62,.17,0,.045,.035,1.11);}
@@ -96,7 +110,7 @@ for(const p of pads){
  const texture=new T.CanvasTexture(label);texture.colorSpace=T.SRGBColorSpace;
  const printed=new T.Mesh(new T.PlaneGeometry(1.22,1.10),new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
  printed.rotation.x=-Math.PI/2;printed.position.y=.181;g.add(printed);
- const d=document.createElement('span');d.className='landmark';d.hidden=!!renderer;$('markers').append(d);padViews.set(p.id,{d,lit,ink,texture,key:''});
+ const d=document.createElement('span');d.className='landmark'+(p.road?'':' home-pad-label');d.hidden=!!renderer;$('markers').append(d);padViews.set(p.id,{d,lit,ink,texture,key:''});
 }
 function bow(p,x,y,z,m=colors.wood){
  const pts=[];for(let k=0;k<12;k++){const t=(k/11-.5)*Math.PI;pts.push(vr(x+.22*Math.cos(t),y+.38*Math.sin(t),z));}
@@ -199,8 +213,20 @@ function paint3d(t){
  const h=s.hero;hero.position.set(h.x,0,h.z);hero.rotation.y=h.angle;
  animatePerson(hero,t*15,Math.hypot(moving.x,moving.z)>.08);
  const draw=Math.max(0,(h.cd-.20)/.17);hero.userData.arm2.rotation.x=-draw*.74;hero.userData.arm2.position.z=.085+draw*.095;
- for(let i=0;i<3;i++){const a=posts[i];a.visible=i<s.level.archers;if(a.visible){const p=ally(s,i);a.position.set(p.x,0,p.z);a.rotation.y=Math.PI+Math.sin(t*1.8+i)*.25;}}
- for(let i=0;i<2;i++){const a=posts[3+i];a.visible=i<s.level.tower;if(a.visible){const p=ally(s,s.level.archers+i);a.position.set(p.x,0,p.z);a.rotation.y=Math.PI;}}
+ for(let i=0;i<3;i++){
+  const a=posts[i];a.visible=i<s.level.archers;if(!a.visible)continue;
+  const p=ally(s,i),age=(s.elapsed??0)-(s.paidAt.archers??-10);
+  const progress=i===s.level.archers-1&&!reducedMotion?Math.min(1,Math.max(0,age/.68)):1;
+  const x=Math.sign(p.x)*1.12+(p.x-Math.sign(p.x)*1.12)*progress,z=2.03+(p.z-2.03)*progress;
+  a.position.set(x,0,z);a.rotation.y=Math.PI+Math.sin(t*1.8+i)*.25;animatePerson(a,t*17,progress<1);
+ }
+ for(let i=0;i<2;i++){
+  const a=posts[3+i];a.visible=i<s.level.tower;if(!a.visible)continue;
+  const p=ally(s,s.level.archers+i),age=(s.elapsed??0)-(s.paidAt.tower??-10);
+  const grow=i===s.level.tower-1&&!reducedMotion?Math.min(1,Math.max(0,age/.56)):1;
+  a.position.set(p.x,-.72*(1-grow)**2,p.z);a.rotation.y=Math.PI;
+ }
+ for(let i=0;i<gateBraces.length;i++)gateBraces[i].visible=s.level.gate>i;
  for(const p of roadPads){
   const t0=roadTower(s,p.id),g=roadPosts.get(p.id);g.visible=!!t0;
   if(!t0)continue;
@@ -208,7 +234,7 @@ function paint3d(t){
   const newBuild=buildAge>=0&&buildAge<.46;
   g.position.set(t0.x,newBuild&&!reducedMotion?-.28*(1-buildAge/.46):0,t0.z);
   g.userData.grades.forEach((mesh,i)=>mesh.visible=t0.grade>=i+2);
-  const shoot=s.shots.find(a=>a.source==='road'&&Math.abs(a.fromX-t0.x)<.03&&Math.abs(a.fromZ-t0.z)<.03);
+  const shoot=s.shots.find(a=>a.source==='road'&&(a.towerId===p.id||(!a.towerId&&Math.hypot(a.fromX-t0.x,a.fromZ-t0.z)<.22)));
   const u=g.userData.cher;
   if(shoot)u.rotation.y=Math.atan2(shoot.to.x-t0.x,shoot.to.z-t0.z);
   if(!reducedMotion)g.userData.pennant.rotation.y=.15*Math.sin(t*9+t0.x);
@@ -223,7 +249,9 @@ function paint3d(t){
  });
  sync(s.shots,shots,()=>{const g=new T.Group();box(g,colors.wood,0,.0,0,.05,.045,.39);box(g,colors.goldLight,0,0,.18,.09,.065,.1);return g;},(g,a)=>{
   const u=Math.min(1,a.age/a.life),x=a.fromX+(a.to.x-a.fromX)*u,z=a.fromZ+(a.to.z-a.fromZ)*u,hi=a.source==='tower'||a.source==='road'?2.13:1.03;
-  g.position.set(x,hi+(a.to.kind===2?1.13:.6-hi)*u+Math.sin(u*Math.PI)*.38,z);g.rotation.y=Math.atan2(a.to.x-a.fromX,a.to.z-a.fromZ);
+  const spread=(a.spread??0)*2.05*Math.sin(u*Math.PI);
+  const heading=Math.atan2(a.to.x-a.fromX,a.to.z-a.fromZ);
+  g.position.set(x+Math.cos(heading)*spread,hi+((a.to.kind===2?1.13:.6)-hi)*u+Math.sin(u*Math.PI)*(.38+(a.burstIndex??0)*.095),z-Math.sin(heading)*spread);g.rotation.y=heading;
  });
  sync(s.fx,marks,a=>{const m=new T.MeshBasicMaterial({color:{buy:0xffdf67,hit:0xffc785,coin:0xffe48a,damage:0xe0704e}[a.type],transparent:true,depthWrite:false});const g=new T.Mesh(ringGeo,m);g.rotation.x=-Math.PI/2;return g;},(g,a)=>{
   g.position.set(a.x,a.type==='hit'?.49:.10,a.z);g.scale.setScalar(.58+a.age*3.4);g.material.opacity=Math.max(0,.95-a.age*1.7);
@@ -259,21 +287,28 @@ function paint(t,dt){
  if(renderer)paint3d(t);else paint2d();
  for(const p of pads){
   const label=padViews.get(p.id),{d,lit,ink,texture}=label,cost=p.cost[s.level[p.id]],ok=cost!=null&&s.wallet>=cost;
-  const [x,y]=project(p.x,.43,p.z);
+  const [x,y]=project(p.x,p.road?.43:.52,p.z);
+  d.hidden=!!renderer&&(p.road||Math.hypot(s.hero.x-p.x,s.hero.z-p.z)>4.7);
   d.style.left=x.toFixed(1)+'px';d.style.top=y.toFixed(1)+'px';d.classList.toggle('buyable',ok);
-  const caption=p.icon+' '+(cost??'완료');if(d.textContent!==caption)d.textContent=caption;
-  lit.color.set(ok?'#9b984e':p.road?'#587651':'#727f72');
-  if(ink&&label.key!==caption){
-   label.key=caption;ink.clearRect(0,0,192,174);ink.textAlign='center';ink.lineJoin='round';ink.strokeStyle='#253728';ink.lineWidth=8;
-   ink.font='800 59px system-ui';ink.fillStyle='#f7dfa2';ink.fillText(p.icon,96,70);
-   const price=String(cost??'✓');ink.font='900 62px system-ui';ink.strokeText(price,96,142);ink.fillText(price,96,142);texture.needsUpdate=true;
+  const words=p.road?'길목 초소':homeWords[p.id],rank=s.level[p.id]||0;
+  const caption=words+' '+(cost??'완료');
+  const overlay=renderer?words:caption;if(d.textContent!==overlay)d.textContent=overlay;
+  lit.color.set(ok?'#8b864b':p.road?'#526c4d':p.id==='gate'?'#665743':p.id==='tower'?'#525e73':'#496a59');
+  const key=caption+'/'+rank;
+  if(ink&&label.key!==key){
+   label.key=key;ink.clearRect(0,0,192,174);ink.textAlign='center';ink.lineJoin='round';ink.strokeStyle='#18261f';ink.lineWidth=5;
+   ink.font='900 33px system-ui, sans-serif';ink.fillStyle='#fff3bf';ink.strokeText(words,96,45,186);ink.fillText(words,96,45,186);
+   const price=String(cost??'완료');ink.font='950 60px system-ui';ink.strokeText(price,96,113,176);ink.fillText(price,96,113,176);
+   const label2=p.road?(rank?'화살 '+rank+'발':'설치'):(rank?'Lv. '+rank:'');
+   ink.font='850 30px system-ui, sans-serif';ink.fillStyle='#fbdc88';ink.strokeText(label2,96,150,174);ink.fillText(label2,96,150,174);texture.needsUpdate=true;
   }
  }
  const stage=s.wave?(s.hold>0?s.wave+' / '+WAVE_COUNT+' 준비':s.wave+' / '+WAVE_COUNT+' 공격'):'준비';
  const nearest=pads.find(p=>Math.hypot(s.hero.x-p.x,s.hero.z-p.z)<1.28);
  const rank=nearest?s.level[nearest.id]:0;
- const tip=nearest?(nearest.cost[rank]==null?nearest.label+' · 강화 완료':nearest.label+' · '+(rank?'강화 ':'설치 ')+nearest.cost[rank]+'코인'):
-  s.wave>4?'길목을 놓치지 마세요. 설치한 초소도 더 강화할 수 있어요.':'코인을 주워 길목이나 성 앞 발판에 써요.';
+ const cue=nearest?(nearest.road?'화살 '+Math.min(rank+1,3)+'발':{archers:'궁수 +1명',tower:'아군 초소 +1개',gate:'최대 내구도 +5 · 수리 +10'}[nearest.id]):'';
+ const tip=nearest?(nearest.cost[rank]==null?nearest.label+' · 강화 완료'+(nearest.road?' · '+cue:''):(homeWords[nearest.id]??nearest.label)+' · '+cue+' · '+nearest.cost[rank]+'코인'):
+  s.elapsed<7?'드래그로 이동하면 궁수가 알아서 쏴요.':s.wave>3?'여러 길에서 동시에 와요. 길목 초소를 강화하세요.':'코인을 주워 길목이나 성 앞 발판에 써요.';
  if($('tip').textContent!==tip)$('tip').textContent=tip;
  const k=[stage,s.wallet,s.life,s.maxLife].join('/');
  if(k!==uiKey){uiKey=k;$('wave').textContent=stage;$('wallet').textContent=s.wallet;$('hp').textContent=s.life;$('life').max=s.maxLife;$('life').value=s.life;}
@@ -289,15 +324,22 @@ function cover(status){
  $('go').textContent='다시 하기';$('exit').hidden=false;
  $('go').focus({preventScroll:true});
 }
-function unlock(){if(muted)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')audio.resume().catch(()=>{});}catch{}}
-$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'🔇':'🔊';$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',muted?'효과음 켜기':'효과음 끄기');if(!muted)unlock();};
-function sound(e){
- if(!audio||audio.state!=='running'||muted||audio.currentTime-lastSound<.052)return;
- lastSound=audio.currentTime;const t=lastSound+.002;
- const gain=audio.createGain(),o=audio.createOscillator();
- const [freq,end,life,vol]=({coin:[1130,1720,.095,.065],buy:[520,820,.21,.12],hit:[184,103,.09,.041],damage:[115,62,.22,.15]})[e.type];
- o.type=e.type==='coin'?'sine':'triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+life);
- gain.gain.setValueAtTime(vol,t);gain.gain.exponentialRampToValueAtTime(.0002,t+life);o.connect(gain);gain.connect(audio.destination);o.start(t);o.stop(t+life+.015);
+const sfx=makeArcherAudio();
+function unlock(){sfx.unlock();}
+$('sound').onclick=()=>{
+ const muted=sfx.mute(!sfx.muted);$('sound').textContent=muted?'🔇':'🔊';$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',muted?'효과음 켜기':'효과음 끄기');if(!muted)sfx.play('coin');
+};
+let descriptions={},toastUntil=0;
+function checkUpgrades(){
+ for(const p of pads){
+  const rank=s.level[p.id]??0,prev=descriptions[p.id]??0;
+  if(rank>prev){
+   const what=p.road?p.label+' 초소 · 화살 '+rank+'발':{archers:'궁수 한 명 합류!',tower:'성 앞에 새 초소 설치!',gate:'성문 보강 · 최대 내구도 +5'}[p.id];
+   $('upgrade-toast').textContent=what;$('upgrade-toast').hidden=false;toastUntil=s.elapsed+1.65;
+  }
+  descriptions[p.id]=rank;
+ }
+ if(s.elapsed>=toastUntil)$('upgrade-toast').hidden=true;
 }
 const keys=new Set(),vector={x:0,z:0};let touch=null;
 const keyMap={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]};
@@ -307,8 +349,9 @@ function input(){
  vector.x=right.x*x+down.x*z;vector.z=right.z*x+down.z*z;
  return vector;
 }
-window.addEventListener('keydown',e=>{if(s.status==='playing'&&keyMap[e.key]){keys.add(e.key);e.preventDefault();}});
+window.addEventListener('keydown',e=>{if(s.status==='playing'&&keyMap[e.key]){unlock();keys.add(e.key);e.preventDefault();}});
 window.addEventListener('keyup',e=>keys.delete(e.key));
+game.addEventListener('pointerdown',unlock,{capture:true,passive:true});
 canvas.addEventListener('pointerdown',e=>{
  if(s.status!=='playing'||e.button!==0||touch)return;
  unlock();const x=e.clientX,y=e.clientY;touch={id:e.pointerId,x,y,dx:0,dy:0};
@@ -324,16 +367,19 @@ function release(){touch=null;keys.clear();$('stick').hidden=true;$('stick').fir
 for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(touch?.id===e.pointerId)release();});
 window.addEventListener('blur',release);
 document.addEventListener('visibilitychange',release);
-$('go').onclick=()=>{unlock();s=fresh();camFresh=true;seen=0;release();play(s);cover('playing');};
-let last=0,anim=0,seen=0;
+$('go').onclick=()=>{unlock();s=fresh();camFresh=true;seen=0;shotSeen=0;waveSeen=0;descriptions={};toastUntil=0;release();play(s);cover('playing');};
+let last=0,anim=0,seen=0,shotSeen=0,waveSeen=0;
 function frame(now){
  const dt=last?Math.min(.048,(now-last)/1000):0;last=now;
  if(!document.hidden){
   anim+=dt;const before=s.status,d=input();moving={...d};step(s,dt,d);
-  for(const e of s.fx)if(e.id>seen){seen=e.id;sound(e);}
+  for(const e of s.fx)if(e.id>seen){seen=e.id;sfx.play(e.type);}
+  for(const e of s.shots)if(e.id>shotSeen){shotSeen=e.id;if(!e.burstIndex)sfx.play('bow');}
+  if(s.wave>waveSeen&&s.hold===0){waveSeen=s.wave;if(waveSeen>3)sfx.play('wave');}
+  checkUpgrades();
   if(before!==s.status){release();cover(s.status);}
   paint(anim,dt);
  }
  requestAnimationFrame(frame);
 }
-poseCamera();paint(0);requestAnimationFrame(frame);
+play(s);cover('playing');poseCamera();paint(0);requestAnimationFrame(frame);

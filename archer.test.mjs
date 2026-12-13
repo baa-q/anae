@@ -8,7 +8,7 @@ test('the three distinct lanes converge at the gate',()=>{
 test('player movement is bounded and the fence blocks without closing the front entrance',()=>{
  const s=fresh();play(s);s.hero.x=-2;s.hero.z=.68;run(s,12,{x:0,z:-1});assert.ok(s.hero.z>.49);
  const t=fresh();play(t);t.hero.x=0;t.hero.z=.68;run(t,14,{x:0,z:-1});assert.ok(t.hero.z<0);
- assert.equal(blocked(0,4.95),false);
+ for(const pad of pads.filter(p=>!p.road))assert.equal(blocked(pad.x,pad.z),false);
  const q=fresh();play(q);run(q,190,{x:0,z:-1});assert.equal(q.hero.z,-12);
 });
 test('hits occur after a visible arrow flight, not on spawn',()=>{
@@ -29,7 +29,7 @@ test('the gate can still fail, and restarting clears all six plots',()=>{
  const reset=fresh();assert.equal(reset.elapsed,0);assert.equal(reset.life,24);
  assert.deepEqual(pads.map(p=>reset.level[p.id]),[0,0,0,0,0,0]);
 });
-test('road towers fire only down their own route and a tier upgrade changes the actual hit',()=>{
+test('road towers fire one real arrow per tier down their own route',()=>{
  const trial=grade=>{
   const s=fresh();play(s);s.hero.z=5.4;s.level.west=grade;
   spawn(s,0);spawn(s,1);
@@ -37,14 +37,50 @@ test('road towers fire only down their own route and a tier upgrade changes the 
   for(let i=0;i<300&&!s.shots.length;i++)step(s,.012);
   const [shot]=s.shots;
   assert.equal(shot.source,'road');assert.equal(shot.to.id,west.id);
-  const tower=roadTower(s,'west');assert.equal(shot.fromX,tower.x);assert.equal(shot.fromZ,tower.z);
+  const tower=roadTower(s,'west');
+  assert.equal(s.shots.length,grade);
+  assert.deepEqual(s.shots.map(a=>a.burstIndex),Array.from({length:grade},(_,i)=>i));
+  assert.ok(s.shots.every(a=>a.to===west&&a.burstCount===grade&&a.towerId==='west'&&a.power===1&&Math.hypot(a.fromX-tower.x,a.fromZ-tower.z)<=.111));
+  assert.equal(new Set(s.shots.map(a=>a.fromX+','+a.fromZ)).size,grade);
   assert.equal(west.hp,2,'damage waits for arrow flight');
   step(s,.012);assert.equal(west.hp,2);
   for(let i=0;i<35&&west.hp===2;i++)step(s,.012);
   assert.equal(north.hp,2);return west.hp;
  };
  assert.equal(roadTower(fresh(),'west'),null);
- assert.equal(trial(1),1);assert.equal(trial(2),0);
+ assert.equal(trial(1),1);assert.equal(trial(2),0);assert.equal(trial(3),0);
+});
+test('late waves add enemies as well as overlapping lanes, without changing the first three',()=>{
+ const stats=[];
+ for(let wave=1;wave<=WAVE_COUNT;wave++){
+  const s=fresh();play(s);Object.assign(s,{wave,hold:0,life:1e6,maxLife:1e6});
+  s.hero.z=5.4;let launches=0,triple=false,lastClock=0,peak=0,seen=new Set();
+  while(s.wave===wave&&s.status==='playing'){
+   step(s,.026);launches+=s.foes.filter(f=>!seen.has(f.id)).length;
+   peak=Math.max(peak,s.foes.length);triple ||= new Set(s.foes.map(f=>f.lane)).size===3;
+   for(const f of s.foes)seen.add(f.id);
+   if(s.wave===wave)lastClock=s.clock;
+  }
+  stats.push({launches,triple,lastClock,peak});
+ }
+ assert.deepEqual(stats.slice(0,3).map(s=>s.launches),[12,15,17]);
+ assert.ok(stats.slice(3).every((s,i)=>s.triple&&s.peak>=[10,11,12,15][i]&&s.launches>=[25,30,35,45][i]&&s.lastClock<50),JSON.stringify(stats));
+});
+test('rank-three road volley splits across live targets and cannot double-pay a defeated target',()=>{
+ const s=fresh();play(s);s.hero.z=5.4;s.level.west=3;
+ for(let i=0;i<3;i++)spawn(s,0);
+ for(let i=0;i<300&&!s.shots.length;i++)step(s,.012);
+ assert.equal(new Set(s.shots.map(a=>a.to.id)).size,3);
+ const a=fresh();play(a);a.hero.z=5.4;a.level.west=3;spawn(a,0);
+ for(let i=0;i<300&&!a.shots.length;i++)step(a,.012);
+ run(a,15);assert.equal(a.total,1);assert.equal(a.coins.length,2);
+});
+test('road volley waits for enough space under the shot cap',()=>{
+ const s=fresh();play(s);s.hero.z=5.4;s.level.west=3;spawn(s,0);
+ const [f]=s.foes;f.progress=4;Object.assign(f,along(0,4));
+ s.shots=Array.from({length:50},(_,id)=>({id,to:{hp:0},age:0,life:1}));
+ step(s,.026);assert.equal(s.shots.length,50);assert.equal(s.roadNext.west,0);
+ s.shots.pop();step(s,.026);assert.equal(s.shots.length,52);assert.equal(s.shots.filter(a=>a.source==='road').length,3);
 });
 test('a road pad cannot charge twice while the hero remains on it; leaving re-arms it',()=>{
  const s=fresh();play(s);s.wallet=24;

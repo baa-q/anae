@@ -6,9 +6,9 @@ export const paths=[
  [[9.5,-6.8],[6.8,-6.6],[4,-5],[2.45,-3.5],[1.25,-1.8],[0,1.4]]
 ];
 export const pads=[
- {id:'archers',label:'궁수',x:-2.9,z:2.6,cost:[6,12,20],icon:'🏹'},
- {id:'tower',label:'초소',x:2.9,z:2.55,cost:[10,17],icon:'🏰'},
- {id:'gate',label:'성문',x:.0,z:4.95,cost:[8,14],icon:'🛡'},
+ {id:'archers',label:'궁수',x:-2.15,z:2.8,cost:[6,12,20],icon:'🏹'},
+ {id:'tower',label:'초소',x:2.07,z:2.68,cost:[10,17],icon:'🏰'},
+ {id:'gate',label:'성문',x:0,z:4.66,cost:[8,14],icon:'🛡'},
  {id:'west',label:'왼쪽 길목',x:-5.1,z:-4.25,towerX:-5.62,towerZ:-3.28,cost:[8,16,27],icon:'🏹',road:true,lane:0},
  {id:'north',label:'가운데 길목',x:-2.05,z:-8.45,towerX:-2.92,towerZ:-8.8,cost:[8,16,27],icon:'🏹',road:true,lane:1},
  {id:'east',label:'오른쪽 길목',x:5.65,z:-3.75,towerX:6.3,towerZ:-2.9,cost:[8,16,27],icon:'🏹',road:true,lane:2}
@@ -22,10 +22,10 @@ const waves=[
  ['1 1 1 0 2 1 0 2 1 0 2 1',21.8],
  ['0 02 0 b 2 a 0 21 0 2 c 0 1',26.6],
  ['2 12 c 2 0 b 2 02 a 21 2 c 1 2',28.2],
- ['b 1 02 b 1 a 012 c b 1 B 01 2 1',29.3],
- ['a c 02 a 10 b 02 a 10 A 2 c 02 1 0',30.5],
- ['c a 12 b 2 02 c 10 2 c C 12 a 2 0 2',31.6],
- ['a b c 012 b 02 a c 102 A c B 12 C a b c 012',33.1]
+ ['b 10 02 b1 12 a 012 c0 b2 10 B02 01 2 12',28.6],
+ ['a2 c1 02 a1 10 b02 02 a2 10 A12 20 c1 012 10 02',29.5],
+ ['c0 a2 12 b02 21 02 c01 10 012 c0 C01 12 a12 20 012 21',30.2],
+ ['a12 b02 c01 012 b0 02 a12 c01 102 A12 c0 B02 12 C01 a12 b02 c01 012',31.6]
 ];
 export const WAVE_COUNT=waves.length;
 const plans=waves.map(([pattern,lastAt])=>{
@@ -68,6 +68,23 @@ export function drop(s,x,z,n){
  }
 }
 function cue(s,type,x,z){if(s.fx.length<42)s.fx.push({id:++s.sequence,type,x,z,age:0});}
+const SHOT_CAP=52;
+function shootRoad(s,tower,range){
+ const {x,z,lane,grade,id:towerId}=tower;
+ if(s.shots.length+grade>SHOT_CAP)return false;
+ const fwd={x,z};
+ const candidates=s.foes.filter(f=>f.hp>0&&f.lane===lane&&f.progress>=1.1&&Math.abs(f.x)<=8.55&&f.z>=-12&&distance(fwd,f)<=range);
+ candidates.sort((a,b)=>(distance(fwd,a)-a.progress*.055)-(distance(fwd,b)-b.progress*.055));
+ if(!candidates.length)return false;
+ for(let burstIndex=0;burstIndex<grade;burstIndex++){
+  const to=candidates[burstIndex%candidates.length];
+  const d=distance(fwd,to)||1;
+  const spread=(burstIndex-(grade-1)/2)*.11;
+  const fromX=x+(to.z-z)/d*spread,fromZ=z-(to.x-x)/d*spread;
+  s.shots.push({id:++s.sequence,x:fromX,z:fromZ,fromX,fromZ,to,power:1,source:'road',towerId,burstIndex,burstCount:grade,spread,life:clip(d/14,.095,.33),age:0});
+ }
+ return true;
+}
 function shoot(s,x,z,range,power,source,lane=-1){
  let near=null,score=Infinity;
  for(const f of s.foes){
@@ -77,8 +94,8 @@ function shoot(s,x,z,range,power,source,lane=-1){
   if(f.progress<1.1||f.x<-8.55||f.x>8.55||f.z<-12||d>range)continue;
   const rank=d-f.progress*.055;if(rank<score){near=f;score=rank;}
  }
- if(!near)return false;
- if(s.shots.length<52)s.shots.push({id:++s.sequence,x,z,fromX:x,fromZ:z,to:near,power,source,life:clip(distance({x,z},near)/14,.095,.33),age:0});
+ if(!near||s.shots.length>=SHOT_CAP)return false;
+ s.shots.push({id:++s.sequence,x,z,fromX:x,fromZ:z,to:near,power,source,life:clip(distance({x,z},near)/14,.095,.33),age:0});
  if(source==='hero')s.hero.angle=Math.atan2(near.x-x,near.z-z);
  return true;
 }
@@ -121,7 +138,7 @@ export function step(s,dt,input={x:0,z:0}){
   const a=roadTower(s,p.id);if(!a)continue;
   const i=a.grade-1;
   s.roadNext[p.id]=Math.max(0,(s.roadNext[p.id]??0)-dt);
-  if(s.roadNext[p.id]===0&&shoot(s,a.x,a.z,[4.4,5.1,5.8][i],[1,2,3][i],'road',p.lane))s.roadNext[p.id]=[.82,.66,.47][i];
+  if(s.roadNext[p.id]===0&&shootRoad(s,a,[4.4,5.1,5.8][i]))s.roadNext[p.id]=[.82,.66,.47][i];
  }
  for(const a of s.shots){
   a.age+=dt;if(a.age<a.life)continue;
