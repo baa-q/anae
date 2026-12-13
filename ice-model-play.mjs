@@ -1,7 +1,8 @@
+import {cameraTarget,smoothCamera,pointOnMap} from './ice-follow-camera.mjs?v=15';
 import {workAt,workZones} from './ice-workzones.mjs?v=14';
 import {balance,openForPayment,cashStackSize,contribute} from './ice-model-wallet.mjs?v=12';
 import {direction8,walkFrame,swimFrame,modelLayer} from './ice-model-sprites.mjs?v=12';
-import {riverSvg} from './ice-river-art.mjs?v=11';
+import {riverSvg} from './ice-river-art.mjs?v=15';
 import {SIZE,stations,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,process,pickUpFromCutter,deliver,machines} from './ice-river-rules.mjs?v=14';
 const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
 const el=(name,attrs={},parent)=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent?.append(n);return n;};
@@ -10,13 +11,29 @@ const write=(n,s)=>{s=String(s);if(n.textContent!==s)n.textContent=s;};
 const pos=(n,x,y,s=1,face=1)=>attr(n,'transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s*face} ${s})`);
 const use=(id,parent,attrs={})=>el('use',{href:'#'+id,...attrs},parent);
 const show=(n,on)=>attr(n,'display',on?'inline':'none');
-const map=$('river-map'),stage=$('ice-stage'),panel=$('river-actions'),actors=$('river-actors'),fxLayer=$('river-fx');
+const map=$('river-map'),stage=$('ice-stage'),view=$('ice-camera'),panel=$('river-actions'),actors=$('river-actors'),fxLayer=$('river-fx');
 $('river-art').innerHTML=riverSvg();
 const s=fresh(),fish=species.map((f,i)=>({...f,i,hits:f.hp,back:0,...fishAt(f,0)}));
 let p={...spawn},goal=null,keyDir={},face=1,t=0,last=null,moving=false,nextCast=0,nextCut=0,target=null,build=null,notice='',until=0,fx=[],cast=null,lastDisplay='';
 let gesture=null,heading=0,stride=0,rodFire=-3,beltMoved=-3;
 const stick=$('river-stick'),knob=stick.querySelector('i');
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let camera=null,sceneRect=null,viewport=null,lastCamera='';
+function measureCamera(){
+ const sc=stage.getBoundingClientRect(),vp=$('ice').getBoundingClientRect();
+ if(!sc.width||!sc.height||!vp.width||!vp.height)return;
+ sceneRect={x:sc.left-vp.left,y:sc.top-vp.top,w:sc.width,h:sc.height};
+ viewport={w:vp.width,h:vp.height};camera=null;
+}
+function followCamera(dt){
+ if(!sceneRect||!viewport)return;
+ const goal=cameraTarget(p,sceneRect,viewport);
+ camera=reduce?goal:smoothCamera(camera,goal,dt);
+ const css=`translate(${camera.x.toFixed(2)}px,${camera.y.toFixed(2)}px) scale(${camera.zoom})`;
+ if(lastCamera!==css){view.style.transform=css;lastCamera=css;}
+}
+new ResizeObserver(()=>{measureCamera();followCamera(0);}).observe($('ice'));
+measureCamera();followCamera(0);
 const always=(f)=>f.i!==5||s.bought.rod;
 const schools=fish.map(f=>{
  const g=el('g',{'data-fish':f.i},actors);
@@ -95,6 +112,13 @@ function addFx(x,y,text,color='#fbffca',sprite=null,from=null,to=null){
  else{const m=el('text',{y:-17,'text-anchor':'middle','font-size':18,'font-weight':900,fill:color,stroke:'#243645','stroke-width':3,'paint-order':'stroke'},g);m.textContent=text;}
  fx.push({g,born:t,x,y,from,to});
 }
+function splash(x,y){
+ if(reduce)return;
+ const g=el('g',{},fxLayer);
+ const ripple=el('ellipse',{rx:10,ry:6,fill:'none',stroke:'#c3f8ff','stroke-width':2.4},g);
+ const droplets=Array.from({length:5},(_,i)=>el('circle',{r:1.9+i%2,fill:'#d8fcff'},g));
+ fx.push({g,born:t,x,y,ripple,droplets});
+}
 function nearestFish(){
  const reachable=fish.filter(f=>always(f)&&!f.back&&dist(f,p)<=112);
  reachable.sort((a,b)=>dist(a,p)-dist(b,p));
@@ -112,7 +136,7 @@ function rodCycle(){
   say('잡았어요! 등에 싣고 손질대로 가요.',1.1);
  }
 }
-function addsFrom(from,to){addFx(0,0,'',undefined,'river-prey',{x:from.x,y:from.y},{x:to.x,y:to.y-18});addFx(to.x,to.y,'+1','#ffed9c');}
+function addsFrom(from,to){splash(from.x,from.y);addFx(0,0,'',undefined,'river-prey',{x:from.x,y:from.y},{x:to.x,y:to.y-18});addFx(to.x,to.y,'+1','#ffed9c');}
 function dock(){
  const at=stations.rod;
  if(s.bought.rod&&!s.bought.belt&&s.dock.length&&dist(p,at)<at.r+8){
@@ -237,7 +261,13 @@ function render(){
  for(let i=fx.length-1;i>=0;i--){
   const o=fx[i],d=(t-o.born)/(o.from?.33:.8);
   if(d>=1){o.g.remove();fx.splice(i,1);continue;}
-  if(o.from)pos(o.g,o.from.x+(o.to.x-o.from.x)*d,o.from.y+(o.to.y-o.from.y)*d-(reduce?0:Math.sin(d*Math.PI)*27),.38+.10*d);
+  if(o.ripple){
+   pos(o.g,o.x,o.y);
+   attr(o.ripple,'rx',10+d*27);attr(o.ripple,'ry',6+d*14);
+   o.droplets.forEach((drop,i)=>{
+    attr(drop,'cx',(i-2)*d*13);attr(drop,'cy',-Math.sin(d*Math.PI)*(20+i*3)+d*6);
+   });
+  }else if(o.from)pos(o.g,o.from.x+(o.to.x-o.from.x)*d,o.from.y+(o.to.y-o.from.y)*d-(reduce?0:Math.sin(d*Math.PI)*27),.38+.10*d);
   else pos(o.g,o.x,o.y-(reduce?0:37*d),1);
   attr(o.g,'opacity',1-Math.max(0,(d-.68)/.32));
  }
@@ -246,7 +276,7 @@ function render(){
 const moves={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
 window.addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(moves[k]&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();keyDir[k]=moves[k];goal=null;}});
 window.addEventListener('keyup',e=>delete keyDir[e.key.length===1?e.key.toLowerCase():e.key]);
-function world(e){const r=map.getBoundingClientRect();return snap((e.clientX-r.left)*SIZE.w/r.width,(e.clientY-r.top)*SIZE.h/r.height);}
+function world(e){const hit=pointOnMap(e.clientX,e.clientY,map.getBoundingClientRect());return snap(hit.x,hit.y);}
 $('ice').addEventListener('pointerdown',e=>{
  if(e.button!==0||gesture||e.target.closest('a,button,.ice-guidance,.ice-hud,.ice-title'))return;
  const landmark=e.target.closest('[data-plot],[data-world-id],[data-fish]');
@@ -284,6 +314,6 @@ function frame(now){
  if(moving){heading=direction8(p.x-old.x,p.y-old.y,heading);stride+=step;}
  if(Math.abs(old.x-p.x)>.18)face=old.x>p.x?-1:1;
  for(const f of fish)if(f.back&&t>=f.back)f.back=0;
- perform();render();requestAnimationFrame(frame);
+ perform();render();followCamera(dt);requestAnimationFrame(frame);
 }
 render();requestAnimationFrame(frame);
