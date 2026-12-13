@@ -263,7 +263,7 @@ function start(idx){
  if(phase==='won'&&levelIndex===levels.length-1&&idx===0)metrics.replay();
  else if((phase==='won'||phase==='lost')&&idx===levelIndex)metrics.retry(idx+1);
  metrics.attempt(idx+1);prepare(idx);phaseTo('playing');tapTone(280,.09);}
-function splash(){prepare(0);phaseTo('ready');panelCopy('01 / 03　·　해안 다리','','라스트워',['병정마다 앞으로 한 발씩 쏴요.','적과 장애물은 쏴서 없애거나, 옆으로 피하세요.'],'바로 출전','손가락 좌우 드래그 · 키보드 ← →',()=>start(0));}
+function splash(){prepare(0);phaseTo('ready');panelCopy('01 / 03　·　해안 다리','','철교 돌파',['병정마다 앞으로 한 발씩 쏴요.','적과 장애물은 쏴서 없애거나, 옆으로 피하세요.'],'바로 출전','손가락 좌우 드래그 · 키보드 ← →',()=>start(0));}
 function outcome(win,cause){
  const reason=duel?.outcome==='draw'?'draw':cause;
  if(win){metrics.clear(levelIndex+1);if(levelIndex===levels.length-1)metrics.finish();}

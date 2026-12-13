@@ -1,26 +1,26 @@
 {
   "site": {
-    "version": "v42",
+    "version": "v43",
     "date": "2026-12-13"
   },
   "bridge": {
-    "version": "v26",
+    "version": "v27",
     "date": "2026-12-13"
   },
   "pins": {
-    "version": "v28",
+    "version": "v29",
     "date": "2026-12-13"
   },
   "ice": {
-    "version": "v30",
+    "version": "v31",
     "date": "2026-12-13"
   },
   "archer": {
-    "version": "v6",
+    "version": "v7",
     "date": "2026-12-13"
   },
   "house": {
-    "version": "v5",
+    "version": "v6",
     "date": "2026-12-13"
   }
 }
