@@ -1,30 +1,102 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROOMS,ITEMS,freshHouse,chooseHouse,settleHouse,continueHouse} from './house-rules.mjs';
+
+const byStage=[
+ ['wind','window','window',{tape:'tape'}],
+ ['chair','wedge','chair-ok',{cushion:'chair-cushion'}],
+ ['damp','paint','paint',{paper:'mold',news:'news'}],
+ ['leak','roof','roof',{paint:'wash',paper:'mold'}],
+ ['floor','plank','floor-ok',{rug:'floor-rug',glue:'floor-glue'}],
+ ['sink','gasket','sink-ok',{bowl:'sink-bowl',towel:'sink-towel'}],
+ ['hearth','vent','hearth-ok',{logs:'hearth-logs',broom:'hearth-broom'}],
+ ['curtain','sheer','curtain-ok',{blackout:'curtain-blackout',screen:'curtain-screen'}],
+ ['rug','flatmat','rug-ok',{rug:'rug-thick',smallmat:'rug-slip'}],
+ ['lamp','deskLamp','lamp-ok',{pendant:'lamp-pendant',candle:'lamp-candle'}]
+];
 const act=(s,id)=>settleHouse(chooseHouse(s,id));
-test('the visible choices increase from two to three with one explanation per choice',()=>{
- assert.deepEqual(ROOMS.map(r=>r.targets.length),[2,3,3]);
- for(const r of ROOMS){assert.ok(r.targets.includes(r.correct));for(const id of r.targets){assert.ok(ITEMS[id]);if(id!==r.correct)assert.ok(r.misses[id]?.text);}}
-});
-test('tape is briefly tried but does not repair the window; a retry stays in the same room',()=>{
- const start=freshHouse(),tape=chooseHouse(start,'tape');
- assert.equal(tape.result.fx,'tape');assert.equal(chooseHouse(tape,'window'),tape);
- const fail=settleHouse(tape);assert.equal(fail.phase,'miss');
- const retry=continueHouse(fail);assert.equal(retry.room,0);assert.equal(retry.selected,null);
- assert.equal(continueHouse(act(retry,'window')).room,1);
-});
-test('decorating a damp wall fails, and the previous answer fails when the roof is leaking',()=>{
- let s=continueHouse(act(freshHouse(),'window'));
- for(const [bad,outcome] of [['paper','mold'],['news','news']]){
-  const failed=act(s,bad);assert.equal(failed.result.fx,outcome);s=continueHouse(failed);
+const startStage=i=>byStage.slice(0,i).reduce((s,[,right])=>continueHouse(act(s,right)),freshHouse());
+
+test('ten scenes keep fixed order, clues, and one result for every visible remedy',()=>{
+ assert.deepEqual(ROOMS.map(r=>r.id),byStage.map(([id])=>id));
+ assert.deepEqual(ROOMS.map(r=>r.targets.length),[2,2,3,3,3,3,3,3,3,3]);
+ for(const [i,[id,right,fx,wrongs]] of byStage.entries()){
+  const room=ROOMS[i];
+  assert.equal(room.id,id);
+  assert.equal(room.correct,right);
+  assert.ok(room.prompt && room.clue);
+  assert.equal(room.success.fx,fx);
+  assert.ok(room.success.text);
+  assert.deepEqual(new Set(room.targets),new Set([right,...Object.keys(wrongs)]));
+  for(const option of room.targets){
+   assert.equal(ITEMS[option].id,option);
+   assert.ok(ITEMS[option].label);
+  }
+  assert.deepEqual(Object.fromEntries(Object.entries(room.misses).map(([k,v])=>[k,v.fx])),wrongs);
+  const explanations=[room.success,...Object.values(room.misses)].map(r=>r.text);
+  assert.ok(explanations.every(Boolean));
+  assert.equal(new Set(explanations).size,room.targets.length);
  }
- s=continueHouse(act(s,'paint'));assert.equal(s.room,2);
- assert.equal(act(s,'paint').result.fx,'wash');
- assert.equal(act(s,'roof').phase,'clear');
 });
-test('invalid, repeated and premature inputs cannot advance; completion resets on replay',()=>{
- let s=freshHouse();assert.equal(continueHouse(s),s);assert.equal(chooseHouse(s,'roof'),s);
- for(const answer of ['window','paint','roof'])s=continueHouse(act(s,answer));
- assert.equal(s.phase,'finished');assert.equal(continueHouse(s),s);
- assert.equal(chooseHouse(s,'roof'),s);assert.equal(freshHouse().room,0);assert.equal(freshHouse().wrong,0);
+
+test('every wrong remedy can be retried immediately without advancing; rapid inputs are ignored during feedback',()=>{
+ for(const [i,[,right,,wrongs]] of byStage.entries()){
+  let s=startStage(i);
+  for(const [bad,fx] of Object.entries(wrongs)){
+   const playing=chooseHouse(s,bad);
+   assert.equal(playing.phase,'show');
+   assert.equal(playing.result.correct,false);
+   assert.equal(playing.result.fx,fx);
+   assert.equal(playing.wrong,s.wrong+1);
+   assert.equal(chooseHouse(playing,right),playing);
+   assert.equal(chooseHouse(playing,bad),playing);
+   const settled=settleHouse(playing);
+   assert.equal(settled.phase,'miss');
+   assert.deepEqual(continueHouse(playing),continueHouse(settled));
+   const retried=continueHouse(playing);
+   assert.equal(retried.room,i);assert.equal(retried.phase,'choose');
+   assert.equal(retried.selected,null);assert.equal(retried.result,null);
+   assert.equal(retried.wrong,playing.wrong);
+   assert.equal(retried.fixed,s.fixed);
+   assert.equal(continueHouse(retried),retried);
+   assert.equal(settleHouse(retried),retried);
+   s=retried;
+  }
+ }
+});
+
+test('a successful animation must settle before Next; every room advances exactly once and replay is fresh',()=>{
+ let s=freshHouse();
+ assert.equal(continueHouse(s),s);
+ assert.equal(chooseHouse(s,'roof'),s);
+ for(const [i,[,right,fx]] of byStage.entries()){
+  assert.equal(s.room,i);
+  const showing=chooseHouse(s,right);
+  assert.equal(showing.phase,'show');assert.equal(showing.result.fx,fx);assert.equal(showing.result.correct,true);
+  assert.equal(continueHouse(showing),showing);
+  assert.equal(chooseHouse(showing,right),showing);
+  const settled=settleHouse(showing);assert.equal(settled.phase,'clear');
+  assert.deepEqual(showing.fixed,byStage.slice(0,i).map(([id])=>id));
+  assert.deepEqual(settled.fixed,byStage.slice(0,i+1).map(([id])=>id));
+  assert.ok(Object.isFrozen(settled.fixed));
+  assert.equal(settleHouse(settled),settled);
+  s=continueHouse(settled);
+  assert.equal(continueHouse(s),s);
+  assert.equal(s.wrong,0);
+ }
+ assert.equal(s.phase,'finished');assert.equal(s.room,9);
+ assert.equal(chooseHouse(s,'roof'),s);
+ assert.deepEqual(freshHouse(),{room:0,phase:'choose',selected:null,wrong:0,result:null,fixed:[]});
+ assert.notEqual(freshHouse().fixed,freshHouse().fixed);
+});
+
+test('the damp fix fails on a real ceiling leak and roof repair can still win',()=>{
+ const s=startStage(ROOMS.findIndex(r=>r.id==='leak'));
+ const washed=act(s,'paint');assert.equal(washed.result.fx,'wash');
+ const retried=continueHouse(washed);
+ const roof=act(retried,'roof');
+ assert.equal(roof.phase,'clear');assert.equal(roof.result.fx,'roof');
+ const next=continueHouse(roof);
+ assert.equal(next.phase,'choose');assert.equal(next.wrong,1);assert.equal(ROOMS[next.room].id,'floor');
+ assert.ok(next.fixed.includes('damp')&&next.fixed.includes('leak'));
 });
