@@ -9,6 +9,12 @@ export function frameSize(width,height){
 }
 export function frameTarget({x,z}){
  // Hold a slightly wider look ahead of the archer so signs and the gate remain discoverable.
- return {x:-1.10+clamp(x*.57,-3.5,3.5),z:-2.62+clamp((z+.09)*.39,-3.6,2.7)};
+ const front=clamp((-z-1)/8,0,1),side=clamp((Math.abs(x)-3)/8,0,1),field=Math.max(front,side);
+ return {
+  x:-1.10+clamp(x*(.57+.29*field),-11,11),
+  z:-2.62+clamp((z+.09)*(.39+.47*field),-16.5,2.7)
+ };
 }
+// Keep the courtyard less cropped than the forward paths on narrow screens.
+export const fieldZoom=({x,z})=>1.045+.055*clamp(Math.max(-z/4,Math.abs(x)/5),0,1);
 export const followFactor=dt=>1-Math.exp(-clamp(dt,0,1)*7.4);

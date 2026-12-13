@@ -1,11 +1,11 @@
 import * as T from './three.mjs';
-import {fresh,play,step,paths,pads,ally,roadTower,WAVE_COUNT} from './archer-rules.mjs?v=4';
+import {fresh,play,step,paths,pads,ally,roadTower,WAVE_COUNT} from './archer-rules.mjs?v=5';
 import {makeArcherAudio} from './archer-audio.mjs?v=4';
-import {angle,frameTarget,frameSize,followFactor} from './archer-view.mjs?v=2';
+import {angle,frameTarget,frameSize,fieldZoom,followFactor} from './archer-view.mjs?v=5';
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('field'),vr=(x,y,z)=>new T.Vector3(x,y,z);
 const view=new T.OrthographicCamera(-8,8,14,-14,.1,130);
 const target=vr(0,0,-3.25),origin=vr(angle.x,angle.y,angle.z),proj=vr(0,0,0),right=vr(0,0,0),down=vr(0,0,0);
-let s=fresh(),width=390,height=800,renderer=null,ctx=null,moving={x:0,z:0};
+let s=fresh(),width=390,height=800,renderer=null,ctx=null,moving={x:0,z:0},zoomNow=1;
 try{renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'low-power'});renderer.setClearColor('#729653');renderer.outputColorSpace=T.SRGBColorSpace;}catch{ctx=canvas.getContext('2d');}
 const scene=new T.Scene();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,7 +37,7 @@ function ribbon(points,w,m,y){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(ind);g.computeVertexNormals();
  const o=new T.Mesh(g,m);o.material.side=T.DoubleSide;scene.add(o);
 }
-box(scene,colors.grass,0,-.31,-4,50,.58,54);
+box(scene,colors.grass,0,-.31,-7,63,.58,61);
 for(const p of paths){const curves=new T.CatmullRomCurve3(p.map(([x,z])=>vr(x,0,z)));const pts=curves.getPoints(28);ribbon(pts,1.36,colors.border,.014);ribbon(pts,1.24,colors.dirt,.02);}
 const CASTLE_X=4.6, CASTLE_FRONT=.27, CASTLE_BACK=7.5;
 box(scene,colors.sand,0,.016,(CASTLE_FRONT+CASTLE_BACK)/2,CASTLE_X*2,.065,CASTLE_BACK-CASTLE_FRONT);
@@ -110,9 +110,9 @@ box(gateBraces[1],colors.plate,0,1.13,.25,.82,.25,.095);
  box(g,colors.stoneDark,.53,1.48,-.25,.24,.7,.24);
 }
 let seed=61823;const rand=()=>{seed=Math.imul(seed,1664525)+1013904223>>>0;return seed/4294967296;};
-const specks=new T.InstancedMesh(new T.DodecahedronGeometry(.11,0),mat('#82b767'),245),dummy=new T.Object3D();
-for(let i=0;i<245;i++){
- const x=rand()*31-15.5,z=rand()*31-18;
+const specks=new T.InstancedMesh(new T.DodecahedronGeometry(.11,0),mat('#82b767'),316),dummy=new T.Object3D();
+for(let i=0;i<316;i++){
+ const x=rand()*38-19,z=rand()*39-26;
  dummy.position.set(x,-.015,z);dummy.scale.set(.75+rand()*.9,.2+rand()*.6,.55+rand());dummy.rotation.y=rand()*6.28;dummy.updateMatrix();specks.setMatrixAt(i,dummy.matrix);
 }
 scene.add(specks);
@@ -121,8 +121,9 @@ function pine(x,z,h){
  shadow(g,.18,.09,.65,.49);round(g,colors.darkwood,0,.4,0,.10,.8,.10);
  for(let k=0;k<3;k++)mesh(taper,k===1?colors.leafLight:colors.leaf,g,0,.74+k*.40,0,.65-k*.14,.74,.65-k*.14);
 }
-for(const [x,z,h] of [[-9,-4,1.2],[-8,-1,.87],[-7,3,1],[-7,5,1.12],[8.4,3,1],[7,5,.95],[9,-2,1.1],[6,-11.9,.89],[-5,-11,1.08],[-7,-11,.85],[9,-10,1.2],[5,-13,.8],[-10,3,1.2],[-9,6,1],[5,7,1.05],[6,8,.67]])pine(x,z,h);
-for(const [x,z] of [[-6.2,-3.6],[5.1,-4],[3.2,-8.8],[-2.5,-10.5],[-7,3.2],[5.6,4],[-4.8,6.1],[7.5,-9],[7,-.5]]){shadow(scene,x,z,.37,.27);blob(scene,colors.stone,x,.14,z,.34,.27,.29);blob(scene,colors.stoneDark,x+.29,.09,z+.09,.18,.16,.17);}
+for(const [x,z,h] of [[-9,-4,1.2],[-8,-1,.87],[-7,3,1],[-7,5,1.12],[8.4,3,1],[7,5,.95],[9,-2,1.1],[6,-11.9,.89],[-5,-11,1.08],[-7,-11,.85],[9,-10,1.2],[5,-13,.8],[-10,3,1.2],[-9,6,1],[5,7,1.05],[6,8,.67],[-11.8,-10,1.08],[-12.7,-7.6,.84],[-9,-13.9,1.1],[-7.6,-16.6,.91],[-3.8,-18.2,1.1],[3.5,-19.2,.9],[5,-17.1,1.25],[11.3,-13.9,.93],[13.7,-7.1,.9],[14.4,-9.3,1.16]])pine(x,z,h);
+for(const [x,z] of [[-6.2,-3.6],[3.2,-8.8],[-2.5,-10.5],[-7,3.2],[5.6,4],[-4.8,6.1],[7.5,-9],[7,-.5]]){
+ if(pads.some(p=>Math.hypot(p.x-x,p.z-z)<1.35))continue;shadow(scene,x,z,.37,.27);blob(scene,colors.stone,x,.14,z,.34,.27,.29);blob(scene,colors.stoneDark,x+.29,.09,z+.09,.18,.16,.17);}
 const padViews=new Map();
 const homeWords={archers:'궁수 추가',tower:'성 앞 초소',gate:'성문 내구도'};
 for(const p of pads){
@@ -179,17 +180,21 @@ function batchScenery(root=scene){
  }
 }
 batchScenery();wallTiers.forEach(g=>batchScenery(g));
-const hero=person(0,true);scene.add(hero);
+const HERO_SCALE=.85;const hero=person(0,true);hero.scale.setScalar(HERO_SCALE);scene.add(hero);
 const mobs=new Map(),hauls=new Map(),shots=new Map(),marks=new Map();const posts=[];
 const roadPosts=new Map();
 const greenRoof=mat('#416c62'),oakRail=mat('#b27a4c'),bands=mat('#d0ad69');
 function tower(){
  const g=new T.Group(),top=new T.Group(),archer=person(0),versions=[];
- archer.scale.setScalar(.77);g.add(archer);shadow(g,0,0,.72,.57);
+ archer.scale.setScalar(.77);g.add(archer);
  const floor=[1.18,1.65,2.08];
  for(let i=0;i<3;i++){
   const h=floor[i],grade=new T.Group();g.add(grade);versions.push(grade);
-  box(grade,i?colors.stoneDark:colors.sand,0,.095,0,1.29+.16*i,.19,1.18+.15*i);
+  // The plinth replaces flat decals: no ground-facing shadow mesh competes
+  // with the road surface while the orthographic camera moves.
+  const pw=1.29+.16*i,pd=1.18+.15*i;
+  box(grade,colors.stoneDark,0,.066,0,pw,.116,pd);
+  box(grade,i?colors.stone:colors.sand,0,.155,0,pw-.12,.079,pd-.12);
   for(const x of [-.43,.43])for(const z of [-.39,.39]){
    box(grade,i===2?colors.stone:colors.wood,x,h*.5,z,.16+.03*i,h,.16+.03*i);
    if(i)box(grade,i===1?bands:ironTrim,x,.33,z,.22,.22,.22);
@@ -242,6 +247,8 @@ new ResizeObserver(resize).observe(game);resize();
 function poseCamera(dt=1){
  const p=frameTarget(s.hero),baseFocus=Math.max(0,1-Math.abs(s.hero.x)/5)*Math.min(1,Math.max(0,(s.hero.z+3)/3));p.x-=.43*baseFocus;p.z+=.52*baseFocus;
  const f=camFresh||reducedMotion?1:followFactor(dt);
+ const zoom=fieldZoom(s.hero);zoomNow+=(zoom-zoomNow)*f;
+ if(Math.abs(view.zoom-zoomNow)>.002){view.zoom=zoomNow;view.updateProjectionMatrix();}
  target.x+=(p.x-target.x)*f;target.z+=(p.z-target.z)*f;camFresh=false;
  view.position.copy(target).add(origin);view.lookAt(target);view.updateMatrixWorld(true);
  right.setFromMatrixColumn(view.matrixWorld,0);right.y=0;right.normalize();
@@ -303,7 +310,7 @@ function paint2d(){
  ctx.fillStyle='#79a960';ctx.fillRect(0,0,width,height);
  function line(points,w,color){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();}
  function spot(x,z,r,col,y=0,ratio=.72){const [X,Y]=project(x,y,z);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(X,Y,r,r*ratio,0,0,6.284);ctx.fill();}
- const scale=width/(view.right-view.left);
+ const scale=width*view.zoom/(view.right-view.left);
  for(const p of paths){const pts=p.map(([x,z])=>project(x,0,z));line(pts,scale*1.29,'#b7a669');line(pts,scale*1.14,'#eed9a0');}
  const yard=[[-CASTLE_X,CASTLE_FRONT],[-CASTLE_X,CASTLE_BACK],[CASTLE_X,CASTLE_BACK],[CASTLE_X,CASTLE_FRONT]].map(([x,z])=>project(x,0,z));ctx.fillStyle='#cfb681';ctx.beginPath();yard.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();line([...yard,yard[0]],scale*[.26,.39,.55][s.level.gate],['#774d3b','#93866f','#52667a'][s.level.gate]);
  for(let i=0;i<40;i++){const x=Math.sin(i*31.94)*9,z=Math.cos(i*27.23)*14-4;spot(x,z,.13*scale,'#8ab769');}
@@ -319,7 +326,7 @@ function paint2d(){
  for(const a of s.coins)spot(a.x,a.z,.16*scale,'#ffe05a',a.flying?.15+.56*Math.min(1,a.air/.19)+a.y:.12);
  const people=[...s.foes.map(a=>({...a,col:'#ab453f'})),...Array.from({length:s.level.archers+s.level.tower},(_,i)=>({...ally(s,i),col:'#5079a6'})),{...s.hero,col:'#2c4e86',hero:true}];
  people.sort((a,b)=>a.z-b.z);
- for(const a of people){const r=scale*(a.kind===2?.39:.26);spot(a.x,a.z,r,'#476541');spot(a.x,a.z,r,a.col,.45);spot(a.x,a.z,r*.78,'#f3b18c',.88);spot(a.x,a.z,r*.74,a.hero?'#f6d061':a.col,1.025);}
+ for(const a of people){const r=scale*(a.kind===2?.39:.26)*(a.hero?HERO_SCALE:1);spot(a.x,a.z,r,'#476541');spot(a.x,a.z,r,a.col,.45);spot(a.x,a.z,r*.78,'#f3b18c',.88);spot(a.x,a.z,r*.74,a.hero?'#f6d061':a.col,1.025);}
  for(const a of s.shots){const u=Math.min(1,a.age/a.life),x=a.fromX+(a.to.x-a.fromX)*u,z=a.fromZ+(a.to.z-a.fromZ)*u;line([project(x,.75,z),project(x+.14,.74,z+.14)],2,'#ffe5a2');}
 }
 function paintPadIcon(ink,kind){
@@ -362,7 +369,7 @@ function paint(t,dt){
  const rank=nearest?s.level[nearest.id]:0;
  const cue=nearest?(nearest.road?'화살 '+Math.min(rank+1,3)+'발':{archers:'궁수 +1명',tower:'아군 초소 +1개',gate:'최대 내구도 +5 · 수리 +10'}[nearest.id]):'';
  const tip=nearest?(nearest.cost[rank]==null?nearest.label+' · 강화 완료'+(nearest.road?' · '+cue:''):(homeWords[nearest.id]??nearest.label)+' · '+cue+' · '+nearest.cost[rank]+'코인'):
-  s.elapsed<7?'드래그로 이동하면 궁수가 알아서 쏴요.':s.wave>3?'여러 길에서 동시에 와요. 길목 초소를 강화하세요.':'코인을 주워 길목이나 성 앞 발판에 써요.';
+  s.elapsed<7?'드래그로 이동하면 궁수가 알아서 쏴요.':s.wave>=3?'세 길에서 겹쳐 와요. 먼 길목에도 초소를 세워요.':'코인을 주워 길목이나 성 앞 발판에 써요.';
  if($('tip').textContent!==tip)$('tip').textContent=tip;
  const k=[stage,s.wallet,s.life,s.maxLife,s.hero.hp].join('/');
  if(k!==uiKey){uiKey=k;$('wave').textContent=stage;$('wallet').textContent=s.wallet;$('hp').textContent=s.life;$('life').max=s.maxLife;$('life').value=s.life;const hud=$('hero-life');hud.dataset.hp=s.hero.hp;hud.setAttribute('aria-label',`궁수 체력 ${s.hero.hp} / ${s.hero.maxHp}`);}
@@ -374,7 +381,9 @@ function cover(status){
  if(status==='ready')return;
  $('cover-note').textContent=status==='won'?'DEFENDED':'GAME OVER';
  $('cover-title').textContent=status==='won'?'방어 성공!':s.lossReason==='hero'?'궁수가 쓰러졌어요':'성문이 무너졌어요';
- $('cover-copy').textContent=`막은 적 ${s.total}명 · 해금한 강화 ${Object.values(s.level).reduce((a,b)=>a+b,0)}개`;
+ const pathName=['왼쪽','가운데','오른쪽'][s.lossReason==='hero'?s.lastHitLane:s.lastGateLane];
+ const recap=status==='won'?'7차 모두 방어':(s.wave||1)+'차 '+(pathName?pathName+' 길 · ':'')+(s.lossReason==='hero'?'궁수 체력 소진':'성문 내구도 소진');
+ $('cover-copy').textContent=`${recap} · 막은 적 ${s.total}명`;
  $('go').textContent='다시 하기';$('exit').hidden=false;
  $('go').focus({preventScroll:true});
 }

@@ -1,17 +1,20 @@
 export const FORT={x:0,z:2};
-export const LIMIT={x:8.6,z0:-12,z1:7.7};
+export const LIMIT={x:13.2,z0:-19.4,z1:7.7};
 export const paths=[
- [[-9.6,-7.7],[-6.4,-6.8],[-3.4,-4.8],[-1.4,-2.8],[-.65,-.65],[0,1.4]],
- [[.1,-13.1],[.65,-10.2],[-.55,-7.4],[.5,-4.5],[.4,-2.55],[0,1.4]],
- [[9.5,-6.8],[6.8,-6.6],[4,-5],[2.45,-3.5],[1.25,-1.8],[0,1.4]]
+ [[-14.4,-11.55],[-11.8,-9.65],[-9.6,-7.7],[-6.4,-6.8],[-3.4,-4.8],[-1.4,-2.8],[-.65,-.65],[0,1.4]],
+ [[.1,-20.35],[-.45,-17.3],[.1,-13.1],[.65,-10.2],[-.55,-7.4],[.5,-4.5],[.4,-2.55],[0,1.4]],
+ [[14.25,-10.2],[11.7,-8.58],[9.5,-6.8],[6.8,-6.6],[4,-5],[2.45,-3.5],[1.25,-1.8],[0,1.4]]
 ];
 export const pads=[
  {id:'archers',label:'궁수',x:-2.55,z:2.37,cost:[6,12,20],icon:'🏹'},
  {id:'tower',label:'초소',x:2.15,z:2.96,cost:[10,17],icon:'🏰'},
  {id:'gate',label:'성문',x:0,z:3.65,cost:[8,14],icon:'🛡'},
- {id:'west',label:'왼쪽 길목',x:-5.1,z:-4.25,towerX:-5.62,towerZ:-3.28,cost:[8,16,27],icon:'🏹',road:true,lane:0},
- {id:'north',label:'가운데 길목',x:-2.05,z:-8.45,towerX:-2.92,towerZ:-8.8,cost:[8,16,27],icon:'🏹',road:true,lane:1},
- {id:'east',label:'오른쪽 길목',x:5.65,z:-3.75,towerX:6.3,towerZ:-2.9,cost:[8,16,27],icon:'🏹',road:true,lane:2}
+ {id:'west',label:'왼쪽 길목',x:-5.1,z:-4.98,towerX:-5.62,towerZ:-3.28,cost:[8,16,27],icon:'🏹',road:true,lane:0},
+ {id:'north',label:'가운데 길목',x:-1.24,z:-8.45,towerX:-2.92,towerZ:-8.8,cost:[8,16,27],icon:'🏹',road:true,lane:1},
+ {id:'east',label:'오른쪽 길목',x:5.65,z:-4.58,towerX:6.3,towerZ:-2.9,cost:[8,16,27],icon:'🏹',road:true,lane:2},
+ {id:'westFront',label:'왼쪽 선봉',x:-8.4,z:-8.13,towerX:-9.25,towerZ:-6.45,cost:[12,20,32],icon:'🏹',road:true,front:true,lane:0},
+ {id:'northFront',label:'가운데 선봉',x:1.62,z:-14.2,towerX:3.30,towerZ:-13.75,cost:[12,20,32],icon:'🏹',road:true,front:true,lane:1},
+ {id:'eastFront',label:'오른쪽 선봉',x:8.12,z:-8.15,towerX:9.8,towerZ:-8.82,cost:[12,20,32],icon:'🏹',road:true,front:true,lane:2}
 ];
 const roadPads=pads.filter(p=>p.road);
 const roadIndex=Object.fromEntries(roadPads.map(p=>[p.id,p]));
@@ -21,11 +24,11 @@ const roadIndex=Object.fromEntries(roadPads.map(p=>[p.id,p]));
 const waves=[
  ['1 1 1 0 2 1 0 2 1 0 2 1',21.8],
  ['0 02 0 b 2 a 0 21 0 2 c 0 1',26.6],
- ['2 12 c 2 0 b 2 02 a 21 2 c 1 2',28.2],
- ['b 102 02 b12 12 a0 012 c01 b2 10 B02 01 20 12',28.6],
- ['a2 c10 012 a1 102 b02 02 a21 10 A12 20 c10 012 10 012',29.5],
- ['c01 a2 012 b02 210 02 c01 102 012 c02 C01 120 a12 201 012 210',30.2],
- ['a122 b02 c010 012 b01 012 a122 c01 1020 A12 c02 B022 120 C01 a122 b02 c010 012',31.6]
+ ['2 12 c02 20 b1 012 a1 021 c2 102 c01 012 21',25.1],
+ ['b12 102 02 b12 120 a01 012 c01 b2 10 B02 012 201 120',27.8],
+ ['a21 c10 012 a12 102 b02 012 a21 102 A12 201 c10 012 102 b012',29.4],
+ ['c012 a21 012 b02 2100 012 c012 102 012 c021 C01 120 b012 a12 201 012 210',30.4],
+ ['a122 b020 c010 0120 b012 0122 a122 c012 1020 A122 c012 B022 1201 C011 a122 b012 c010 0122 B201 a01 c02 012',34.2]
 ];
 export const WAVE_COUNT=waves.length;
 const plans=waves.map(([pattern,lastAt])=>{
@@ -52,13 +55,13 @@ export function fresh(){
   foes:[],coins:[],shots:[],fx:[],paidAt:{},locks:{},sequence:0,allyNext:[],roadNext:{},total:0};
 }
 export function play(s){if(s.status==='ready')s.status='playing';}
-export function spawn(s,lane,kind=0){
- const start=along(lane,0),hp=[2,5,13][kind]+Math.max(0,s.wave-3)*[.5,.75,1.25][kind];
- s.foes.push({...start,id:++s.sequence,lane,kind,hp,max:hp,progress:0,hit:0});
+export function spawn(s,lane,kind=0,arrival=0){
+ const start=along(lane,arrival),hp=[2,5,13][kind]+Math.max(0,s.wave-2)*[.55,1.1,1.7][kind]+Math.max(0,s.wave-4)*[1.5,3,7][kind];
+ s.foes.push({...start,id:++s.sequence,lane,kind,hp,max:hp,progress:arrival,hit:0});
 }
 export function drop(s,x,z,n){
  for(let i=0;i<n;i++){const id=++s.sequence,a=id*2.399;
-  const px=clip(x+Math.cos(a)*.17*i,-8.5,8.5),pz=clip(z+Math.sin(a)*.17*i,-11.9,7.55);
+  const px=clip(x+Math.cos(a)*.17*i,-LIMIT.x+.1,LIMIT.x-.1),pz=clip(z+Math.sin(a)*.17*i,LIMIT.z0+.1,7.55);
   // Old piles don't expire; if there are already many loose coins, combine with
   // the nearest visible piece so late waves cannot grow the render pool without bound.
   if(s.coins.length>=120){
@@ -73,7 +76,7 @@ function shootRoad(s,tower,range){
  const {x,z,lane,grade,id:towerId}=tower;
  if(s.shots.length+grade>SHOT_CAP)return false;
  const fwd={x,z};
- const candidates=s.foes.filter(f=>f.hp>0&&f.lane===lane&&f.progress>=1.1&&Math.abs(f.x)<=8.55&&f.z>=-12&&distance(fwd,f)<=range);
+ const candidates=s.foes.filter(f=>f.hp>0&&f.lane===lane&&f.progress>=1.1&&Math.abs(f.x)<=LIMIT.x-.05&&f.z>=LIMIT.z0&&distance(fwd,f)<=range);
  candidates.sort((a,b)=>(distance(fwd,a)-a.progress*.055)-(distance(fwd,b)-b.progress*.055));
  if(!candidates.length)return false;
  for(let burstIndex=0;burstIndex<grade;burstIndex++){
@@ -91,7 +94,7 @@ function shoot(s,x,z,range,power,source,lane=-1){
   if(f.hp<=0||(lane>=0&&f.lane!==lane))continue;
   const d=distance({x,z},f);
   // Enemies start beyond the camera-facing ends. Don't hit them before entry.
-  if(f.progress<1.1||f.x<-8.55||f.x>8.55||f.z<-12||d>range)continue;
+  if(f.progress<1.1||Math.abs(f.x)>LIMIT.x-.05||f.z<LIMIT.z0||d>range)continue;
   const rank=d-f.progress*.055;if(rank<score){near=f;score=rank;}
  }
  if(!near||s.shots.length>=SHOT_CAP)return false;
@@ -120,14 +123,14 @@ export function step(s,dt,input={x:0,z:0}){
  else{
   s.clock+=dt;
   const line=plans[s.wave-1];
-  while(line&&s.spawnAt<line.length&&line[s.spawnAt][0]<=s.clock){const [,lane,kind]=line[s.spawnAt++];spawn(s,lane,kind||0);}
+  while(line&&s.spawnAt<line.length&&line[s.spawnAt][0]<=s.clock){const [,lane,kind]=line[s.spawnAt++];spawn(s,lane,kind||0,s.wave<=2?fields[lane][2].d:0);}
  }
  let contact=null;
  for(const f of s.foes){
   f.hit=Math.max(0,f.hit-dt);if(f.hp<=0)continue;
-  f.progress+=[1.86,1.28,.94][f.kind]*dt;
+  f.progress+=[1.86,1.28,.94][f.kind]*(1+Math.max(0,s.wave-2)*.025)*dt;
   const pt=along(f.lane,f.progress);Object.assign(f,pt);
-  if(f.progress>=pt.len){f.hp=-1;s.life=Math.max(0,s.life-[2,4,9][f.kind]);cue(s,'damage',FORT.x,FORT.z);continue;}
+  if(f.progress>=pt.len){f.hp=-1;s.lastGateLane=f.lane;s.life=Math.max(0,s.life-[2,4,9][f.kind]);cue(s,'damage',FORT.x,FORT.z);continue;}
   const gap=distance(h,f);
   if(gap>.87)f.contact=false;
   else if(gap < [ .43,.51,.64 ][f.kind]&&!f.contact){
@@ -135,7 +138,7 @@ export function step(s,dt,input={x:0,z:0}){
   }
  }
  if(contact){
-  h.hp--;h.hitCount++;h.hurt=1.12;cue(s,'heroHit',h.x,h.z);
+  h.hp--;h.hitCount++;s.lastHitLane=contact.lane;h.hurt=1.12;cue(s,'heroHit',h.x,h.z);
   const dx=h.x-contact.x,dz=h.z-contact.z,d=Math.hypot(dx,dz),vx=d>.001?dx/d:Math.cos(contact.angle),vz=d>.001?dz/d:-Math.sin(contact.angle);
   for(let n=0;n<6;n++){
    const x=clip(h.x+vx*.12,-LIMIT.x,LIMIT.x),z=clip(h.z+vz*.12,LIMIT.z0,LIMIT.z1);

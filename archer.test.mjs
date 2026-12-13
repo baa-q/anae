@@ -1,18 +1,46 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {fresh,play,spawn,step,drop,pads,along,blocked,WAVE_COUNT,roadTower} from './archer-rules.mjs';
+import {fresh,play,spawn,step,drop,pads,along,blocked,WAVE_COUNT,roadTower,LIMIT,paths} from './archer-rules.mjs';
 const run=(s,n,d={x:0,z:0})=>{for(let i=0;i<n;i++)step(s,.026,d);return s;};
 test('the three distinct lanes converge at the gate',()=>{
  const starts=[0,1,2].map(i=>along(i,0));assert.equal(new Set(starts.map(p=>p.x)).size,3);
  for(let i=0;i<3;i++){const p=along(i,100);assert.ok(Math.abs(p.x)<.001);assert.ok(Math.abs(p.z-1.4)<.001);}
 });
+test('each approach is about 1.5× longer and has a usable forward tower plot',()=>{
+ for(let lane=0;lane<3;lane++){
+  const old=paths[lane].slice(2);
+  const oldLength=old.slice(1).reduce((n,[x,z],i)=>n+Math.hypot(x-old[i][0],z-old[i][1]),0);
+  assert.ok(along(lane,0).len/oldLength>=1.40&&along(lane,0).len/oldLength<=1.55);
+  const p=pads.find(p=>p.front&&p.lane===lane),s=fresh();play(s);
+  s.wallet=p.cost[0];Object.assign(s.hero,{x:p.x,z:p.z});
+  step(s,.026);assert.equal(s.level[p.id],1);
+  s.hero.x=0;s.hero.z=5.4;
+  spawn(s,lane);
+  for(let i=0;i<650&&!s.shots.length;i++)step(s,.012);
+  assert.equal(s.shots[0]?.towerId,p.id);
+ }
+});
+test('built road tower footprints do not overlap their accessible upgrade pads',()=>{
+ const s=fresh();
+ for(const p of pads.filter(p=>p.road)){
+  s.level[p.id]=1;
+  const a=roadTower(s,p.id);
+  assert.ok(Math.max(Math.abs(a.x-p.x),Math.abs(a.z-p.z))>=1.6,p.id);
+  assert.equal(blocked(p.x,p.z,s),false);
+ }
+});
+test('opening enemies emerge on the inner routes after a short intro',()=>{
+ const s=fresh();play(s);run(s,60);
+ assert.equal(s.wave,1);assert.ok(s.foes.length>0);
+ assert.ok(s.foes[0].z>-14&&s.foes[0].z<-11);
+});
 test('player movement is bounded and the fence blocks without closing the front entrance',()=>{
  const s=fresh();play(s);s.hero.x=-2;s.hero.z=.68;run(s,12,{x:0,z:-1});assert.ok(s.hero.z>.49);
  const t=fresh();play(t);t.hero.x=0;t.hero.z=.68;run(t,14,{x:0,z:-1});assert.ok(t.hero.z<0);
  for(const pad of pads.filter(p=>!p.road))assert.equal(blocked(pad.x,pad.z),false);
- const q=fresh();play(q);run(q,190,{x:0,z:-1});assert.equal(q.hero.z,-12);
+ const q=fresh();play(q);run(q,190,{x:0,z:-1});assert.equal(q.hero.z,LIMIT.z0);
 });
 test('hits occur after a visible arrow flight, not on spawn',()=>{
- const s=fresh();play(s);s.hero.z=-10.7;spawn(s,1);
+ const s=fresh();play(s);s.hero.z=-17.6;spawn(s,1);
  assert.equal(s.foes[0].hp,2);run(s,16);assert.equal(s.foes[0].hp,2);assert.equal(s.shots.length,0);
  for(let i=0;i<40&&!s.shots.length;i++)step(s,.026);
  assert.ok(s.shots.length);assert.ok(s.foes[0].hp===2);run(s,10);assert.equal(s.foes[0].hp,1);
@@ -53,7 +81,7 @@ test('four distinct enemy contacts lose the game even with an intact gate',()=>{
   assert.equal(s.hero.hurt,0);assert.equal(s.hero.hp,4-hit);
   s.foes=[];
  }
- assert.equal(s.hero.hitCount,4);assert.equal(s.status,'lost');assert.equal(s.lossReason,'hero');
+ assert.equal(s.hero.hitCount,4);assert.equal(s.lastHitLane,1);assert.equal(s.status,'lost');assert.equal(s.lossReason,'hero');
  assert.equal(fresh().hero.hp,4);
 });
 test('invulnerability protects from separate enemies and allows a new hit after leaving overlap',()=>{
@@ -64,17 +92,17 @@ test('invulnerability protects from separate enemies and allows a new hit after 
  Object.assign(s.hero,{x:2,z:-8});run(s,50);assert.equal(s.hero.hurt,0);
  touch(foes[1]);assert.equal(s.hero.hp,2);
 });
-test('the gate can still fail, and restarting clears all six plots',()=>{
- const lose=fresh();play(lose);lose.hero.z=5.4;run(lose,6000);assert.equal(lose.status,'lost');assert.equal(lose.lossReason,'gate');assert.equal(lose.hero.hp,4);
+test('the gate can still fail, and restarting clears all nine plots',()=>{
+ const lose=fresh();play(lose);lose.hero.z=5.4;run(lose,6000);assert.equal(lose.status,'lost');assert.equal(lose.lossReason,'gate');assert.equal(lose.hero.hp,4);assert.ok([0,1,2].includes(lose.lastGateLane));
  const reset=fresh();assert.equal(reset.elapsed,0);assert.equal(reset.life,24);
- assert.deepEqual(pads.map(p=>reset.level[p.id]),[0,0,0,0,0,0]);
+ assert.deepEqual(pads.map(p=>reset.level[p.id]),Array(9).fill(0));
 });
 test('road towers fire one real arrow per tier down their own route',()=>{
  const trial=grade=>{
   const s=fresh();play(s);s.hero.z=5.4;s.level.west=grade;
   spawn(s,0);spawn(s,1);
   const west=s.foes[0],north=s.foes[1];
-  for(let i=0;i<300&&!s.shots.length;i++)step(s,.012);
+  for(let i=0;i<650&&!s.shots.length;i++)step(s,.012);
   const [shot]=s.shots;
   assert.equal(shot.source,'road');assert.equal(shot.to.id,west.id);
   const tower=roadTower(s,'west');
@@ -90,7 +118,7 @@ test('road towers fire one real arrow per tier down their own route',()=>{
  assert.equal(roadTower(fresh(),'west'),null);
  assert.equal(trial(1),1);assert.equal(trial(2),0);assert.equal(trial(3),0);
 });
-test('late waves add enemies as well as overlapping lanes, without changing the first three',()=>{
+test('later waves add enemies and overlap lanes after two opening waves',()=>{
  const stats=[];
  for(let wave=1;wave<=WAVE_COUNT;wave++){
   const s=fresh();play(s);Object.assign(s,{wave,hold:0,life:1e6,maxLife:1e6});
@@ -103,21 +131,21 @@ test('late waves add enemies as well as overlapping lanes, without changing the 
   }
   stats.push({launches,triple,lastClock,peak});
  }
- assert.deepEqual(stats.slice(0,3).map(s=>s.launches),[12,15,17]);
- assert.ok(stats.slice(3).every((s,i)=>s.triple&&s.peak>=[11,13,14,18][i]&&s.launches===[32,39,46,61][i]&&s.lastClock<50),JSON.stringify(stats));
+ assert.deepEqual(stats.slice(0,2).map(s=>s.launches),[12,15]);
+ assert.ok(stats.slice(2).every((s,i)=>s.triple&&s.peak>=[15,15,17,19,25][i]&&s.launches===[31,39,46,56,85][i]&&s.lastClock<55),JSON.stringify(stats));
 });
 test('rank-three road volley splits across live targets and cannot double-pay a defeated target',()=>{
  const s=fresh();play(s);s.hero.z=5.4;s.level.west=3;
  for(let i=0;i<3;i++)spawn(s,0);
- for(let i=0;i<300&&!s.shots.length;i++)step(s,.012);
+ for(let i=0;i<650&&!s.shots.length;i++)step(s,.012);
  assert.equal(new Set(s.shots.map(a=>a.to.id)).size,3);
  const a=fresh();play(a);a.hero.z=5.4;a.level.west=3;spawn(a,0);
- for(let i=0;i<300&&!a.shots.length;i++)step(a,.012);
+ for(let i=0;i<650&&!a.shots.length;i++)step(a,.012);
  run(a,15);assert.equal(a.total,1);assert.equal(a.coins.length,2);
 });
 test('road volley waits for enough space under the shot cap',()=>{
  const s=fresh();play(s);s.hero.z=5.4;s.level.west=3;spawn(s,0);
- const [f]=s.foes;f.progress=4;Object.assign(f,along(0,4));
+ const [f]=s.foes;f.progress=9;Object.assign(f,along(0,9));
  s.shots=Array.from({length:50},(_,id)=>({id,to:{hp:0},age:0,life:1}));
  step(s,.026);assert.equal(s.shots.length,50);assert.equal(s.roadNext.west,0);
  s.shots.pop();step(s,.026);assert.equal(s.shots.length,52);assert.equal(s.shots.filter(a=>a.source==='road').length,3);
@@ -132,8 +160,8 @@ test('a road pad cannot charge twice while the hero remains on it; leaving re-ar
  assert.equal(s.level.west,2);assert.equal(s.wallet,0);
  assert.equal(s.paidAt.west,s.elapsed,'purchase time uses the monotonic clock');
 });
-test('a fresh no-grants route affords a tower by wave 2, upgrades during the round, and clears all seven around four minutes',()=>{
- const ids=['north','west','east','archers','tower','gate'],s=fresh();play(s);
+function playActive(fronts){
+ const ids=['north','west','east','archers','tower','gate','westFront','northFront','eastFront'],s=fresh();play(s);
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
  const clear=(a,b)=>{
   const n=Math.max(1,Math.ceil(dist(a,b)/.18));
@@ -152,23 +180,43 @@ test('a fresh no-grants route affords a tower by wave 2, upgrades during the rou
   let at=all.length-1;if(!prev.has(at))return a;
   while(prev.get(at)!==0)at=prev.get(at);return all[at];
  }
- const order=ids.map(id=>pads.find(p=>p.id===id));
+ const order=ids.map(id=>pads.find(p=>p.id===id)).filter(p=>fronts||!p.front);
  let firstRoad=null,firstUpgrade=null;
  for(let i=0;i<12000&&s.status==='playing';i++){
   const {hero,wallet,level}=s;
   let goal=order.slice().sort((a,b)=>level[a.id]-level[b.id]).find(p=>level[p.id]<p.cost.length&&wallet>=p.cost[level[p.id]]&&!s.locks[p.id]);
-  if(!goal)goal=s.coins.filter(c=>!blocked(c.x,c.z,s)).sort((a,b)=>dist(a,hero)-dist(b,hero))[0];
+  if(!goal&&order.some(p=>level[p.id]<p.cost.length))goal=s.coins.filter(c=>!c.flying&&!blocked(c.x,c.z,s)&&s.foes.every(f=>dist(c,f)>1.7)).sort((a,b)=>dist(a,hero)-dist(b,hero))[0];
   if(!goal){
    const f=s.foes.slice().sort((a,b)=>b.progress-a.progress)[0];
    goal={x:Math.max(-4,Math.min(4,(f?.x??0)*.62)),z:-2.55};
   }
-  const target=next(hero,goal);
+  let target=next(hero,goal);
+  const foe=s.foes.filter(f=>dist(f,hero)<1.55).sort((a,b)=>dist(a,hero)-dist(b,hero))[0];
+  if(foe){
+   const dx=hero.x-foe.x,dz=hero.z-foe.z;
+   const evade=[{x:hero.x+dx,z:hero.z+dz},{x:hero.x+dz,z:hero.z-dx},{x:hero.x-dz,z:hero.z+dx}];
+   const clearance=a=>Math.min(...s.foes.map(f=>dist(a,f)));
+   target=evade.filter(t=>clear(hero,t)).sort((a,b)=>clearance(b)-clearance(a))[0]??target;
+  }
   step(s,.026,{x:(target.x-hero.x)*3,z:(target.z-hero.z)*3});
+  assert.ok(s.shots.length<=52&&s.coins.length<=120&&s.fx.length<=42);
   if(firstRoad===null&&ids.slice(0,3).some(id=>s.level[id]>0))firstRoad=s.wave;
   if(firstUpgrade===null&&ids.slice(0,3).some(id=>s.level[id]>1))firstUpgrade=s.wave;
  }
+ return {s,firstRoad,firstUpgrade};
+}
+test('a fresh no-grants route builds a forward defense and clears all seven around four minutes',()=>{
+ const {s,firstRoad,firstUpgrade}=playActive(true);
  assert.equal(WAVE_COUNT,7);assert.equal(s.status,'won');assert.equal(s.wave,WAVE_COUNT);
  assert.ok(firstRoad!==null&&firstRoad<=2);assert.ok(firstUpgrade!==null&&firstUpgrade>=3&&firstUpgrade<=5);
- assert.ok(s.elapsed>=230&&s.elapsed<=255, 'elapsed='+s.elapsed.toFixed(3));
- assert.ok(s.total>=100);assert.ok(s.life>0);
+ assert.ok(s.elapsed>=230&&s.elapsed<=300, 'elapsed='+s.elapsed.toFixed(3));
+ assert.ok(s.total>=255);assert.ok(s.life>0);
+ assert.ok(pads.filter(p=>p.front).every(p=>s.level[p.id]>=2));
+ assert.equal(s.life,s.maxLife);
+});
+
+test('ignoring all front plots makes an otherwise upgraded defense leak heavily',()=>{
+ const {s}=playActive(false);
+ assert.equal(s.status,'won');assert.ok(s.life>0&&s.life<=10);
+ assert.equal(s.level.westFront+s.level.northFront+s.level.eastFront,0);
 });
