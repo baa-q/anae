@@ -27,3 +27,20 @@
 .ice-finish-actions a{background:#fce1a0;color:#1c3045}
 .ice-finish-actions a:nth-child(2){background:#b7ebe8}
 #ice-complete button{margin-top:6px;border:0;background:none;color:#cef0f3;cursor:pointer}
+/* The order meter occupies the existing guidance area, not the play field. */
+.ice-bulk-banner,.ice-bulk-open{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 57px)}
+.ice-bulk-banner{width:min(calc(100% - 22px),370px);padding:6px 10px;pointer-events:none}
+.ice-bulk-row{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:.78rem}
+.ice-bulk-row strong,.ice-bulk-row time{color:#ffe1a0}
+.ice-bulk-row time{font-size:1rem;font-weight:850;font-variant-numeric:tabular-nums}
+.ice-bulk-banner[data-urgent=true] .ice-bulk-row time{color:#fbb0a1}
+#ice-bulk-progress{display:block;width:100%;height:.34rem;margin:4px 0 0;accent-color:#addcca}
+.ice-bulk-open{min-height:38px;padding:2px 12px;cursor:pointer;font:750 .8rem system-ui}
+.ice-bulk-banner[hidden],.ice-bulk-open[hidden]{display:none}
+#ice-complete .ice-order-go{flex:1 0 100%;background:#fce1a0;color:#1c3045;margin:0}
+#ice-complete .ice-finish-actions a{background:#d1e7f0}
+#ice-complete .ice-finish-actions a:nth-last-child(1){background:#b7ebe8}
+@media(max-height:465px){
+ .ice-bulk-banner,.ice-bulk-open{bottom:calc(max(4px,env(safe-area-inset-bottom)) + 52px)}
+ #ice-complete{max-height:90dvh;overflow:auto}
+}

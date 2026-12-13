@@ -59,3 +59,19 @@
  .pin-info #pin-story-lead{display:none}
  .pin-playfield{left:0;right:0}
 }
+
+.pin-info #pin-mechanics[data-visible="yes"]{
+ display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin-top:3px;
+ padding:2px 5px;color:#fff4d9;background:#1b273bd4;border-radius:6px;
+ font-size:clamp(9px,2.42vw,11px);font-weight:750;line-height:1.08;text-shadow:0 1px 2px #0b131d;
+}
+#pin-mechanics{display:none}
+#pin-mechanics progress{display:block;appearance:none;width:36px;height:4px;padding:0;min-width:33px;border:0;border-radius:4px;background:#0b1525;--pin-meter-color:#f9cc78}
+#pin-mechanics progress::-webkit-progress-bar{background:#0b1525;border-radius:4px}
+#pin-mechanics progress::-webkit-progress-value{background:var(--pin-meter-color);border-radius:4px}
+#pin-mechanics progress::-moz-progress-bar{background:var(--pin-meter-color);border-radius:4px}
+#pin-mechanics[data-tone="water"] progress{--pin-meter-color:#91e5fa}
+#pin-mechanics[data-tone="danger"] progress{--pin-meter-color:#ff9b72}
+#pin-mechanics[data-tone="safe"] progress{--pin-meter-color:#bfe1a7}
+.pin-scene[data-pin-phase="lost"] #pin-message{background:#522b33eb;color:#fff1df;border:1px solid #efa59490}
+.pin-scene[data-pin-phase="lost"] #pin-reset{background:#ffdf94;color:#3a2633;border-color:#ffedbb}

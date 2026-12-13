@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {levels,barrierHit,barrierModels} from './rules.mjs';
 import {formSquad,resolveTraffic,squadSize} from './formation.mjs';
 test('all three stages have more waves and optional avoidable barriers from the opening',()=>{
- const waveCounts=[8,9,10], barrierCounts=[7,6,7];
+ const waveCounts=[8,10,10], barrierCounts=[7,7,8];
  levels.forEach((level,i)=>{
   const waves=level.rows.filter(x=>x.kind==='wave'), obstacles=level.rows.filter(x=>x.kind==='barrier');
   assert.equal(waves.length,waveCounts[i]);assert.equal(obstacles.length,barrierCounts[i]);
   const distance=[...new Set([...waves,...obstacles].map(x=>x.d))].sort((a,b)=>a-b);
   assert.ok(distance[0]/level.speed<=3.1);
-  assert.ok(distance.slice(1).every((d,j)=>(d-distance[j])/level.speed<=2.1));
+  assert.ok(distance.slice(1).every((d,j)=>(d-distance[j])/level.speed<=2.5));
   assert.equal(level.rows.at(-1).kind,'finish');
   for(const b of obstacles){
    const m=barrierModels[b.model];

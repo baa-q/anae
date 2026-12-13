@@ -1,5 +1,6 @@
+import {BULK_ORDER,startBulkOrder,tickBulkOrder,handOffBulkOrder,stashMarketStock,openOrderStock,restoreMarketStock} from './ice-bulk-order.mjs?v=30';
 import {manualCutPose,cutterPhase} from './ice-manual-cutter.mjs?v=29';
-import {cargoStyle,cargoSlot,handAnchors,actorScale,makeCargoMotion} from './ice-cargo-motion.mjs?v=29';
+import {cargoStyle,cargoSlot,handAnchors,actorScale,makeCargoMotion} from './ice-cargo-motion.mjs?v=30';
 import {createIceWalkway} from './ice-walkway.mjs?v=28';
 import {padIcon} from './ice-pad-art.mjs?v=26';
 import {occluders,pathPoints,exitStep,counterSurface,counterFrontAt} from './ice-depth.mjs?v=29';
@@ -11,7 +12,7 @@ import {workAt,workZones} from './ice-workzones.mjs?v=20';
 import {balance,openForPayment,cashStackSize,contribute} from './ice-model-wallet.mjs?v=20';
 import {direction8,walkFrame,swimFrame} from './ice-model-sprites.mjs?v=20';
 import {riverSvg,rawDockArt} from './ice-river-art.mjs?v=29';
-import {SIZE,stations,buildingKeys,helperPosts,BUYERS_MAX,STOCK_MAX,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,beginManualCut,pickUpFromCutter,pickUpFromDock,collectCash,spots,deliver,machines} from './ice-river-rules.mjs?v=29';
+import {SIZE,stations,buildingKeys,helperPosts,BUYERS_MAX,STOCK_MAX,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,beginManualCut,pickUpFromCutter,pickUpFromDock,collectCash,spots,deliver,machines} from './ice-river-rules.mjs?v=30';
 const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
 const el=(name,attrs={},parent)=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent?.append(n);return n;};
 const attr=(n,k,v)=>{v=String(v);if(n.getAttribute(k)!==v)n.setAttribute(k,v);};
@@ -199,8 +200,15 @@ const avatar=el('g',{id:'ice-player'},actors);
 const avatarArt=use('river-fisher',avatar);
 const back=el('g',{'id':'carried-fish'},actors);
 const cashPile=el('g',{'id':'carried-cash'},actors);
-const finishDialog=$('ice-complete');
-let completionAt=Infinity,completed=false;
+const finishDialog=$('ice-complete'),orderBanner=$('ice-bulk-banner'),reopenOrder=$('ice-bulk-open');
+const orderCrate=el('g',{'data-world-id':'market','data-order-crate':''},actors);show(orderCrate,false);pos(orderCrate,190,426);
+el('path',{d:'M-17 0 0-10 16-1v12L0 21-17 11Z',fill:'#c6874e',stroke:'#73533e','stroke-width':1.05},orderCrate);
+el('path',{d:'M0 9 16-1v12L0 21Z',fill:'#9e643a'},orderCrate);
+el('path',{d:'M-17 0 0-10 16-1 0 9Z',fill:'#f0cd8a',stroke:'#805738','stroke-width':.9},orderCrate);
+el('path',{d:'M-9-4 8 4 M-14-1 3 7 M-4-7 13 1',stroke:'#af754a','stroke-width':.8,opacity:.7},orderCrate);
+el('path',{d:'M-6 6v11l5 3V9Zm12-2v13l5-3V1Z',fill:'#b7eee9',stroke:'#62988d','stroke-width':.55},orderCrate);
+el('path',{d:'M0-19v12 M-4-17l8 8 M4-17l-8 8',stroke:'#d0fff4','stroke-width':1.7,'stroke-linecap':'round'},orderCrate);
+let completionAt=Infinity,completed=false,bulk=null,stash=null,bulkResultAt=Infinity;
 const cargo=makeCargoMotion();
 const bases={
  dock:()=>({...spots.raw,z:spots.raw.y+8}),tray:()=>({...spots.packed,z:spots.packed.y+7}),
@@ -222,6 +230,76 @@ function ship(kind,from,fromCount,to,toCount,n){
    key:movingTo?to:null,slot:di,wait:i*Math.min(.048,.44/Math.max(1,n-1)),life:kind==='cash'?.31:.29
   });
  }
+}
+function stopInput(){
+ goal=planned=null;route.length=0;keyDir={};moving=false;
+ if(gesture)stop({pointerId:gesture.id},true);
+}
+function clearOrderAnimations(){
+ stopInput();cargo.reset();cast=mounted=null;rodFire=t-3;nextCast=nextCut=t;lastCutAt=t-1;
+ for(const f of fish){f.hook=null;f.back=0;f.hits=f.hp;}
+ for(const helper of helpers)helper.fishing=null;
+ for(const belt of conveyors)belt.last=-100;
+ for(const f of fxPool)f.born=-100;
+ notice='';until=0;
+}
+function paintOrderPanel(){
+ const active=bulk!==null;
+ orderBanner.hidden=!active;
+ reopenOrder.hidden=!completed||active||finishDialog.open;
+ show(orderCrate,active);
+ if(!active)return;
+ const sec=Math.ceil(bulk.remaining);
+ write($('ice-bulk-count'),bulk.delivered+' / '+BULK_ORDER.target);
+ write($('ice-bulk-clock'),Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
+ attr(orderBanner,'data-urgent',sec<=10);
+ if($('ice-bulk-progress').value!==bulk.delivered)$('ice-bulk-progress').value=bulk.delivered;
+}
+function showOrderDialog(kind){
+ if(finishDialog.open)return;
+ stopInput();
+ const achieved=bulk?.delivered??0,goalQty=BULK_ORDER.target;
+ const ui={
+  intro:['🎣','어시장 완성!',`마지막 도전! ${BULK_ORDER.seconds}초 안에 손질 생선 ${goalQty}개를 판매대의 특급 상자로 옮기세요. 자동 낚시와 손질은 그대로 작동하지만 납품은 직접 해야 해요. 원래 어시장 재고는 따로 보관해요.`,'특급 주문 시작'],
+  won:['🏆','특급 주문 성공!',`손질 생선 ${goalQty}개를 모두 납품했어요. 남은 시간은 ${Math.ceil(bulk?.remaining??0)}초예요.`,'주문 다시 도전'],
+  lost:['⏱','특급 주문 시간 초과',`손질 생선 ${goalQty}개 중 ${achieved}개를 납품했어요. ${goalQty-achieved}개가 더 필요했어요. 다음에는 파란 상자에 쌓인 생선을 한꺼번에 옮겨 보세요.`,'주문 다시 도전'],
+ }[kind];
+ write($('ice-order-deco'),ui[0]);write($('ice-complete-title'),ui[1]);write($('ice-order-copy'),ui[2]);
+ write($('ice-order-go'),ui[3]);write($('ice-market-return'),kind==='intro'?'어시장에서 더 낚시하기':'어시장으로 돌아가기');
+ finishDialog.showModal();paintOrderPanel();
+}
+function enterBulkOrder(){
+ if(!completed)return;
+ if(!stash)stash={stock:stashMarketStock(s,t),p:{...p}};
+ if(finishDialog.open)finishDialog.close();
+ clearOrderAnimations();openOrderStock(s,t);
+ p=nav.escape({...spawn});measureCamera();followCamera(0);
+ bulk=startBulkOrder();bulkResultAt=Infinity;paintOrderPanel();
+ lastDisplay='';render();
+}
+function returnToMarket(){
+ if(finishDialog.open)finishDialog.close();
+ if(stash){
+  clearOrderAnimations();restoreMarketStock(s,stash.stock,t);p=nav.escape(stash.p);
+  measureCamera();followCamera(0);stash=null;
+ }
+ bulk=null;bulkResultAt=Infinity;paintOrderPanel();
+ lastDisplay='';render();
+}
+$('ice-order-go').addEventListener('click',enterBulkOrder);
+$('ice-market-return').addEventListener('click',returnToMarket);
+reopenOrder.addEventListener('click',()=>showOrderDialog('intro'));
+finishDialog.addEventListener('cancel',e=>{e.preventDefault();returnToMarket();});
+function fulfillOrder(){
+ const held=s.ready.length,batch=handOffBulkOrder(bulk,s.ready,t);
+ if(!batch)return;
+ for(let i=0;!reduce&&i<batch;i++){
+  const from=atCargo('fillet','ready',held-batch+i);
+  const end={x:188+(i%3)*2,y:420+(i%2)*2,z:469,bx:188};
+  cargo.add('fillet',from,end,t,i,{wait:i*.021,life:.27});
+ }
+ say(`특급 상자가 ${batch}개를 받았어요!`,.78);
+ if(bulk.phase==='won'){bulkResultAt=t+.48;stopInput();}
 }
 const cargoArtId={fish:'river-prey',fillet:'river-steak',cash:'river-note'};
 function cargoSprite(kind,x,y,bx,z,scale=1,alpha=1){
@@ -334,9 +412,12 @@ function perform(){
   say('판매대에서 '+value+'코인을 수거했어요.',1);
  }
  const ready=s.ready.length,have=s.counter.length;
- if(atSell&&!marked('cashOut')&&deliver(s)){
-  ship('fillet','ready',ready,'counter',have,ready-s.ready.length);
-  say('손님들이 값을 치르는 중이에요.',1.15);
+ if(atSell&&!marked('cashOut')){
+  if(bulk?.phase==='active')fulfillOrder();
+  else if(!bulk&&deliver(s)){
+   ship('fillet','ready',ready,'counter',have,ready-s.ready.length);
+   say('손님들이 값을 치르는 중이에요.',1.15);
+  }
  }
  const at=buildingKeys.find(k=>openForPayment(s,k)&&dist(p,stations[k])<stations[k].r);
  if(at&&openForPayment(s,at)&&s.cash>0){
@@ -380,11 +461,18 @@ function perform(){
  }
 }
 function stats(){
- const key=[s.cash,s.raw.length,s.ready.length,s.cutTray.length,s.marketCash,s.dock.length,s.sold,notice,until>t,...buildingKeys.map(k=>s.bought[k]?-1:(s.paid?.[k]||0))].join('|');if(key===lastDisplay)return;lastDisplay=key;
+ const key=[s.cash,s.raw.length,s.ready.length,s.cutTray.length,s.marketCash,s.dock.length,s.sold,notice,until>t,
+  bulk?.delivered,bulk&&Math.ceil(bulk.remaining),bulk?.phase,...buildingKeys.map(k=>s.bought[k]?-1:(s.paid?.[k]||0))].join('|');if(key===lastDisplay)return;lastDisplay=key;
  write(HUD.cash,s.cash);write(HUD.bag,s.raw.length+'/'+capacity(s));write(HUD.ready,s.ready.length);
  const next=buildingKeys.find(k=>openForPayment(s,k));
+ paintOrderPanel();
+ if(bulk){
+  const hint=s.ready.length?'판매대의 특급 상자에 납품':s.cutTray.length?'파란 상자에서 손질품 수거':s.raw.length?'직접 손질하면 더 빨라요':'파란 상자에 손질품이 쌓여요';
+  write(HUD.goal,hint);write(HUD.notice,until>t?notice:'자동 손질기는 계속 작동해요. 납품은 직접 옮기세요.');
+ }else{
  const hint=s.raw.length?'손질대에 생선 맡기기':s.ready.length?'판매대에 손질품 놓기':s.marketCash?'판매대 옆 통에서 대금 수거':s.cutTray.length?'파란 상자에서 손질품 수거':next&&openForPayment(s,next)?'다음 시설 · '+stations[next].title:s.bought.belt?'자동 손질 중':'얼음 물길';
  write(HUD.goal,hint);write(HUD.notice,until>t?notice:next?`💵 ${s.cash} / ${balance(s,next)}`:'어시장 완성!');
+ }
  for(const [k,{b,price,g}] of Object.entries(stationG)){
   const a=stations[k];
   const revealed=(!a.requires||!!s.bought[a.requires])&&(k!=='rodOut'||s.bought.rod||s.bought.helper);
@@ -515,7 +603,7 @@ window.addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase
 window.addEventListener('keyup',e=>delete keyDir[e.key.length===1?e.key.toLowerCase():e.key]);
 function world(e){const hit=pointOnMap(e.clientX,e.clientY,map.getBoundingClientRect());return snap(hit.x,hit.y);}
 $('ice').addEventListener('pointerdown',e=>{
- if(e.button!==0||gesture||e.target.closest('a,.ice-helper-roster'))return;
+ if(e.button!==0||gesture||e.target.closest('a,[data-order-action]'))return;
  e.preventDefault();
  const landmark=e.target.closest('[data-station],[data-plot],[data-world-id],[data-fish]');
  const place=landmark?.getAttribute('data-station')||landmark?.getAttribute('data-plot')||landmark?.getAttribute('data-world-id');
@@ -546,6 +634,12 @@ let frameId=0,lastDraw=-100,fishTick=-100;
 function frame(now){
  if(finishDialog.open){last=null;frameId=requestAnimationFrame(frame);return;}
  const dt=last===null?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;t+=dt;
+ if(bulk?.phase==='active'&&tickBulkOrder(bulk,dt)==='lost'){
+  bulkResultAt=t;stopInput();
+ }
+ if(bulk&&bulk.phase!=='active'&&t>=bulkResultAt){
+  bulkResultAt=Infinity;render();showOrderDialog(bulk.phase);frameId=requestAnimationFrame(frame);return;
+ }
  let x=gesture?.x||0,y=gesture?.y||0;
  for(const [dx,dy] of Object.values(keyDir)){x+=dx;y+=dy;}
  const old=p;
@@ -589,9 +683,7 @@ function frame(now){
   }
  }
  if(!completed&&t>=completionAt){
-  completed=true;goal=planned=null;route.length=0;keyDir={};
-  if(gesture)stop({pointerId:gesture.id},true);
-  finishDialog.showModal();
+  completed=true;showOrderDialog('intro');
  }
  if(now-lastDraw>=1000/DRAW_RATE-2){
   followCamera(Math.min(.08,Math.max(0,(now-lastDraw)/1000)));render();lastDraw=now;

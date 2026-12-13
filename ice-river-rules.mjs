@@ -134,13 +134,13 @@ export function machines(s,t,ev=[]){
  if(s.saleTransit&&t>=s.saleTransit.arrive){
   s.counter.push(s.saleTransit.value);s.saleTransit=null;ev.push('sell-done');
  }
- if(s.bought.sellBelt&&!s.saleTransit&&t>=s.sellBeltDue&&s.cutTray.length&&s.counter.length<STOCK_MAX){
+ if(!s.reserveFillets&&s.bought.sellBelt&&!s.saleTransit&&t>=s.sellBeltDue&&s.cutTray.length&&s.counter.length<STOCK_MAX){
   s.sellBeltDue=t+.76;s.saleTransit={value:s.cutTray.shift(),arrive:s.sellBeltDue};ev.push('sellBelt');
  }
  if(s.buyers<BUYERS_MAX&&t>=s.nextBuyer){
   s.buyers++;s.nextBuyer=t+.56;ev.push('arrival');
  }
- if(s.counter.length&&s.buyers>0&&t>=s.saleDue&&s.marketCash+s.counter[0]<=CASH_MAX){
+ if(!s.reserveFillets&&s.counter.length&&s.buyers>0&&t>=s.saleDue&&s.marketCash+s.counter[0]<=CASH_MAX){
   s.saleDue=t+.36;const value=s.counter.shift();s.marketCash+=value;s.sold++;s.buyers--;
   if(s.buyers===BUYERS_MAX-1)s.nextBuyer=t+.60;ev.push(['sale',value]);
  }

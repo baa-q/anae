@@ -1,9 +1,16 @@
 import {createPinSound} from './pin-sound.mjs?v=27';
 import {brushSprite} from './pin-brush-art.mjs?v=23';
-import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=27';
-import {boardArt,cargoArt} from './pin-board-art.mjs?v=25';
+import {WIDTH,HEIGHT,STEP,levels,initialPin,pullPin,stepPin} from './pin-rules.mjs?v=28';
+import {boardArt,cargoArt} from './pin-board-art.mjs?v=28';
 const $=x=>document.getElementById(x),board=$('pin-board'),controls=$('pin-controls');
 const audio=createPinSound();
+const scene=board.closest('main');
+const mechanics=document.createElement('div'), mechanicsLabel=document.createElement('span'), mechanicsBar=document.createElement('progress');
+mechanics.id='pin-mechanics';
+mechanicsBar.setAttribute('aria-label','퍼즐 장치 상태');
+mechanics.append(mechanicsLabel,mechanicsBar);
+$('pin-story-lead').after(mechanics);
+let mechanicsKey='';
 const soundButton=$('pin-sound');
 soundButton.onclick=()=>{
  const muted=audio.mute(!audio.muted);
@@ -25,6 +32,7 @@ function drawStage(){
  for(const t of pullTimers)clearTimeout(t);pullTimers.clear();
  $('pin-backdrop').style.setProperty('--pin-scene-art','url("'+backgroundFor(themes[idx])+'")');
  state=initialPin(level);bridgeDraw=-1;particles=[];last=0;acc=0;previousPhase='play';previousHeat=state.heat;previousScale=false;lastHeat=-1;lastImpact=-1;displayedCoins=-1;
+ scene.dataset.pinPhase='play';$('pin-reset').textContent='다시 풀기';mechanicsKey='';
  board.classList.remove('scale-is-down');delete board.dataset.scaleProgress;board.dataset.phase='play';board.innerHTML=boardArt(level,idx,{backdrop:false});controls.replaceChildren();coinNodes=new Map();handleNodes=new Map();pinBars=new Map();
  for(const p of level.pins){
   const button=document.createElement('button');
@@ -89,13 +97,41 @@ function finish(){
  if(state.phase==='won'&&!awarded.has(idx)){
   awarded.add(idx);total+=state.collected;
  }
+ scene.dataset.pinPhase=state.phase;
  board.dataset.phase=state.phase;
+ if(state.phase==='lost')$('pin-reset').textContent='다시 도전';
  $('pin-total').textContent='이번 놀이 · '+total+'개 전달';
  $('pin-next').hidden=state.phase!=='won';$('pin-hint').disabled=true;
  for(const button of handleNodes.values())button.disabled=true;
  (state.phase==='won'?$('pin-next'):$('pin-reset')).focus({preventScroll:true});
 }
+function renderMechanics(level){
+ let text='',value=0,max=1,tone='normal',barLabel='';
+ if(level.gateLoad){
+  const gateOpen=state.scaleDown, jam=state.scaleStall>0, heavy=state.gateLoad>=level.gateLoad.limit;
+  text=gateOpen?'걸쇠 열림':jam?'걸쇠가 눌려 걸렸어요':heavy?'금화가 걸쇠를 누르는 중':state.scaleProgress>0?'저울이 걸쇠를 당기는 중':'걸쇠 하중';
+  tone=gateOpen?'safe':(jam||heavy)?'danger':'normal';
+  value=gateOpen?1:Math.min(1,state.gateLoad/level.gateLoad.limit);barLabel='걸쇠 하중';
+ }else if(level.fireCycle){
+  const f=level.fireCycle;
+  text=state.heat?(state.relit?'불이 다시 붙었어요':'불이 켜져 있어요'):state.wetness<f.threshold+1.25?'곧 다시 타올라요':'불 꺼짐 · 물기';
+  tone=state.heat?'danger':state.wetness<f.threshold+1.25?'warning':'water';
+  max=f.max;value=state.wetness;barLabel='남은 물기';
+ }else if(level.jumpGap){
+  text=state.jumpFlight?'틈을 건넌 금화 '+state.jumpFlight+' / '+level.coins:'아래 경사에서 속도를 얻어요';
+  max=level.coins;value=state.jumpFlight;tone='safe';barLabel='틈을 건넌 금화';
+ }
+ const key=[text,Math.round(value/max*36),max,tone,barLabel].join('|');
+ if(mechanicsKey===key)return;mechanicsKey=key;
+ if(!text){mechanics.dataset.visible='no';return;}
+ mechanics.dataset.visible='yes';mechanics.dataset.tone=tone;
+ mechanicsLabel.textContent=text;
+ mechanicsBar.setAttribute('aria-label',barLabel);
+ mechanicsBar.max=max;mechanicsBar.value=value;
+}
 function renderFrame(a){
+ const level=levels[idx];
+ renderMechanics(level);
  for(const b of state.bodies){
   const node=coinNodes.get(b.id);if(node.hiddenCargo===b.active){node.hiddenCargo=!b.active;node.style.visibility=b.active?'visible':'hidden';}
   if(b.active){const x=b.prevX+(b.x-b.prevX)*a,y=b.prevY+(b.y-b.prevY)*a;
@@ -116,8 +152,9 @@ function renderFrame(a){
   fill.setAttribute('visibility',num?'visible':'hidden');
   fill.innerHTML=Array.from({length:num},(_,i)=>brushSprite('coin',225+i%6*6.7+(i>=6?3:0),408-Math.floor(i/6)*5-(i%2)*2,8,5)).join('');
  }
- if(lastHeat!==state.spentWater){
-  lastHeat=state.spentWater;
+ const heatBand=level.fireCycle?(state.heat?Math.min(2,Math.floor(state.wetness/level.fireCycle.threshold*3)):3):state.spentWater;
+ if(lastHeat!==heatBand){
+  lastHeat=heatBand;
   $('pin-fire-strength')?.setAttribute('transform','scale('+[1,.92,.84,.63][lastHeat]+' '+[1,.77,.55,.28][lastHeat]+')');
   const stove=$('pin-stove');if(stove)stove.dataset.waterHits=lastHeat;
  }
@@ -129,7 +166,7 @@ function renderFrame(a){
  }
  if(state.scaleImpact!==null&&lastImpact!==state.scaleProgress){
   lastImpact=state.scaleProgress;
-  const p=state.scaleProgress, lean=-17*(1-(1-p)**2), drop=Math.max(0,(p-.35)/.65), offset=-55*drop;
+  const p=state.scaleProgress, lean=-17*(1-(1-p)**2), drop=level.gateLoad?p:Math.max(0,(p-.35)/.65), offset=-(level.gateLoad?51:55)*drop;
   $('pin-seated-weight').setAttribute('opacity','1');
   $('pin-scale-arm').setAttribute('transform','rotate('+lean.toFixed(2)+' 282 173)');
   $('pin-latch').setAttribute('transform','translate('+offset.toFixed(2)+' 0)');
@@ -147,12 +184,12 @@ function renderFrame(a){
 function burst(event){
  const styles={
   steam:[4,.56,'#def5ff'],quench:[12,.84,'#e9fbff'],splash:[4,.38,'#78e2ff'],
-  ember:[9,.48,'#ff9c58'],bridge:[5,.46,'#eaca8e'],scale:[6,.42,'#f7c383'],latch:[5,.36,'#ffd584'],coin:[1,.38,'#ffeb9b']
+  ember:[9,.48,'#ff9c58'],relight:[8,.43,'#ff9c58'],'gate-jam':[5,.36,'#ffab82'],bridge:[5,.46,'#eaca8e'],scale:[6,.42,'#f7c383'],latch:[5,.36,'#ffd584'],coin:[1,.38,'#ffeb9b']
  };
  const style=styles[event.type];if(!style)return;
  const [n,duration,color]=style;
  for(let i=0;i<n&&particles.length<64;i++){
-  const mist=(event.type==='steam'||event.type==='quench')&&i%3!==2, spark=['coin','ember','bridge','scale','latch'].includes(event.type);
+  const mist=(event.type==='steam'||event.type==='quench')&&i%3!==2, spark=['coin','ember','bridge','scale','latch','gate-jam','relight'].includes(event.type);
   const node=mark(spark?'path':'circle');
   if(spark)node.setAttribute('d','M0-4l1.2 2.8L4 0l-2.8 1.2L0 4l-1.2-2.8L-4 0l2.8-1.2z');
   else node.setAttribute('r',mist?4.6+(i%3)*1.2:1.4+i%2);

@@ -36,5 +36,6 @@ export function makeCargoMotion(cap=64){
    draw(o.kind,x,y,(o.from.bx??o.from.x)+((to.bx??to.x)-(o.from.bx??o.from.x))*r,(o.from.z??o.from.y)+((to.z??to.y)-(o.from.z??o.from.y))*r+.15);
   }
  }
- return {add,hidden,render};
+ function reset(){for(const item of items)item.end=-Infinity;}
+ return {add,hidden,render,reset};
 }

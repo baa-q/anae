@@ -5,7 +5,7 @@ const script=[
  [['gold',.4]],
  [['water',.4],['gold',2.25]],
  [['route',.4],['gold',.9]],
- [['gold',.4],['weight',2.9]],
+ [['weight',.4],['gold',1.5]],
  [['right',.4],['water',.9],['gold',2.65],['exit',5.1]],
  [['bottom',.4],['middle',.95],['gold',1.65]],
 ];
@@ -43,16 +43,21 @@ test('uncool fireplace and green-house without the bridge are unsafe',()=>{
  }
  const deck=sim(2,script[2]); assert.equal(deck.heat,true);
 });
-test('a weight opens the workshop floor after physically falling; gold can wait in its closed tray',()=>{
+test('real coin load jams the workshop latch only after the weight pulls, and retry succeeds',()=>{
  const l=levels[3],s=initialPin(l);
  assert.ok(pullPin(l,s,'gold'));time(l,s,3.8);
  assert.equal(s.collected,0);assert.equal(s.phase,'play');assert.equal(s.scaleDown,false);
- assert.ok(pullPin(l,s,'weight'));assert.equal(s.scaleDown,false);
- time(l,s,.18);assert.equal(s.scaleDown,false);
- time(l,s,1.2);assert.equal(s.scaleDown,true);assert.equal(s.events.filter(e=>e.type==='scale').length,1);
- time(l,s,8);assert.equal(s.phase,'won');
- assert.equal(sim(3,[['weight',.25],['gold',1.5]]).phase,'won');
+ assert.ok(s.gateLoad>=l.gateLoad.limit,'actual coins resting over the latch');
+ assert.ok(pullPin(l,s,'weight'));time(l,s,.18);
+ assert.equal(s.phase,'play');assert.equal(s.scaleDown,false);
+ time(l,s,1.8);
+ assert.equal(s.phase,'lost');
+ assert.match(s.message,/쌓인 금화가 걸쇠를 눌렀어요/);
+ assert.deepEqual(s.events.filter(e=>e.type==='gate-jam').map(e=>e.type),['gate-jam']);
+ const retry=sim(3,[['weight',.25],['gold',1.5]]);
+ assert.equal(retry.phase,'won');assert.equal(retry.collected,l.coins);
 });
+
 test('the right pocket is independent of the fire; the left must be cooled and either route can go first',()=>{
  const right=sim(4,[['right',.5],['exit',.8]],10);
  assert.equal(right.phase,'play');assert.equal(right.heat,true);assert.equal(right.collected,12);
@@ -124,4 +129,37 @@ test('moving gold clinks on actual board contact before it reaches the jar',()=>
  assert.ok(s.events.filter(e=>e.type==='coin-impact').length>1);
  assert.ok(s.events[firstClink].speed>34);
  assert.equal(s.phase,'won');
+});
+
+test('cold wash evaporates in the twin-chute stage; the independent pocket stays safe',()=>{
+ const l=levels[4],s=initialPin(l);
+ assert.ok(pullPin(l,s,'water'));
+ time(l,s,1.5);
+ assert.equal(s.heat,false);assert.ok(s.wetness>l.fireCycle.threshold);
+ const wet=s.wetness;
+ time(l,s,1);
+ assert.ok(s.wetness<wet,'the remaining moisture is a real decaying state');
+ time(l,s,6);
+ assert.equal(s.heat,true);assert.equal(s.relit,true);assert.ok(s.events.some(e=>e.type==='relight'));
+ assert.equal(s.phase,'play','drying alone does not lose or lock any pin');
+ assert.ok(pullPin(l,s,'right'));assert.ok(pullPin(l,s,'exit'));time(l,s,4);
+ assert.equal(s.collected,12);assert.equal(s.phase,'play','right side does not cross the relit fire');
+ assert.ok(pullPin(l,s,'gold'));time(l,s,4);
+ assert.equal(s.phase,'lost');assert.match(s.message,/다시 붙은 불/);
+ const retry=sim(4,[['water',.2],['right',.7],['exit',1],['gold',2]]);
+ assert.equal(retry.phase,'won');assert.equal(retry.collected,l.coins);
+});
+
+test('the wider sixth-stage gap has no artificial launch boost',()=>{
+ const l=levels[5],run=sim(5,[['bottom',.13],['middle',.37],['gold',2.9]]);
+ assert.ok(l.jumpGap.x2-l.jumpGap.x1>=24);
+ assert.equal(run.phase,'won');assert.equal(run.collected,8);assert.ok(run.jumpPeak>65);assert.ok(run.jumpFlight>0);
+ for(const t of [1.192,1.48])assert.equal(sim(5,[['bottom',.13],['middle',.37],['gold',t]]).collected,8,'no right-lip jam at release '+t);
+ const fresh=initialPin(l);
+ assert.equal(fresh.jumpPeak,0);assert.equal(fresh.jumpFlight,0);
+ const slow={...l,coins:1,sources:[{id:'gold',kind:'gold',count:1,x:183,y:313,cols:1,spacing:9}]};
+ const still=initialPin(slow);
+ for(const id of ['bottom','middle','gold'])assert.ok(pullPin(slow,still,id));
+ time(slow,still,6);
+ assert.equal(still.phase,'lost');assert.match(still.message,/틈/);
 });

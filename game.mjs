@@ -2,7 +2,7 @@ import * as T from './three.mjs';
 import {createDuel,stepDuel} from './bridge-duel.mjs?v=25';
 import {softwareRenderer} from './software.mjs?v=25';
 import {renderSafety,stableViewport} from './render-safety.mjs?v=5';
-import {levels,applyGate,isBad,gateName,chooseGate,weapons,foes,rowSpeed,barrierModels,barrierHit} from './rules.mjs?v=8';
+import {levels,applyGate,isBad,gateName,chooseGate,weapons,foes,rowSpeed,barrierModels,barrierHit} from './rules.mjs?v=26';
 import {formSquad,squadCenter,squadSize,volley,resolveTraffic} from './formation.mjs?v=10';
 import {bridgeFov,placeBridgeCamera,engagementDepth,ROUND_HEIGHT} from './bridge-view.mjs?v=10';
 const $=id=>document.getElementById(id), ui=$('game'), canvas=$('world'), labels=$('labels');
@@ -259,10 +259,11 @@ function panelCopy(top,prefix,em,body,button,fine,action,repeat=false){
 function prepare(idx){levelIndex=idx;level=levels[idx];progress=0;x=aim=0;elapsed=0;shotT=0;fx.length=0;shots=[];ui.dataset.lastVolley='0';weapon='basic';duel=null;duelDoneAt=0;oldRound=0;kick=0;pickup=null;pulseAt=-100;for(const a of [...Object.values(flown),...trailBits,...firePool])a.visible=false;loadout('basic');beamMeshes.forEach(m=>m.visible=false);sparks.forEach(m=>m.visible=false);$('toast').dataset.live='false';ui.dataset.moved='false';refill(level.seed);$('stageName').textContent=(idx+1)+' / '+levels.length+' · '+level.name;buildRows(); }
 function start(idx){prepare(idx);phaseTo('playing');tapTone(280,.09);}
 function splash(){prepare(0);phaseTo('ready');panelCopy('01 / 03　·　해안 다리','','라스트워',['병정마다 앞으로 한 발씩 쏴요.','적과 장애물은 쏴서 없애거나, 옆으로 피하세요.'],'바로 출전','손가락 좌우 드래그 · 키보드 ← →',()=>start(0));}
-function outcome(win){
+function outcome(win,cause){
  phaseTo(win?'won':'lost');
  if(duel?.outcome==='draw'){panelCopy('양쪽 부대가 소진됨','무승부','', ['마지막 교전에서 양쪽 부대가 동시에 소진됐어요.'],'다시 도전','숫자 관문과 장비로 다음 전투를 준비하세요.',()=>start(levelIndex));return;}
- const detail=duel?'남은 인원 · 우리 '+duel.own+'명 / 상대 '+duel.enemy+'명':win?'살아남은 부대 '+count+'명':'닿을 것 같은 열은 미리 피해 보세요.';
+ const why={gate:'숫자 문에서 인원이 0명이 됐어요.',barrier:'장애물에 닿아 마지막 열까지 잃었어요.',wave:'적 부대에 닿아 마지막 열을 잃었어요.'};
+ const detail=duel?(win?'남은 인원 · 우리 '+duel.own+'명 / 상대 '+duel.enemy+'명':'부대전 진입 '+duel.startOwn+'명 대 '+duel.startEnemy+'명 · 남은 상대 '+duel.enemy+'명'):win?'살아남은 부대 '+count+'명':why[cause]||'닿을 것 같은 열은 미리 피해 보세요.';
  if(win){
   finishedCount+=count;
   if(levelIndex===levels.length-1){panelCopy('전 구간 완료','전선 ','돌파!', [detail,'이번 판 누적 생존 '+finishedCount+'명'],'처음부터 다시 하기','한 판 더 도전해볼까요?',()=>{finishedCount=0;start(0);});}
@@ -286,7 +287,7 @@ function passGate(r,center){
  const op=chooseGate(r,center),before=count;
  refill(applyGate(count,op));r.done=true;
  const bad=count<before;showToast(gateName(op)+'  ·  '+count+'명',bad);burst(center,.5,bad);tapTone(bad?180:510);
- if(!count)outcome(false);
+ if(!count)outcome(false,'gate');
 }
 function layoutOwn(){
  const result=[],center=squadCenter(squad,x),max=software?37:compact?62:cap;
@@ -457,14 +458,14 @@ function update(dt){
   progress+=dt*rowSpeed(level.speed,elapsed);
   placeBridgeCamera(camera,x,width,height);
   const hitDepth=engagementDepth(camera);
-  let loss=0,columns=0,obstacle=false;
+  let loss=0,columns=0,obstacle=false,lastContact;
   const targets=roadTargets(dBefore-9,progress+hitDepth+2);
   shots=resolveTraffic({shots,targets,squad,x0:squadCenter(squad,xBefore),x1:squadCenter(squad,x),d0:dBefore,d1:progress,dt,hitDepth,alive:targetAlive,onHit:hit,
-   onLoss(col,n,t){loss+=n;columns++;obstacle||=t.r.kind==='barrier';burst(squadCenter(squad,x)+col.offset,progress-t.d,true);}
+   onLoss(col,n,t){loss+=n;columns++;lastContact=t.r.kind;obstacle||=lastContact==='barrier';burst(squadCenter(squad,x)+col.offset,progress-t.d,true);}
   });
   if(loss){
    setCount(squadSize(squad));showToast((obstacle?'장애물 · ':'')+columns+'열 충돌  ·  −'+loss+'명',true);tapTone(226);
-   if(!count)outcome(false);
+   if(!count)outcome(false,lastContact);
   }
   if(phase==='playing'){
    for(const r of rows){

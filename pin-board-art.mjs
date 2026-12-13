@@ -9,7 +9,7 @@ const cavities=[
  ['M55 46Q85 29 115 46V122L142 140L180 150L217 179L249 205L276 254L284 296L274 350L247 360L212 292L168 250L148 306V269L133 227L107 199L78 181L55 151Z'],
  ['M61 53Q94 41 127 53V130L145 150L154 179L153 224L146 245L171 254L222 280L258 307L274 350L245 366L217 345L174 311L140 289L106 267L98 246L104 240L93 208L78 173L61 148Z','M226 55Q262 43 298 55V131L279 170L233 168L226 132Z'],
  ['M41 43Q72 29 103 43V120L111 143L131 155L157 187L190 211L216 247L243 258L273 267V351L219 360L216 282L190 248L153 230L123 209L86 190L56 164L41 130Z','M268 45Q296 32 324 45V112L306 151L283 192L270 226L273 267L243 258L220 235L212 209L220 185L249 148L268 115Z','M137 58Q166 49 197 58V117H137Z'],
- ['M65 40Q91 30 117 40V105L131 156L150 213L174 263L186 307L183 310L146 304L80 273L65 230Z','M199 334Q223 340 244 361L267 369Q286 341 294 301L301 280Q305 314 291 348L280 369L268 382H241Z']
+ ['M65 40Q91 30 117 40V105L131 156L150 213L174 263L186 307L183 310L146 304L80 273L65 230Z','M207 340Q223 346 244 361L267 369Q286 341 294 301L301 280Q305 314 291 348L280 369L268 382H241Z']
 ];
 const rims=[['#ffa68c','#d38373','#75404c'],['#eeb37d','#c58061','#70414a'],['#ffd2a8','#d48e7e','#80536c'],['#ffcb9a','#c38c70','#67404e'],['#ffcd9a','#d39171','#825258'],['#8fc4cd','#5e8d91','#455370']];
 
@@ -62,7 +62,7 @@ export function boardArt(level,idx,{backdrop=true}={}){
  <clipPath id="pin-jar-mask"><path d="${glass}"/></clipPath>
  </defs>${backdrop?`<rect width="360" height="480" fill="url(#pin-room)"/>${sceneArt(idx,'background')}<rect width="360" height="480" fill="url(#pin-eclipse)"/>`:''}
  ${sceneArt(idx,'family')}
- <image class="pin-clay-tube" href="./pin-pot-${idx+1}-paint.webp?v=22" x="0" y="0" width="360" height="480" data-painted-pot="${idx+1}"/>
+ <image class="pin-clay-tube" href="./pin-pot-${idx+1}-paint.webp?v=${idx===5?28:22}" x="0" y="0" width="360" height="480" data-painted-pot="${idx+1}"/>
  ${level.heat?flame(level.heat):''}
  ${level.bridgePivot?`<g class="pin-bridge-art">${mechanicalSprite('ledge',58,154,19,18)}
   <image href="./pin-bridge-track-24.webp" width="360" height="480"/>
