@@ -1,6 +1,6 @@
 import {GA_MEASUREMENT_ID} from './arcade-analytics-config.mjs?v=1';
 const BASE='https://baa-q.github.io';
-const PATHS={lobby:'/anae/',bridge:'/anae/bridge.html',pins:'/anae/pins.html',ice:'/anae/ice.html',archer:'/anae/archer.html',house:'/anae/house.html',tower:'/anae/tower.html',water:'/anae/water.html'};
+const PATHS={lobby:'/anae/',bridge:'/anae/bridge.html',pins:'/anae/pins.html',ice:'/anae/ice.html',archer:'/anae/archer.html',house:'/anae/house.html',tower:'/anae/tower.html',water:'/anae/water.html',dog:'/anae/dog.html'};
 const EVENTS=new Set(['arcade_home_view','arcade_game_start','arcade_stage_reach','arcade_stage_attempt','arcade_stage_clear','arcade_stage_fail','arcade_stage_retry','arcade_game_clear','arcade_game_fail','arcade_game_replay','arcade_support_click']);
 export const validMeasurementId=id=>typeof id==='string'&&/^G-[A-Z0-9]{6,16}$/.test(id)?id:null;
 function allowedBrowser(win,id){
