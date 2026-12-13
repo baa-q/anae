@@ -18,8 +18,8 @@ function pose(key){
  if(key&&key!=='idle'&&motionSprite.getAttribute('src')!==faces[key])motionSprite.src=faces[key];
  hero.dataset.pose=key||'idle';
 }
-function travel(to,{retreat=false}={}){
- const m=makeMotion(position,to,{retreat});position=to;
+function travel(to){
+ const m=makeMotion(position,to);position=to;
  if(reduced.matches){place(hero,to);return Promise.resolve();}
  hero.style.setProperty('--face',m.direction);
  let previousPhase,previousPose,started;
@@ -32,7 +32,7 @@ function travel(to,{retreat=false}={}){
    if(f.phase!==previousPhase){
     if(f.phase==='air')audio('jump');
     else if(f.phase==='land')audio('land');
-    else if(f.phase==='run'&&!retreat)audio('step');
+    else if(f.phase==='run')audio('step');
    }
    previousPhase=f.phase;
    if(t<1)requestAnimationFrame(step);
@@ -143,7 +143,6 @@ async function move(n,btn){
   if(state.phase==='clear'){metrics.clear(level+1);if(level===stages.length-1)metrics.finish();audio('clear');}
   note.textContent=n.kind==='times'?'내 힘 '+old.power+' × '+n.value+' = '+next.power:'내 힘 '+old.power+' + '+n.value+' = '+next.power;
   rebuild();
-  if(state.phase!=='clear'&&position.x>34){await travel({x:29,y:lines[n.floor]},{retreat:true});hero.style.setProperty('--face',1);}
   if(state.phase==='clear')result('clear',old.power,n);
   else if(previousFocus)floors.querySelector('button[aria-disabled=false]')?.focus({preventScroll:true});
  }
