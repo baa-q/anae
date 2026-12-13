@@ -8,13 +8,34 @@ export const paths=[
 export const pads=[
  {id:'archers',label:'궁수',x:-2.9,z:2.6,cost:[6,12,20],icon:'🏹'},
  {id:'tower',label:'초소',x:2.9,z:2.55,cost:[10,17],icon:'🏰'},
- {id:'gate',label:'성문',x:.0,z:4.95,cost:[8,14],icon:'🛡'}
+ {id:'gate',label:'성문',x:.0,z:4.95,cost:[8,14],icon:'🛡'},
+ {id:'west',label:'왼쪽 길목',x:-5.1,z:-4.25,towerX:-5.62,towerZ:-3.28,cost:[8,16,27],icon:'🏹',road:true,lane:0},
+ {id:'north',label:'가운데 길목',x:-2.05,z:-8.45,towerX:-2.92,towerZ:-8.8,cost:[8,16,27],icon:'🏹',road:true,lane:1},
+ {id:'east',label:'오른쪽 길목',x:5.65,z:-3.75,towerX:6.3,towerZ:-2.9,cost:[8,16,27],icon:'🏹',road:true,lane:2}
 ];
+const roadPads=pads.filter(p=>p.road);
+const roadIndex=Object.fromEntries(roadPads.map(p=>[p.id,p]));
+// Encounters favor a different approach over time; the 1st one is generous about
+// position/timing so the player can earn the first 8 coins before wave 3.
+// Each digit is a lane; a/b/c = armored on left/center/right; A/B/C = captain.
 const waves=[
- [[0,1],[.95,1],[1.25,0],[2.45,2],[2.9,0],[3.5,1],[4.25,2],[4.7,0],[5.2,2],[5.8,1]],
- [[0,0],[.25,2],[.75,1,1],[1,0],[1.7,2],[2.5,0,1],[2.9,1],[3.25,2],[3.95,2,1],[4.45,0],[4.8,1,1],[5.35,2],[5.75,0],[6.1,1],[6.55,2]],
- [[0,0],[.2,2],[.55,1,1],[.85,0,1],[1.05,2],[1.7,1],[2.3,2,1],[2.8,0],[3.15,1],[3.55,2],[3.8,1,2],[4.42,0,1],[5.05,2],[5.3,1],[5.8,0],[6.2,0],[6.6,2,1],[7,1]]
+ ['1 1 1 0 2 1 0 2 1 0 2 1',21.8],
+ ['0 02 0 b 2 a 0 21 0 2 c 0 1',26.6],
+ ['2 12 c 2 0 b 2 02 a 21 2 c 1 2',28.2],
+ ['b 1 02 b 1 a 012 c b 1 B 01 2 1',29.3],
+ ['a c 02 a 10 b 02 a 10 A 2 c 02 1 0',30.5],
+ ['c a 12 b 2 02 c 10 2 c C 12 a 2 0 2',31.6],
+ ['a b c 012 b 02 a c 102 A c B 12 C a b c 012',33.1]
 ];
+export const WAVE_COUNT=waves.length;
+const plans=waves.map(([pattern,lastAt])=>{
+ const groups=pattern.split(' ');
+ return groups.flatMap((group,i)=>[...group].map((char,j)=>{
+  const n=Number(char),kind=Number.isInteger(n)?0:char===char.toUpperCase()?2:1;
+  const lane=!kind?n:char.toLowerCase().charCodeAt(0)-97;
+  return [i===groups.length-1?lastAt+j*.25:i*lastAt/(groups.length-1)+j*.25,lane,kind];
+ }));
+});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const clip=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const fields=paths.map(path=>{
@@ -26,25 +47,31 @@ export function along(lane,progress){
  return {x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,len,angle:Math.atan2(b.x-a.x,b.z-a.z)};
 }
 export function fresh(){
- return {status:'ready',wave:0,clock:0,spawnAt:0,hold:1.15,life:24,maxLife:24,wallet:0,
-  level:{archers:0,tower:0,gate:0},hero:{x:0,z:.15,angle:Math.PI,cd:0},
-  foes:[],coins:[],shots:[],fx:[],paidAt:{},locks:{},sequence:0,allyNext:[],total:0};
+ return {status:'ready',wave:0,clock:0,elapsed:0,spawnAt:0,hold:1.15,life:24,maxLife:24,wallet:0,
+  level:Object.fromEntries(pads.map(p=>[p.id,0])),hero:{x:0,z:.15,angle:Math.PI,cd:0},
+  foes:[],coins:[],shots:[],fx:[],paidAt:{},locks:{},sequence:0,allyNext:[],roadNext:{},total:0};
 }
 export function play(s){if(s.status==='ready')s.status='playing';}
 export function spawn(s,lane,kind=0){
- const start=along(lane,0),hp=[2,5,13][kind];
+ const start=along(lane,0),hp=[2,5,13][kind]+Math.max(0,s.wave-3)*[.5,.75,1.25][kind];
  s.foes.push({...start,id:++s.sequence,lane,kind,hp,max:hp,progress:0,hit:0});
 }
 export function drop(s,x,z,n){
  for(let i=0;i<n;i++){const id=++s.sequence,a=id*2.399;
-  s.coins.push({id,x:clip(x+Math.cos(a)*.17*i,-8.5,8.5),z:clip(z+Math.sin(a)*.17*i,-11.9,6),age:0});
+  const px=clip(x+Math.cos(a)*.17*i,-8.5,8.5),pz=clip(z+Math.sin(a)*.17*i,-11.9,6);
+  // Old piles don't expire; if there are already many loose coins, combine with
+  // the nearest visible piece so late waves cannot grow the render pool without bound.
+  if(s.coins.length>=120){
+   const p={x:px,z:pz},stack=s.coins.reduce((best,c)=>distance(c,p)<distance(best,p)?c:best);
+   stack.value=(stack.value??1)+1;
+  }else s.coins.push({id,x:px,z:pz,age:0,value:1});
  }
 }
 function cue(s,type,x,z){if(s.fx.length<42)s.fx.push({id:++s.sequence,type,x,z,age:0});}
-function shoot(s,x,z,range,power,source){
+function shoot(s,x,z,range,power,source,lane=-1){
  let near=null,score=Infinity;
  for(const f of s.foes){
-  if(f.hp<=0)continue;
+  if(f.hp<=0||(lane>=0&&f.lane!==lane))continue;
   const d=distance({x,z},f);
   // Enemies start beyond the camera-facing ends. Don't hit them before entry.
   if(f.progress<1.1||f.x<-8.55||f.x>8.55||f.z<-12||d>range)continue;
@@ -55,26 +82,27 @@ function shoot(s,x,z,range,power,source){
  if(source==='hero')s.hero.angle=Math.atan2(near.x-x,near.z-z);
  return true;
 }
-export function blocked(x,z){
+export function blocked(x,z,s){
  const side=Math.abs(Math.abs(x)-3.6)<.24&&z>.03&&z<6.24;
  const front=Math.abs(z-.27)<.23&&Math.abs(x)>1.12&&Math.abs(x)<3.83;
  const back=Math.abs(z-6)<.23&&Math.abs(x)<3.83;
  const lodge=Math.abs(x)<.85&&Math.abs(z-3.33)<.71;
- return side||front||back||lodge;
+ return side||front||back||lodge||(s&&roadPads.some(p=>(s.level[p.id]??0)>0&&Math.hypot(x-p.towerX,z-p.towerZ)<.48))||false;
 }
 export function step(s,dt,input={x:0,z:0}){
  if(s.status!=='playing')return;
- dt=clip(dt,0,.052);s.clock+=dt;
+ dt=clip(dt,0,.052);s.elapsed+=dt;
  const h=s.hero,l=Math.hypot(input.x,input.z);
  if(l>.06){
   const mx=input.x/Math.max(1,l),mz=input.z/Math.max(1,l);
   h.angle=Math.atan2(mx,mz);
   const x=clip(h.x+mx*4.6*dt,-LIMIT.x,LIMIT.x),z=clip(h.z+mz*4.6*dt,LIMIT.z0,LIMIT.z1);
-  if(!blocked(x,h.z))h.x=x;if(!blocked(h.x,z))h.z=z;
+  if(!blocked(x,h.z,s))h.x=x;if(!blocked(h.x,z,s))h.z=z;
  }
  if(s.hold>0)s.hold=Math.max(0,s.hold-dt);
  else{
-  const line=waves[s.wave-1];
+  s.clock+=dt;
+  const line=plans[s.wave-1];
   while(line&&s.spawnAt<line.length&&line[s.spawnAt][0]<=s.clock){const [,lane,kind]=line[s.spawnAt++];spawn(s,lane,kind||0);}
  }
  for(const f of s.foes){
@@ -89,6 +117,12 @@ export function step(s,dt,input={x:0,z:0}){
   const a=ally(s,i);s.allyNext[i]=(s.allyNext[i]??i*.12)-dt;
   if(s.allyNext[i]<=0&&shoot(s,a.x,a.z,a.tower?7.1:5.2,a.tower?2:1,a.tower?'tower':'ally'))s.allyNext[i]=a.tower?.62:.55;
  }
+ for(const p of roadPads){
+  const a=roadTower(s,p.id);if(!a)continue;
+  const i=a.grade-1;
+  s.roadNext[p.id]=Math.max(0,(s.roadNext[p.id]??0)-dt);
+  if(s.roadNext[p.id]===0&&shoot(s,a.x,a.z,[4.4,5.1,5.8][i],[1,2,3][i],'road',p.lane))s.roadNext[p.id]=[.82,.66,.47][i];
+ }
  for(const a of s.shots){
   a.age+=dt;if(a.age<a.life)continue;
   const f=a.to;if(f.hp>0){
@@ -100,26 +134,28 @@ export function step(s,dt,input={x:0,z:0}){
  s.foes=s.foes.filter(f=>f.hp>0);
  for(const c of s.coins){
   c.age+=dt;
-  if(distance(h,c)<.88){c.taken=true;s.wallet++;cue(s,'coin',c.x,c.z);}
+  if(distance(h,c)<.88){c.taken=true;s.wallet+=c.value??1;cue(s,'coin',c.x,c.z);}
  }
  s.coins=s.coins.filter(c=>!c.taken);
  for(const p of pads){
   const out=distance(h,p)>1;
   if(out){s.locks[p.id]=false;continue;}
   if(s.locks[p.id])continue;
-  const i=s.level[p.id],cost=p.cost[i]; if(cost==null||s.wallet<cost)continue;
-  s.wallet-=cost;s.level[p.id]++;s.locks[p.id]=true;s.paidAt[p.id]=s.clock;
+  const i=s.level[p.id]??0,cost=p.cost[i]; if(cost==null||s.wallet<cost)continue;
+  // A tower cannot appear on top of the hero if they enter its pad from behind.
+  if(p.road&&!i&&Math.hypot(h.x-p.towerX,h.z-p.towerZ)<.50)continue;
+  s.wallet-=cost;s.level[p.id]=i+1;s.locks[p.id]=true;s.paidAt[p.id]=s.elapsed;
   if(p.id==='gate'){s.maxLife+=5;s.life=Math.min(s.maxLife,s.life+10);}
   cue(s,'buy',p.x,p.z);
  }
  for(const e of s.fx)e.age+=dt;
  s.fx=s.fx.filter(e=>e.age<.6);
  if(s.life===0){s.status='lost';return;}
- const current=waves[s.wave-1];
+ const current=plans[s.wave-1];
  if(!s.wave){if(!s.hold){s.wave=1;s.clock=0;s.spawnAt=0;}return;}
  if(!s.hold&&s.spawnAt>=current.length&&!s.foes.length){
-  if(s.wave===waves.length){s.status='won';return;}
-  s.wave++;s.clock=0;s.hold=3.1;s.spawnAt=0;
+  if(s.wave===WAVE_COUNT){s.status='won';return;}
+  s.wave++;s.clock=0;s.hold=4.2;s.spawnAt=0;
  }
 }
 export function ally(s,i){
@@ -129,4 +165,8 @@ export function ally(s,i){
  }
  const a=[[2.1,1.05],[-2.1,1.05]][i-s.level.archers];
  return {x:a[0],z:a[1],tower:true};
+}
+export function roadTower(s,id){
+ const p=roadIndex[id],grade=s.level[id]??0;
+ return p&&grade?{x:p.towerX,z:p.towerZ,grade,tower:true,lane:p.lane,id}:null;
 }
