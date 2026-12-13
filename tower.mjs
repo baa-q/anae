@@ -1,7 +1,7 @@
 import {stages,startStage,play,available,valueLabel} from './tower-rules.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=2';
 import {makeMotion,motionFrame} from './tower-motion.mjs?v=2';
-import {freeCenter} from './tower-spacing.mjs?v=5';
+import {freeCenter,attackSpot} from './tower-spacing.mjs?v=6';
 const $=id=>document.getElementById(id);
 const metrics=gameMetrics('tower'), floors=$('floors'), hero=$('hero'), note=$('note'), power=$('power'), spark=$('spark');
 const faces=Object.fromEntries(['run-a','run-b','jump','land','windup','slash','hurt'].map(key=>{
@@ -20,6 +20,7 @@ function pose(key){
  hero.dataset.pose=key||'idle';
 }
 function travel(to){
+ if(Math.abs(position.x-to.x)<.02&&Math.abs(position.y-to.y)<.02)return Promise.resolve();
  const m=makeMotion(position,to);position=to;
  if(reduced.matches){place(hero,to);return Promise.resolve();}
  hero.style.setProperty('--face',m.direction);
@@ -115,39 +116,44 @@ function result(phase,oldPower,n){
  $('result').hidden=false;floors.inert=true;
  $('result-title').focus({preventScroll:true});
 }
-async function fight(n,btn,lost,target,approach){
+async function fight(n,btn,lost,target,approach,face){
  const enemy=btn.querySelector('img');
  const span=btn.getBoundingClientRect().width;
+ // Enemy artwork faces left by default; mirror it to face a player on its right.
+ const foe=(px=0,deg=0,zoom=1)=>'translateX(-50%) translateX('+(px*face)+'px) rotate('+(deg*face)+'deg) scale('+face+','+zoom+')';
+ const player=(dx=0,dy=0,deg=0)=>'translateX(-50%) translate('+dx*face+'px,'+dy+'px) rotate('+deg*face+'deg)';
+ enemy.style.transform=foe();
  hero.dataset.combat=lost?'enemy-windup':'hero-windup';
+ const contact=(target+approach.x)/2;
  if(lost){
-  // The enemy pulls back first. The hero has not drawn a sword in this branch.
-  await effect(enemy,[{transform:'translateX(-50%)'},{transform:'translateX(-38%) rotate(11deg) scale(1.08)'}],145);
+  await effect(enemy,[{transform:foe()},{transform:foe(span*.12,11,1.08)}],145);
   hero.dataset.combat='enemy-strike';
-  const lunge=effect(enemy,[{transform:'translateX(-38%) rotate(11deg)'},{offset:.55,transform:'translateX(calc(-50% - '+Math.round(span*.55)+'px)) rotate(-17deg) scale(1.08)'},{transform:'translateX(-50%)'}],225);
+  const lunge=effect(enemy,[{transform:foe(span*.12,11)},{offset:.55,transform:foe(-span*.55,-17,1.08)},{transform:foe()}],225);
   await effect(hero,[{opacity:1},{opacity:1}],105);
   pose('hurt');audio(n.boss?'heavy':'hit');
   hero.dataset.combat='hero-hit';
-  const recoil=Math.min(span*.52,Math.max(12,approach.x-21)*$('scene').clientWidth/100);
-  await Promise.all([lunge,impact(approach.x+3,approach.y+7,'guard'),
-    effect(hero,[{transform:'translateX(-50%)',filter:'none'},{offset:.45,transform:'translateX(calc(-50% - '+recoil+'px)) translateY(-10px) rotate(-19deg)',filter:'brightness(1.45)'},
-      {transform:'translateX(calc(-50% - '+Math.round(recoil*.72)+'px)) rotate(-14deg)'}],280)]);
-  // Stay where the impact pushes the hero until the retry overlay comes up.
-  if(!reduced.matches)place(hero,{x:approach.x-recoil*.72/$('scene').clientWidth*100,y:approach.y});
+  const wallDistance=face===1?approach.x-21:79-approach.x;
+  const recoil=Math.min(span*.52,Math.max(6,wallDistance)*$('scene').clientWidth/100);
+  await Promise.all([lunge,impact(contact,approach.y+7,'guard',face),
+    effect(hero,[{transform:player(),filter:'none'},{offset:.45,transform:player(-recoil,-10,-19),filter:'brightness(1.45)'},
+      {transform:player(-recoil*.72,0,-14)}],280)]);
+  if(!reduced.matches)place(hero,{x:approach.x-face*recoil*.72/$('scene').clientWidth*100,y:approach.y});
  }else{
   pose('windup');
-  await effect(hero,[{transform:'translateX(-50%)'},{transform:'translateX(-56%) rotate(-7deg)'}],110);
+  await effect(hero,[{transform:player()},{transform:player(-span*.08,0,-7)}],110);
   hero.dataset.combat='hero-strike';pose('slash');audio('slash');
-  const swing=effect(hero,[{transform:'translateX(-56%) rotate(-7deg)'},{offset:.43,transform:'translateX(-28%) rotate(7deg)'},{transform:'translateX(-50%)'}],255);
+  const swing=effect(hero,[{transform:player(-span*.08,0,-7)},{offset:.43,transform:player(span*.25,0,7)},{transform:player()}],255);
   await effect(btn,[{opacity:1},{opacity:1}],64);
-  await Promise.all([swing,impact((target+approach.x)/2+5,approach.y+6,'slash'),
-   effect(enemy,[{transform:'translateX(-50%)',opacity:1},{offset:.34,transform:'translateX(-32%) rotate(13deg)',filter:'brightness(1.9)'},{transform:'translateX(-20%) rotate(17deg)',opacity:0}],220)]);
+  await Promise.all([swing,impact(contact+face*5,approach.y+6,'slash',face),
+   effect(enemy,[{transform:foe(),opacity:1},{offset:.34,transform:foe(span*.18,13),filter:'brightness(1.9)'},{transform:foe(span*.30,17),opacity:0}],220)]);
   pose('idle');
  }
 }
-async function impact(x,y,kind){
+async function impact(x,y,kind,face=1){
  if(reduced.matches)return;
  place(hitFx,{x,y});hitFx.dataset.kind=kind;hitFx.hidden=false;
- await effect(hitFx,[{transform:'translate(-50%,-50%) scale(.42) rotate(-30deg)',opacity:.3},{offset:.35,transform:'translate(-50%,-50%) scale(1.08) rotate(3deg)',opacity:1},{transform:'translate(-50%,-50%) scale(1.35) rotate(22deg)',opacity:0}],245);
+ const mirror=' scaleX('+face+')';
+ await effect(hitFx,[{transform:'translate(-50%,-50%) scale(.42) rotate(-30deg)'+mirror,opacity:.3},{offset:.35,transform:'translate(-50%,-50%) scale(1.08) rotate(3deg)'+mirror,opacity:1},{transform:'translate(-50%,-50%) scale(1.35) rotate(22deg)'+mirror,opacity:0}],245);
  hitFx.hidden=true;
 }
 async function settle(n){
@@ -175,11 +181,12 @@ async function move(n,btn){
  const old=state, next=play(stages[level],old,n.id);
  const scene=$('scene').getBoundingClientRect(),box=btn.getBoundingClientRect();
  const target=(box.left+box.width*.5-scene.left)/scene.width*100;
- const approach={x:Math.max(26,target-14),y:lines[n.floor]};
+ const y=lines[n.floor];
+ const approach=n.kind==='enemy'?attackSpot(position,target,y):{x:Math.max(26,target-14),y,face:1};
  await travel(approach);
- hero.style.setProperty('--face',1);
+ hero.style.setProperty('--face',approach.face);
  if(n.kind==='enemy'){
-  await fight(n,btn,next.phase==='fail',target,approach);
+  await fight(n,btn,next.phase==='fail',target,approach,approach.face);
  }
  if(next.phase!=='fail'){
   if(n.kind!=='enemy')audio('take');

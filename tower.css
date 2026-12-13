@@ -55,7 +55,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe080;outline-offset:2p
 
 /* Battle clips do not change the movement origin or the target's tap area. */
 .hero[data-pose=slash] #motion-sprite,.hero[data-pose=windup] #motion-sprite{max-width:150%;height:79%}
-.hero[data-pose=slash] #motion-sprite{left:71%}
+.hero[data-pose=slash] #motion-sprite{left:calc(50% + 21% * var(--face,1))}
 #hit-fx{position:absolute;z-index:5;width:15%;aspect-ratio:1;pointer-events:none}
 #hit-fx[data-kind=slash]{border-radius:55% 48% 58% 47%;box-shadow:5px 2px 3px -3px #fff4bd,8px 3px 8px -6px #bcecff;background:radial-gradient(ellipse at 60% 50%,#fff8bd3d,transparent 52%)}
 #hit-fx[data-kind=guard]{background:radial-gradient(circle,#fff6c4 0 14%,#ffab4779 18%,transparent 47%),radial-gradient(circle at 24% 55%,#ffd382 0 4%,transparent 7%),radial-gradient(circle at 70% 22%,#ffc783 0 4%,transparent 7%),radial-gradient(circle at 77% 65%,#ffb36b 0 5%,transparent 8%)}
