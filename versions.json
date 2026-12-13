@@ -1,6 +1,6 @@
 {
   "site": {
-    "version": "v51",
+    "version": "v52",
     "date": "2026-12-13"
   },
   "bridge": {
@@ -20,11 +20,11 @@
     "date": "2026-12-13"
   },
   "house": {
-    "version": "v7",
+    "version": "v8",
     "date": "2026-12-13"
   },
   "tower": {
-    "version": "v7",
+    "version": "v8",
     "date": "2026-12-13"
   }
 }

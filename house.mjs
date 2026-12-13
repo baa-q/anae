@@ -152,6 +152,7 @@ function render(){
   $('house-score-detail').replaceChildren(why,tip);
  }
  if(['miss','clear','rated','finished'].includes(status))updateFocus(next);
+ queueHudMeasure();
  if(reduced.matches)draw(performance.now());
 }
 function pick(id){
@@ -386,6 +387,22 @@ function size(){
 }
 function frame(now){raf=0;draw(now);if(!document.hidden&&!reduced.matches)raf=requestAnimationFrame(frame);}
 function resume(){cancelAnimationFrame(raf);raf=0;if(!document.hidden&&!reduced.matches)raf=requestAnimationFrame(frame);else draw(performance.now());}
+// The headline wraps differently per step and screen width. Keep the scene
+// edge-to-edge and use the measured overlay only to position safe touch targets.
+const story=$('room-title').parentElement;
+let hudRaf=0;
+function measureHud(){
+ hudRaf=0;
+ scene.style.setProperty('--house-hud-end',Math.ceil(story.getBoundingClientRect().bottom-scene.getBoundingClientRect().top)+'px');
+ const marker=$('marker');
+ if(marker.hidden)return;
+ const anchor=marker.getBoundingClientRect(),x=anchor.x+anchor.width/2,y=anchor.y+anchor.height/2;
+ const positions=Array.from(choices.children,b=>[b,b.getBoundingClientRect()]);
+ for(const [b,rect] of positions)b.style.setProperty('--bubble-tail',Math.atan2(y-rect.y-rect.height/2,x-rect.x-rect.width/2)+'rad');
+}
+function queueHudMeasure(){if(!hudRaf)hudRaf=requestAnimationFrame(measureHud);}
+new ResizeObserver(queueHudMeasure).observe(story);
+addEventListener('resize',queueHudMeasure,{passive:true});
 if(ctx){new ResizeObserver(size).observe(scene);document.addEventListener('visibilitychange',resume);reduced.addEventListener?.('change',resume);}
 window.addEventListener('pageshow',e=>{if(e.persisted){clearTimeout(timer);clearTimeout(reactTimer);reaction='none';state=freshHouse();metrics.reset();stamp=performance.now();render();resume();}});
 render();size();if(ctx)resume();

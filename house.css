@@ -169,14 +169,21 @@ button:focus-visible,a:focus-visible{outline:2px solid #ffdaa1;outline-offset:2p
 .scene[data-reaction=lose] .disappointed-layer{opacity:1;transform:none}
 .scene[data-reaction=mild] .disappointed-layer{opacity:.70;transform:none}
 
-/* On a portrait phone, the room is the page, not an inset illustration. All
-   scene layers use the same normalized coordinates, including the tap targets. */
+/* The room paints the entire portrait viewport. The story and controls are
+   overlays; only the movable bubbles avoid the measured height of the story. */
 @media (orientation:portrait) and (max-width:600px){
- .house{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);gap:4px;height:100vh;height:100dvh;min-height:420px}
- .house-nav,.house-story{margin-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
- .house-nav{padding-top:5px}
- .house-story{padding-bottom:3px}
- .scene-slot{place-items:stretch}
+ .house{position:relative;isolation:isolate;grid-template-rows:auto auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);gap:0;height:100vh;height:100dvh;min-height:420px}
+ .house.house-finished{grid-template-rows:auto auto minmax(0,1fr) auto}
+ .house-nav,.house-story{z-index:7;margin-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+ .house-nav{grid-row:1;padding-top:5px}
+ .house-story{grid-row:2;padding:4px 5px 5px;justify-self:center;max-width:min(96%,430px);color:#fff5dc;text-shadow:0 1px 4px #130e0b,0 1px 7px #130e0b;background:#1c1b1caa;border-radius:10px;margin-top:4px;pointer-events:none}
+ .house-story p{color:#fff1dc}
+ #room-clue{color:#ffe6ba}
+ .scene-slot{position:absolute;inset:0;place-items:stretch;z-index:0}
  .scene-slot>.scene{width:100%;height:100%;aspect-ratio:auto;border-radius:0;outline:none;box-shadow:none}
- .house-ending{padding:2px 0 5px}
+ .house-choices button{top:clamp(calc(var(--house-hud-end,132px) + 38px),var(--bubble-y),calc(100% - max(35px,env(safe-area-inset-bottom))));--diameter:clamp(46px,17%,76px)}
+ .house-action:not([data-mode=choose]){bottom:max(3%,env(safe-area-inset-bottom))}
+ .target-marker{top:max(var(--bubble-y),calc(var(--house-hud-end,132px) + 12px))}
+ .house-score{top:calc(var(--house-hud-end,132px) + 8px)}
+ .house-ending{position:relative;grid-row:4;z-index:7;margin-bottom:5px;padding:4px;border-radius:12px;background:#242229c7}
 }
