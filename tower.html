@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14222e"><title>숫자탑 · 아!내가 한다</title>
-<link rel="stylesheet" href="./tower.css?v=3"><link rel="stylesheet" href="./release-ui.css?v=32"></head>
+<link rel="stylesheet" href="./tower.css?v=4"><link rel="stylesheet" href="./release-ui.css?v=32"></head>
 <body><main class="tower">
-<header class="tower-nav"><a class="key" href="./?v=47">‹ 게임 목록</a><h1>숫자탑<small>작은 놈부터 잡으라고!</small></h1><div class="release-tools"><button class="key" id="sound" aria-label="효과음 끄기" aria-pressed="false">🔊</button><!-- release:start --><span class="release-meta" data-release="tower" aria-label="게임 버전 및 업데이트 날짜"><b>v3</b><time datetime="2026-12-13">2026.12.13</time></span><!-- release:end --></div></header>
+<header class="tower-nav"><a class="key" href="./?v=48">‹ 게임 목록</a><h1>숫자탑<small>작은 놈부터 잡으라고!</small></h1><div class="release-tools"><button class="key" id="sound" aria-label="효과음 끄기" aria-pressed="false">🔊</button><!-- release:start --><span class="release-meta" data-release="tower" aria-label="게임 버전 및 업데이트 날짜"><b>v4</b><time datetime="2026-12-13">2026.12.13</time></span><!-- release:end --></div></header>
 <div class="line"><span id="step"></span><h2 id="title"></h2><span class="power">내 힘 <b id="power">5</b></span></div>
 <div class="scene" id="scene" aria-label="숫자탑 전투판">
  <img class="backdrop" src="./tower-stone-3.webp?v=1" alt="" fetchpriority="high">
  <div class="floors" id="floors"></div>
  <div id="hero" class="hero" aria-hidden="true"><span>5</span><img class="stand-sprite" src="./tower-hero.webp?v=1" alt=""><img id="motion-sprite" alt=""></div>
+ <div id="hit-fx" aria-hidden="true" hidden></div>
  <div id="spark" aria-hidden="true"></div>
- <section class="outcome" id="result" hidden aria-labelledby="result-title"><h2 id="result-title" tabindex="-1"></h2><p id="result-detail"></p><div class="result-controls"><button id="continue" type="button"></button><a href="./?v=47">다른 게임</a></div><a id="support" href="https://toon.at/donate/anae" rel="noopener noreferrer" target="_blank" hidden>다음 게임 제작 응원하기</a></section>
+ <section class="outcome" id="result" hidden aria-labelledby="result-title"><h2 id="result-title" tabindex="-1"></h2><p id="result-detail"></p><div class="result-controls"><button id="continue" type="button"></button><a href="./?v=48">다른 게임</a></div><a id="support" href="https://toon.at/donate/anae" rel="noopener noreferrer" target="_blank" hidden>다음 게임 제작 응원하기</a></section>
 </div>
 <p id="note" class="note" aria-live="polite"></p>
 <div class="toolbar"><button type="button" class="key" id="retry">↻ 이 판 다시</button><span>열린 방을 눌러 위로 올라가세요</span></div>
-</main><script type="module" src="./tower.mjs?v=3"></script><script type="module" src="./game-nav.mjs?v=1"></script></body></html>
+</main><script type="module" src="./tower.mjs?v=4"></script><script type="module" src="./game-nav.mjs?v=1"></script></body></html>

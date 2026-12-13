@@ -3,10 +3,10 @@ import {gameMetrics} from './arcade-analytics.mjs?v=2';
 import {makeMotion,motionFrame} from './tower-motion.mjs?v=2';
 const $=id=>document.getElementById(id);
 const metrics=gameMetrics('tower'), floors=$('floors'), hero=$('hero'), note=$('note'), power=$('power'), spark=$('spark');
-const faces=Object.fromEntries(['run-a','run-b','jump','land'].map(key=>{
+const faces=Object.fromEntries(['run-a','run-b','jump','land','windup','slash','hurt'].map(key=>{
  const img=new Image();img.src='./tower-hero-'+key+'.webp?v=2';img.decode().catch(()=>{});return [key,img.src];
 }));
-const motionSprite=$('motion-sprite');
+const motionSprite=$('motion-sprite'), hitFx=$('hit-fx');
 const sprites={enemy:'goblin',boss:'golem',add:'gem',times:'gem'};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let level=0,state,position={x:29,y:83.4},busy=false,muted=false,sound,previousFocus;
@@ -58,10 +58,10 @@ function unlockAudio(){
 function audio(type){
  if(!unlockAudio())return;
  try{
-  const seq=({take:[440,660,880],win:[204,340,510],fail:[180,116,72],clear:[392,523,659,784],lock:[160],step:[140],jump:[190,295],land:[102]})[type]||[240];
+  const seq=({take:[440,660,880],win:[204,340,510],fail:[180,116,72],clear:[392,523,659,784],lock:[160],step:[140],jump:[190,295],land:[102],slash:[560,415,235],hit:[112,77],heavy:[79,55]})[type]||[240];
   seq.forEach((f,i)=>{
    const o=sound.createOscillator(),g=sound.createGain(),at=sound.currentTime+.049*i;
-   o.type=['fail','step','land'].includes(type)?'triangle':'sine';o.frequency.setValueAtTime(f,at);
+   o.type=['fail','step','land','hit','heavy'].includes(type)?'triangle':'sine';o.frequency.setValueAtTime(f,at);
    g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime((['step','land','jump'].includes(type)?.034:.09),at+.013);g.gain.exponentialRampToValueAtTime(.0001,at+.15);
    o.connect(g);g.connect(sound.destination);o.start(at);o.stop(at+.16);
   });
@@ -72,7 +72,7 @@ function reset(focus=false){
  const count=Math.max(...stages[level].nodes.map(n=>n.floor))+1, layout=layouts[count], scene=$('scene');
  lines=layout.lines;scene.style.setProperty('--room',layout.room);scene.style.setProperty('--aspect',layout.ratio);
  const paint=scene.querySelector('.backdrop');if(paint.dataset.count!==String(count)){paint.dataset.count=count;paint.src='./tower-stone-'+count+'.webp?v=1';}
- busy=false;previousFocus=null;state=startStage(stages[level]);position={x:29,y:lines[0]};place(hero,position);pose('idle');hero.style.setProperty('--face',1);hero.style.opacity='';spark.textContent='';
+ busy=false;previousFocus=null;state=startStage(stages[level]);position={x:29,y:lines[0]};place(hero,position);pose('idle');hero.style.setProperty('--face',1);hero.style.opacity='';spark.textContent='';hitFx.hidden=true;delete hero.dataset.combat;
  $('result').hidden=true;floors.inert=false;
  $('step').textContent=(level+1)+' / '+stages.length;
  $('title').textContent=stages[level].title;
@@ -114,6 +114,41 @@ function result(phase,oldPower,n){
  $('result').hidden=false;floors.inert=true;
  $('result-title').focus({preventScroll:true});
 }
+async function fight(n,btn,lost,target,approach){
+ const enemy=btn.querySelector('img');
+ const span=btn.getBoundingClientRect().width;
+ hero.dataset.combat=lost?'enemy-windup':'hero-windup';
+ if(lost){
+  // The enemy pulls back first. The hero has not drawn a sword in this branch.
+  await effect(enemy,[{transform:'translateX(-50%)'},{transform:'translateX(-38%) rotate(11deg) scale(1.08)'}],145);
+  hero.dataset.combat='enemy-strike';
+  const lunge=effect(enemy,[{transform:'translateX(-38%) rotate(11deg)'},{offset:.55,transform:'translateX(calc(-50% - '+Math.round(span*.55)+'px)) rotate(-17deg) scale(1.08)'},{transform:'translateX(-50%)'}],225);
+  await effect(hero,[{opacity:1},{opacity:1}],105);
+  pose('hurt');audio(n.boss?'heavy':'hit');
+  hero.dataset.combat='hero-hit';
+  const recoil=Math.min(span*.52,Math.max(12,approach.x-21)*$('scene').clientWidth/100);
+  await Promise.all([lunge,impact(approach.x+3,approach.y+7,'guard'),
+    effect(hero,[{transform:'translateX(-50%)',filter:'none'},{offset:.45,transform:'translateX(calc(-50% - '+recoil+'px)) translateY(-10px) rotate(-19deg)',filter:'brightness(1.45)'},
+      {transform:'translateX(calc(-50% - '+Math.round(recoil*.72)+'px)) rotate(-14deg)'}],280)]);
+  // Stay where the impact pushes the hero until the retry overlay comes up.
+  if(!reduced.matches)place(hero,{x:approach.x-recoil*.72/$('scene').clientWidth*100,y:approach.y});
+ }else{
+  pose('windup');
+  await effect(hero,[{transform:'translateX(-50%)'},{transform:'translateX(-56%) rotate(-7deg)'}],110);
+  hero.dataset.combat='hero-strike';pose('slash');audio('slash');
+  const swing=effect(hero,[{transform:'translateX(-56%) rotate(-7deg)'},{offset:.43,transform:'translateX(-28%) rotate(7deg)'},{transform:'translateX(-50%)'}],255);
+  await effect(btn,[{opacity:1},{opacity:1}],64);
+  await Promise.all([swing,impact((target+approach.x)/2+5,approach.y+6,'slash'),
+   effect(enemy,[{transform:'translateX(-50%)',opacity:1},{offset:.34,transform:'translateX(-32%) rotate(13deg)',filter:'brightness(1.9)'},{transform:'translateX(-20%) rotate(17deg)',opacity:0}],220)]);
+  pose('idle');
+ }
+}
+async function impact(x,y,kind){
+ if(reduced.matches)return;
+ place(hitFx,{x,y});hitFx.dataset.kind=kind;hitFx.hidden=false;
+ await effect(hitFx,[{transform:'translate(-50%,-50%) scale(.42) rotate(-30deg)',opacity:.3},{offset:.35,transform:'translate(-50%,-50%) scale(1.08) rotate(3deg)',opacity:1},{transform:'translate(-50%,-50%) scale(1.35) rotate(22deg)',opacity:0}],245);
+ hitFx.hidden=true;
+}
 async function move(n,btn){
  if(busy||!available(state,n))return;
  unlockAudio();
@@ -125,14 +160,20 @@ async function move(n,btn){
  const approach={x:Math.max(26,target-14),y:lines[n.floor]};
  await travel(approach);
  hero.style.setProperty('--face',1);
- audio(next.phase==='fail'?'fail':n.kind==='enemy'?'win':'take');
- place(spark,{x:target,y:lines[n.floor]+4});
- spark.textContent=next.phase==='fail'?'✦':n.kind==='times'?'×'+n.value:'+'+n.value;
- await Promise.all([
-  effect(hero,[{transform:'translateX(-50%)'},{transform:'translateX(-11%) rotate(8deg)'},{transform:'translateX(-50%) '+(next.phase==='fail'?'rotate(-24deg)':'rotate(0)')}],175),
-  effect(btn,[{transform:'translateX(0)',opacity:1},{transform:'translateX(6px) rotate(4deg)',filter:'brightness(1.55)'},{transform:'translateX(0)'}],175),
-  effect(spark,[{transform:'translate(-50%,0) scale(.6)',opacity:0},{opacity:1},{transform:'translate(-50%,-115%) scale(1.08)',opacity:1}],245)
- ]);
+ if(n.kind==='enemy'){
+  await fight(n,btn,next.phase==='fail',target,approach);
+ }
+ if(next.phase!=='fail'){
+  if(n.kind!=='enemy')audio('take');
+  place(spark,{x:target,y:lines[n.floor]+4});
+  spark.textContent=n.kind==='times'?'×'+n.value:'+'+n.value;
+  if(n.kind==='enemy')btn.style.visibility='hidden';
+  await Promise.all([
+   ...(n.kind==='enemy'?[]:[effect(btn.querySelector('img'),[{transform:'translateX(-50%)',filter:'brightness(1)'},{transform:'translateX(-55%) translateY(-13px) scale(.5)',filter:'brightness(1.7)',opacity:0}],200)]),
+   effect(spark,[{transform:'translate(-50%,0) scale(.6)',opacity:0},{opacity:1},{transform:'translate(-50%,-115%) scale(1.08)',opacity:1}],235)
+  ]);
+ }else audio('fail');
+ delete hero.dataset.combat;
  state=next;
  if(state.phase==='fail'){
   metrics.fail(level+1);metrics.gameFail();
