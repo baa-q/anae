@@ -1,0 +1,28 @@
+.release-tools{display:flex;justify-content:flex-end;align-items:center;gap:5px;min-width:0;justify-self:end}
+.release-meta{display:inline-flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;padding:5px 6px;border:1px solid #c9dded65;border-radius:8px;background:#132436e8;color:#dbeaf6;white-space:nowrap;line-height:1.05;font:700 9px/1.13 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+.release-meta b{color:#f4e9ba;font-size:11px;font-weight:900}
+.game-nav.release-nav{grid-template-columns:minmax(66px,.86fr) minmax(0,1.32fr) minmax(90px,1.04fr)}
+.game-nav.release-nav .game-tool{flex:none}
+#game header.release-archer{grid-template-columns:minmax(66px,1fr) minmax(0,auto) minmax(90px,1fr)}
+#game header.release-archer>.release-tools{background:none;border:0;padding:0;display:flex;pointer-events:none}
+#game header.release-archer .release-tools button{pointer-events:auto;display:grid;place-items:center;width:40px;height:40px;border:1px solid #d8e4b989;border-radius:12px;background:#182e27eb;color:#fff3d6;padding:0}
+#game header.release-archer .release-meta b{font-size:11px}
+#ice header.release-ice>.release-meta{grid-column:3;grid-row:1;justify-self:end;align-self:center}
+#ice header.release-ice>.ice-hud{grid-column:1/-1;grid-row:2;justify-content:center;justify-self:center;width:auto}
+.lobby .release-footer{display:grid;gap:17px;justify-items:start;margin-top:30px;padding:20px 0 30px;border-top:1px solid #9fb7e43d;text-align:left;color:#c7d8ef}
+.release-footer strong{font-size:1rem;letter-spacing:.08em;color:#f6e6b5}
+.release-footer .site-release{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+.release-footer .site-release b{border:1px solid #e1bc6d70;border-radius:6px;padding:2px 6px;background:#292a3a;color:#ffe6a1}
+.release-footer section h2{margin:0 0 4px;color:#e7edf9;font-size:.85rem}
+.release-footer section address{font-style:normal;display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.release-footer section a{color:#afdafa;text-underline-offset:3px;font-weight:700}
+@media (max-width:370px){
+ .game-nav.release-nav{column-gap:4px;grid-template-columns:minmax(65px,.84fr) minmax(0,1.1fr) minmax(89px,1fr)}
+ .game-nav.release-nav .game-tool{width:34px}
+ .game-nav.release-nav .game-heading strong{font-size:13px}
+ .release-tools{gap:3px}
+ .release-meta{padding-inline:4px}
+ #game header.release-archer{gap:4px}
+ #game header.release-archer>b{padding-inline:7px;font-size:.88rem}
+ #game header.release-archer .release-tools button{width:34px}
+}
