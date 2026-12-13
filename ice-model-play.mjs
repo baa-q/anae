@@ -1,11 +1,12 @@
-import {makeIceCanvas} from './ice-model-canvas.mjs?v=18';
-import {makeBelt,makeRod,ROD_GEOMETRY} from './ice-machinery-art.mjs?v=19';
+import {fishMouth,rodTip,castRow,reelProgress} from './ice-tackle.mjs?v=20';
+import {makeIceCanvas} from './ice-model-canvas.mjs?v=20';
+import {makeBelt,makeRod,ROD_GEOMETRY} from './ice-machinery-art.mjs?v=20';
 import {cameraTarget,smoothCamera,pointOnMap} from './ice-follow-camera.mjs?v=18';
-import {workAt,workZones} from './ice-workzones.mjs?v=19';
-import {balance,openForPayment,cashStackSize,contribute} from './ice-model-wallet.mjs?v=19';
-import {direction8,walkFrame,swimFrame} from './ice-model-sprites.mjs?v=17';
-import {riverSvg} from './ice-river-art.mjs?v=19';
-import {SIZE,stations,buildingKeys,helperPosts,BUYERS_MAX,STOCK_MAX,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,process,pickUpFromCutter,pickUpFromDock,collectCash,spots,deliver,machines} from './ice-river-rules.mjs?v=19';
+import {workAt,workZones} from './ice-workzones.mjs?v=20';
+import {balance,openForPayment,cashStackSize,contribute} from './ice-model-wallet.mjs?v=20';
+import {direction8,walkFrame,swimFrame} from './ice-model-sprites.mjs?v=20';
+import {riverSvg} from './ice-river-art.mjs?v=20';
+import {SIZE,stations,buildingKeys,helperPosts,BUYERS_MAX,STOCK_MAX,spawn,species,fresh,clamp,dist,inRiver,fishAt,nextPoint,snap,capacity,haul,process,pickUpFromCutter,pickUpFromDock,collectCash,spots,deliver,machines} from './ice-river-rules.mjs?v=20';
 const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
 const el=(name,attrs={},parent)=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent?.append(n);return n;};
 const attr=(n,k,v)=>{v=String(v);if(n.getAttribute(k)!==v)n.setAttribute(k,v);};
@@ -17,7 +18,7 @@ const map=$('river-map'),stage=$('ice-stage'),view=$('ice-camera'),panel=$('rive
 const staticArt=$('river-art');
 const svg=riverSvg();
 staticArt.innerHTML=svg.slice(svg.indexOf('<defs>'),svg.indexOf('</defs>')+7);
-const backdrop=el('image',{width:640,height:800,href:'./ice-map-19.webp','data-static-map':''},staticArt);
+const backdrop=el('image',{width:640,height:800,href:'./ice-map-20.webp','data-static-map':''},staticArt);
 backdrop.addEventListener('error',()=>{staticArt.innerHTML=svg;},{once:true});
 const hot=el('g',{fill:'transparent','pointer-events':'all'},$('river-spots'));
 for(const [id,shape] of Object.entries({cashOut:'87,427 105,418 126,431 125,447 106,459 86,448',cutOut:'244,510 262,501 281,512 282,528 263,538 245,529',hire:'203,288 227,249 294,271 296,334 254,355 202,330',market:'107,435 200,383 232,401 232,415 141,467 107,448',cut:'239,475 263,462 357,514 357,524 332,538 239,485'})){
@@ -27,7 +28,7 @@ const s=fresh(),fish=species.map((f,i)=>({...f,i,hits:f.hp,back:0,...fishAt(f,0)
 let p={...spawn},goal=null,keyDir={},face=1,t=0,last=null,moving=false,nextCast=0,nextCut=0,target=null,build=null,notice='',until=0,cast=null,lastDisplay='';
 let gesture=null,heading=0,stride=0,rodFire=-3,lastCutAt=-100;
 const marked=(id)=>dist(p,stations[id])<=stations[id].r;
-const eventBatch=[];
+const eventBatch=[], ropes=[];let mounted=null;
 const HUD={cash:$('ice-cash'),bag:$('ice-bag'),ready:$('ice-ready'),goal:$('river-goal'),notice:$('river-notice')};
 const mobile=matchMedia('(pointer:coarse)').matches||window.innerWidth<650;
 const DRAW_RATE=mobile?25:40;
@@ -106,12 +107,12 @@ const workHalos=Object.fromEntries(Object.entries(workZones).map(([id,{points}])
  const polygon=el('polygon',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#ffe396','stroke-width':3.5,'stroke-linejoin':'round',opacity:0,'data-work-active':id,'pointer-events':'none'},$('river-spots'));
  return [id,polygon];
 }));
-const feed=makeBelt(actors,'M481 478 L491 484 Q501 490 490 497 L391 553 Q382 558 374 553 L342 535','#7bcac7');
-const checkout=makeBelt(actors,'M248 478 L202 452 Q195 448 188 452 L174 460','#e5bb73');
+const feed=makeBelt(actors,'M480 476 L495 484 Q505 490 495 496 L403 548 Q398 552 389 547 L345 522','#7bcac7');
+const checkout=makeBelt(actors,'M251 469 L184 431.5','#e5bb73');
 const conveyors=[feed,checkout];
 for(const belt of conveyors){
  belt.group.dataset.belt=belt===feed?'cutting':'sales';
- belt.item=use('river-steak',belt.group);belt.last=-100;show(belt.group,false);
+ belt.item=use(belt===feed?'river-prey':'river-steak',belt.group);belt.last=-100;show(belt.group,false);
  belt.points=Array.from({length:51},(_,i)=>belt.track.getPointAtLength(belt.length*i/50));
 }
 const auto=makeRod(actors);auto.group.dataset.rod='mounted';pos(auto.group,453,453,1.03);show(auto.group,false);
@@ -124,14 +125,12 @@ const helpers=Object.entries(helperPosts).map(([id,h],i)=>{
  el('path',{d:'M-18-4L4 8M-11-8L11 4M-4-12L18 0',stroke:'#8aadae','stroke-width':1.15},dockMark);
  el('circle',{cx:19,cy:-8,r:9,fill:'#306d75',stroke:'#dbf5ee','stroke-width':1.5},dockMark);
  const digit=el('text',{x:19,y:-8,fill:'#f7ffd3','font-size':11,'font-weight':900,'text-anchor':'middle','dominant-baseline':'central'},dockMark);digit.textContent=i+1;
- const rod=el('path',{d:'M0-35Q8-49 21-49',fill:'none',stroke:'#395662','stroke-width':3,'stroke-linecap':'round'},g);
- const line=el('path',{stroke:'#fffffa','stroke-width':1.8,'stroke-linecap':'round',fill:'none'},$('river-fx'));
- const bob=el('circle',{r:3.2,fill:'#ffad54',stroke:'#fffafd','stroke-width':1.45},$('river-fx'));
+
  const roster=document.createElement('button');roster.type='button';roster.hidden=true;
  roster.textContent='🎣'+(i+1);roster.setAttribute('aria-label','강가 동료 '+(i+1)+' 위치로 이동');
  roster.addEventListener('click',()=>{goal={x:h.x,y:h.y};});
  $('ice-helper-roster').append(roster);
- return {g,fallback,dockMark,rod,line,bob,roster,i,id,h,lastCatch:-100,fish:null,hookX:h.tx,hookY:h.ty};
+ return {g,fallback,dockMark,roster,i,id,h,fishing:null};
 });
 const helperById=Object.fromEntries(helpers.map(h=>[h.id,h]));
 const buyersLayer=el('g',{'id':'camp-buyers'},actors);
@@ -173,8 +172,7 @@ const avatarArt=use('river-fisher',avatar);
 const back=el('g',{},avatar);
 
 const cashPile=el('g',{'id':'carried-cash'},avatar);
-const line=el('path',{stroke:'#eeffff','stroke-width':2.4,fill:'none','stroke-linecap':'round'},fxLayer);
-const diamond=el('circle',{r:3.8,fill:'#ffcf7a',stroke:'#fff','stroke-width':1.2},fxLayer);
+
 function say(s,howLong=1.4){notice=s;until=t+howLong;}
 const fxPool=Array.from({length:18},()=>{
  const g=el('g',{'data-fx-slot':''},fxLayer);show(g,false);
@@ -206,18 +204,38 @@ function nearestFish(){
  return best;
 }
 function rodCycle(){
- if(!inRiver(p)||s.raw.length>=capacity(s)||t<nextCast)return;
+ if(cast||!inRiver(p)||s.raw.length>=capacity(s)||t<nextCast)return;
  const f=nearestFish();if(!f)return;
  heading=direction8(f.x-p.x,f.y-p.y,heading);
- nextCast=t+.43;cast={until:t+.22,x:f.x,y:f.y};
- f.hits--;
- if(f.hits>0){addFx(f.x,f.y,'✧','#d9fbff');return;}
- if(haul(s,f)){
-  f.back=t+2.05;f.hits=f.hp;addsFrom(f,p);
-  say('잡았어요! 등에 싣고 손질대로 가요.',1.1);
- }
+ if(!startHook(f,'player',p,.46,f.hits===1))return;
+ f.hits--;cast=f.hook;
+ nextCast=t+.50;
 }
-function addsFrom(from,to){splash(from.x,from.y);addFx(0,0,'',undefined,'river-prey',{x:from.x,y:from.y},{x:to.x,y:to.y-18});addFx(to.x,to.y,'+1','#ffed9c');}
+function startHook(f,kind,at,duration,land=true){
+ if(!f||f.hook||f.back)return false;
+ const a={f,kind,land,from:{x:f.x,y:f.y},since:t,until:t+duration,at,heading:direction8(at.x-f.x,at.y-f.y,f.heading)};
+ f.hook=a;splash(f.x,f.y);return true;
+}
+function closeFish(at){
+ let prey=null,near=155;
+ for(const f of fish){
+  if(!always(f)||f.back||f.hook)continue;
+  const d=dist(f,at);if(d<near){near=d;prey=f;}
+ }return prey;
+}
+function hookedFish(a){
+ const u=clamp((t-a.since)/(a.until-a.since),0,1),r=a.land?reelProgress(u):0;
+ const to=a.kind==='player'?p:a.at;
+ const f=a.f;
+ const x=a.from.x+(to.x-a.from.x)*r+(reduce?0:Math.sin(u*31)*1.4);
+ const y=a.from.y+(to.y-a.from.y)*r- (reduce?0:(Math.sin(r*Math.PI)*22+r*13));
+ return {x,y,u,face:a.heading,f};
+}
+function anchorRope(a,tip){
+ const z=hookedFish(a),h=fishMouth(z.face),size=fishSize(z.f);
+ ropes.push([tip,{x:z.x+h.x*size,y:z.y+h.y*size},z.u]);
+}
+const fishSize=f=>f.i===5?1.17:.65+(f.i%5)*.071;
 function dock(){
  if((s.bought.rod||s.bought.helper)&&marked('rodOut')&&pickUpFromDock(s)){
   addFx(0,0,'',undefined,'river-prey',spots.raw,{x:p.x,y:p.y-20});
@@ -259,21 +277,18 @@ function perform(){
    addFx(0,0,'',undefined,'river-note',{x:142,y:420},spots.cash);
   }else if(event==='belt')feed.last=t;
   else if(event==='sellBelt')checkout.last=t;
-  else if(event==='rod'){rodFire=t;splash(512,372);}
-  else if(helperPosts[event]){
-   const actor=helperById[event];actor.lastCatch=t;
-   let prey=null,best=96;
-   for(const f of fish){
-    if(!always(f)||f.back||f.hook||!inRiver(f))continue;
-    const d=Math.hypot(f.x-actor.h.tx,f.y-actor.h.ty);
-    if(d<best){best=d;prey=f;}
-   }
-   actor.fish=prey;
-   if(prey)prey.hook=event;
-   actor.hookX=prey?.x??actor.h.tx;actor.hookY=prey?.y??actor.h.ty;
+  else if(event==='rod'){
+   rodFire=t;const f=closeFish({x:515,y:380});
+   if(startHook(f,'rod',{x:475,y:465},.62))mounted=f.hook;
+   else {s.rodHaul=0;s.rodDue=t+.25;}
+  }else if(helperPosts[event]){
+   const actor=helperById[event],h=actor.h;
+   const f=closeFish({x:h.tx,y:h.ty});
+   if(startHook(f,event,h,.79))actor.fishing=f.hook;
+   else {delete s.helperHauls[event];s[event+'Due']=t+.29;}
   }else if(event.startsWith('land:')){
    const actor=helperById[event.slice(5)];
-   if(actor){addFx(0,0,'',undefined,'river-prey',{x:actor.h.x,y:actor.h.y-23},{x:478,y:470});}
+   if(actor)addFx(0,0,'',undefined,'river-prey',{x:actor.h.x,y:actor.h.y-13},spots.raw);
   }
  }
 }
@@ -317,9 +332,9 @@ function paintEquipment(){
   show(belt.item,showItem);
   if(showItem){
    const point=belt.points[Math.floor(50*phase)];
-   pos(belt.item,point.x,point.y,.59);
+   pos(belt.item,point.x,point.y,belt===feed?.38:.52);
   }
-  attr(belt.rollers,'stroke-dashoffset',showItem?(-9.7*phase).toFixed(1):0);
+  attr(belt.slats,'d',belt.phases[showItem?Math.floor(phase*12)%5:0]);
  }
  const rodOn=s.bought.rod&&onScreen(480,425,120);
  show(auto.group,rodOn);
@@ -327,44 +342,34 @@ function paintEquipment(){
   const delta=t-rodFire,bend=reduce||delta>.57?0:Math.sin(delta/.57*Math.PI)*13;
   const [px,py]=ROD_GEOMETRY.pivot,[tx,ty]=ROD_GEOMETRY.tip,r=bend*Math.PI/180;
   const tipX=px+Math.cos(r)*(tx-px)-Math.sin(r)*(ty-py),tipY=py+Math.sin(r)*(tx-px)+Math.cos(r)*(ty-py);
-  const bx=63+bend*.36,by=-84+(reduce?0:Math.sin(t*3)*1.5)+bend*.27;
   attr(auto.arm,'transform',`rotate(${bend.toFixed(1)} ${px} ${py})`);
-  attr(auto.line,'d',`M${tipX.toFixed(1)} ${tipY.toFixed(1)}Q${(bx-6).toFixed(1)} ${(by-8).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
-  pos(auto.bobber,bx,by);
+  show(auto.line,false);show(auto.bobber,false);
+  if(mounted)anchorRope(mounted,{x:453+tipX*1.03,y:453+tipY*1.03});
  }
  for(const actor of helpers){
-  const {g,fallback,line,bob,dockMark,rod,roster,id,h,lastCatch}=actor;
+  const {g,fallback,dockMark,roster,id,h,fishing}=actor;
   const hired=s.bought[id];
   if(roster.hidden===hired)roster.hidden=!hired;
   show(dockMark,hired);
-  if(!hired){show(line,false);show(bob,false);continue;}
+  if(!hired)continue;
   const k=clamp((t-s.hireTimes[id])/2.6,0,1);
   const x=257+(h.x-257)*k,y=340+(h.y-340)*k;
   const visible=onScreen(x,y,85);show(g,visible);if(visible){
    pos(g,x,y,.71);
-   const heading=k<1?direction8(h.x-257,h.y-340):direction8(h.tx-h.x,h.ty-h.y);
-   show(fallback,!painter.add('helper',x,y,.71,heading,k<1?walkFrame(k*112,reduce):0));
-   show(rod,k===1);
-  }
-  const active=visible&&k===1;show(line,active);show(bob,active);
-  if(active){
-   const since=t-lastCatch;
-   const movingHook=since>=0&&since<.65;
-   const pull=movingHook?clamp((since-.28)/.39,0,1):0;
-   const targetX=movingHook?actor.hookX:h.tx,targetY=movingHook?actor.hookY:h.ty;
-   const bx=targetX+(h.x+17-targetX)*pull,by=targetY+(h.y-30-targetY)*pull;
-   attr(line,'d',`M${h.x+14} ${h.y-35} Q${(bx+h.x+14)/2} ${Math.min(by,h.y-35)-13} ${bx.toFixed(1)} ${by.toFixed(1)}`);
-   attr(bob,'cx',bx.toFixed(1));attr(bob,'cy',by.toFixed(1));
+   const heading=k<1?direction8(h.x-257,h.y-340):fishing?direction8(fishing.from.x-h.x,fishing.from.y-h.y):direction8(h.tx-h.x,h.ty-h.y);
+   const row=k<1?walkFrame(k*112,reduce):fishing?castRow((t-fishing.since)/(fishing.until-fishing.since)):0;
+   show(fallback,!painter.add('helper',x,y,.71,heading,row));
+   if(fishing){const tip=rodTip('helper',heading,row);anchorRope(fishing,{x:x+tip.x*.71,y:y+tip.y*.71});}
   }
  }
 
 }
 function render(){
- painter.begin(sceneRect,viewport,camera);
+ painter.begin(sceneRect,viewport,camera);ropes.length=0;
  const activeWork=workAt(p);
  pos(avatar,p.x,p.y);attr(avatarArt,'transform',`scale(${.75*face} .75)`);
- const firing=cast&&cast.until>t;
- show(avatarArt,!painter.add('parka',p.x,p.y,1,heading,firing&&!reduce?Math.min(11,9+Math.floor((.22-cast.until+t)*15)):moving?walkFrame(stride,reduce):0));
+ show(avatarArt,!painter.add('parka',p.x,p.y,1,heading,cast?castRow((t-cast.since)/(cast.until-cast.since)):moving?walkFrame(stride,reduce):0));
+ if(cast){const tip=rodTip('parka',heading,castRow((t-cast.since)/(cast.until-cast.since)));anchorRope(cast,{x:p.x+tip.x,y:p.y+tip.y});}
  const theta=heading*Math.PI/4;
  stack(back,'river-prey',Math.min(12,s.raw.length),-Math.sin(theta)*12,-30-Math.cos(theta)*6,.38,5.5);
  const rearView=heading>=3&&heading<=5;
@@ -381,13 +386,14 @@ function render(){
  attr(cutter,'transform',activeWork==='cut'&&s.raw.length&&!reduce?`translate(0 ${(Math.sin(t*25)*4).toFixed(1)})`:'');
  target=inRiver(p)?nearestFish():null;
  for(const f of fish){
-  const a=schools[f.i],visible=always(f)&&!f.back&&onScreen(f.x,f.y,82);
+  const z=f.hook?hookedFish(f.hook):{x:f.x,y:f.y,face:f.heading??2};
+  const a=schools[f.i],visible=always(f)&&!f.back&&onScreen(z.x,z.y,82);
   show(a.g,visible);if(!visible)continue;
-  const scale=f.i===5?1.35:.71+(f.i%5)*.080;
-  pos(a.g,f.x,f.y,scale);
-  show(a.sprite,!painter.add('fish',f.x,f.y,scale,f.heading??2,swimFrame(t,f.phase,reduce)));
+  const scale=fishSize(f);
+  pos(a.g,z.x,z.y,scale);
+  show(a.sprite,!painter.add('fish',z.x,z.y,scale,z.face,swimFrame(t,f.phase,reduce)));
   attr(a.sprite,'transform',`scale(${f.face} 1)`);
-  attr(a.ring,'opacity',f===target?.95:.45);
+  attr(a.ring,'opacity',f.hook?.16:f===target?.61:.19);
   show(a.bar,f===target||f.hits!==f.hp);
   attr(a.life,'width',Math.max(0,46*f.hits/f.hp));
  }
@@ -403,8 +409,6 @@ function render(){
   const cost=stations[k].cost;
   attr(o.bar,'stroke-dasharray',cost&&!s.bought[k]?`${(100*(1-balance(s,k)/cost)).toFixed(1)} 100`:'0 100');
  }
- show(line,!!cast&&cast.until>t);show(diamond,!!cast&&cast.until>t);
- if(cast&&cast.until>t){attr(line,'d',`M${p.x} ${p.y-35} Q${(p.x+cast.x)/2} ${Math.min(cast.y,p.y)-57} ${cast.x} ${cast.y}`);attr(diamond,'cx',cast.x);attr(diamond,'cy',cast.y);}
  for(const o of fxPool){
   const factor=(t-o.born)/o.life,active=factor>=0&&factor<1;
   show(o.g,active);if(!active)continue;
@@ -415,7 +419,7 @@ function render(){
   }else pos(o.g,o.x,o.y-(reduce?0:37*factor));
   attr(o.g,'opacity',(1-Math.max(0,(factor-.64)/.36)).toFixed(2));
  }
- painter.finish();stats();
+ painter.finish(ropes);stats();
 }
 const moves={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
 window.addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;if(moves[k]&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();keyDir[k]=moves[k];goal=null;}});
@@ -464,26 +468,27 @@ function frame(now){
   fishTick=t;
   for(const f of fish){
    if(f.back&&t>=f.back)f.back=0;
-   if(f.back)continue;
+   if(f.back||f.hook)continue;
    const q=fishAt(species[f.i],t);
    f.heading=direction8((q.x-f.x)*10,(q.y-f.y)*10,f.heading??(q.face>0?2:6));
    f.x=q.x;f.y=q.y;f.face=q.face;
   }
  }
  perform();
- for(const a of helpers){
-  const delta=t-a.lastCatch;
-  if(delta>=.54&&delta<1&&a.fish){
-   a.fish.hook=null;a.fish.back=t+1.7;a.fish=null;
-   splash(a.hookX,a.hookY);
-   addFx(0,0,'',undefined,'river-prey',{x:a.hookX,y:a.hookY},{x:a.h.x,y:a.h.y-28});
-   addFx(a.h.x,a.h.y,'+1','#d5ffb8');
-  }else if(delta>=.54&&delta<1&&!a.fish&&a.shownCatch!==a.lastCatch){
-   splash(a.hookX,a.hookY);
-   addFx(0,0,'',undefined,'river-prey',{x:a.hookX,y:a.hookY},{x:a.h.x,y:a.h.y-28});
-   addFx(a.h.x,a.h.y,'+1','#d5ffb8');
+ for(const f of fish){
+  const a=f.hook;
+  if(!a||t<a.until)continue;
+  f.hook=null;
+  if(a.kind==='player'){
+   cast=null;
+   if(a.land&&haul(s,f)){
+    f.back=t+2.05;f.hits=f.hp;addFx(p.x,p.y,'+1','#ffed9c');
+    say('잡았어요! 등에 싣고 손질대로 가요.',1.1);
+   }else if(f.hits===0)f.hits=f.hp;
+  }else{
+   f.back=t+1.6;f.hits=f.hp;
+   if(a.kind==='rod')mounted=null;else helperById[a.kind].fishing=null;
   }
-  if(delta>=.54&&delta<1)a.shownCatch=a.lastCatch;
  }
  if(now-lastDraw>=1000/DRAW_RATE-2){
   followCamera(Math.min(.08,Math.max(0,(now-lastDraw)/1000)));render();lastDraw=now;

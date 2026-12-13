@@ -3,19 +3,39 @@ function add(parent,tag,attrs={}){const n=parent.ownerDocument.createElementNS(N
 const shape=(p,d,fill,extra={})=>add(p,'path',{d,fill,...extra});
 const circ=(p,cx,cy,r,fill,extra={})=>add(p,'circle',{cx,cy,r,fill,...extra});
 const ell=(p,cx,cy,rx,ry,fill,extra={})=>add(p,'ellipse',{cx,cy,rx,ry,fill,...extra});
+export const floorY=.56;
+export function rollerEnds(p,q,half=9){
+ const dx=q.x-p.x,dy=(q.y-p.y)/floorY;
+ const u=(dx+dy)/2,v=(dx-dy)/2,d=Math.hypot(u,v)||1;
+ const x=(u-v)*half/d,y=(-v-u)*floorY*half/d;
+ return [[p.x-x,p.y-y],[p.x+x,p.y+y]];
+}
 export function makeBelt(parent,d,accent='#7bcac7'){
- const group=add(parent,'g',{'aria-hidden':'true',class:'ice-belt-machine'});
- const path=(stroke,width,extra={})=>shape(group,d,'none',{stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round',...extra});
- path('#685849',24,{opacity:'.21',transform:'translate(2 6)'});
- path('#364d56',23,{transform:'translate(0 4)'});
- path('#49646a',24);path(accent,21);path('#aab8b5',17);path('#3d5459',14);
- const rollers=path('#8a9b98',12,{'stroke-dasharray':'2.3 7.4','stroke-linecap':'butt'});
- const track=path('transparent',1,{'pointer-events':'none'}),length=track.getTotalLength();
- for(let a=6;a<length-3;a+=37){
-  const p=track.getPointAtLength(a),q=track.getPointAtLength(a+1),u=Math.hypot(q.x-p.x,q.y-p.y)||1;
-  for(const k of [-1,1])circ(group,p.x+(q.y-p.y)*k*9.2/u,p.y-(q.x-p.x)*k*9.2/u,1,'#e5e8d9',{stroke:'#586775','stroke-width':'.54'});
+ const group=add(parent,'g',{'aria-hidden':'true',class:'ice-belt-machine','pointer-events':'none'});
+ const path=(stroke,width,extra={})=>shape(group,d,'none',{stroke,'stroke-width':width,'stroke-linecap':'butt','stroke-linejoin':'round',...extra});
+ path('#685849',21,{opacity:'.23',transform:'translate(1 6)'});
+ path('#364d56',20,{transform:'translate(0 4)'});
+ path('#49646a',21);path(accent,18);path('#3d5459',13);
+ const track=path('transparent',1),length=track.getTotalLength();
+ const slats=add(group,'path',{fill:'none',stroke:'#8da5a8','stroke-width':2,'stroke-linecap':'round','data-projected-rollers':''});
+ const phases=Array.from({length:5},(_,phase)=>{
+  let d='';
+  for(let at=3+phase*1.7;at<length-2;at+=8.5){
+   const p=track.getPointAtLength(at),q=track.getPointAtLength(at+.7);
+   const [[x,y],[u,v]]=rollerEnds(p,q,4.85);
+   d+=`M${x.toFixed(1)} ${y.toFixed(1)}L${u.toFixed(1)} ${v.toFixed(1)}`;
+  }
+  return d;
+ });
+ for(const a of [0,length]){
+  const p=track.getPointAtLength(a),q=track.getPointAtLength(a===0?1:length-1);
+  const [[x,y],[u,v]]=rollerEnds(p,q,8.5);
+  add(group,'path',{d:`M${x} ${y}L${u} ${v}`,stroke:'#536976','stroke-width':'6','stroke-linecap':'round'});
+  add(group,'path',{d:`M${x} ${y-1}L${u} ${v-1}`,stroke:accent,'stroke-width':'2.2','stroke-linecap':'round','data-belt-coupler':''});
+  circ(group,x,y,1.3,'#e4ece5');circ(group,u,v,1.3,'#e4ece5');
  }
- return {group,track,rollers,length};
+ slats.setAttribute('d',phases[0]);
+ return {group,track,slats,phases,length};
 }
 export const ROD_GEOMETRY={pivot:[2,-24],tip:[42,-94]};
 export function makeRod(parent){

@@ -2,7 +2,7 @@
 export const TILE=128;
 export const sheets={
  parka:{cols:8,rows:12,box:[-36,-61,72,72]},
- helper:{cols:8,rows:9,box:[-34,-59,68,68]},
+ helper:{cols:8,rows:12,box:[-34,-59,68,68]},
  fish:{cols:8,rows:8,box:[-52,-55,104,104]},
  rod:{cols:1,rows:12,box:[-44,-80,88,91]},
 };

@@ -132,7 +132,7 @@ ${fence([187,360],[246,327])}
   <path d="M62 4h22v13H62Z" fill="#66584b" stroke="#eed1a6" stroke-width="1.45"/>
  </g>
  <path d="M110 440 140 456m8 3 78-44" fill="none" stroke="#dec48e" opacity=".55"/>
- <path d="M184 429l26-15v6l-26 15Z" fill="#ffe2a5" opacity=".85"/>
+ <path d="M173 433l21-12v5l-21 12Z" fill="#6a6150"/><path d="M173 433l21-12" stroke="#f6d595" stroke-width="1.2"/>
 </g>
 <g aria-hidden="true">
  <path d="M88 437 104 428 122 438v6l-18 10-16-9Z" fill="#776041" stroke="#64533c"/>
@@ -181,7 +181,7 @@ ${fence([187,360],[246,327])}
   <path d="M59 5h26v14H59Z" fill="#2e505a" stroke="#829da2" stroke-width="1.3"/>
   <path d="M62 7h19m-19 4h19m-19 4h19" stroke="#769397" stroke-width="1" opacity=".8"/>
  </g>
- <path d="M271 500l21 12v6l-21-12Z" fill="#8eedca" opacity=".8"/>
+ <path d="M249 469l13-7 5 3-13 8Z M337 517l11-7 6 4-12 7Z" fill="#496e77" stroke="#cce3df" stroke-width=".8"/><path d="M271 500l21 12v6l-21-12Z" fill="#8eedca" opacity=".8"/>
 </g>
 <g aria-hidden="true">
  <path d="M247 516 263 507 280 516v8l-17 10-16-9Z" fill="#376e8a" stroke="#274e65"/>

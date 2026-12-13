@@ -52,7 +52,7 @@ export function nextPoint(a,b,dt){
 export const fresh=()=>({
  cash:0,marketCash:0,raw:[],ready:[],cutTray:[],dock:[],counter:[],
  bought:Object.fromEntries(buildingKeys.map(k=>[k,false])),sold:0,
- rodDue:0,beltDue:0,helperDue:0,helper2Due:0,helper3Due:0,sellBeltDue:0,saleDue:0,
+ rodDue:0,rodHaul:0,beltDue:0,helperDue:0,helper2Due:0,helper3Due:0,sellBeltDue:0,saleDue:0,
  buyers:BUYERS_MAX,nextBuyer:0,hireTimes:{},helperHauls:{},feedTransit:null,saleTransit:null,upgrade:null
 });
 export function capacity(s){return 12+(s.bought.helper?8:0)+(s.bought.helper2?4:0)+(s.bought.helper3?4:0);}
@@ -95,9 +95,12 @@ export function buy(s,id,t){
 }
 export function machines(s,t,ev=[]){
  ev.length=0;
- if(s.bought.rod&&t>=s.rodDue){
+ if(s.rodHaul&&t>=s.rodHaul&&s.dock.length<RAW_DOCK_MAX){
+  s.rodHaul=0;s.dock.push(7);ev.push('land:rod');
+ }
+ if(s.bought.rod&&!s.rodHaul&&t>=s.rodDue){
   s.rodDue=t+1.65;
-  if(s.dock.length<RAW_DOCK_MAX){s.dock.push(7);ev.push('rod');}
+  if(s.dock.length+Object.keys(s.helperHauls).length<RAW_DOCK_MAX){s.rodHaul=t+.72;ev.push('rod');}
  }
  if(s.feedTransit&&t>=s.feedTransit.arrive){
   s.cutTray.push(s.feedTransit.value);s.feedTransit=null;
@@ -110,7 +113,7 @@ export function machines(s,t,ev=[]){
   if(s.helperHauls[id]&&t>=s.helperHauls[id].until&&s.dock.length<RAW_DOCK_MAX){
    s.dock.push(s.helperHauls[id].value);delete s.helperHauls[id];ev.push('land:'+id);
   }
-  if(!s.helperHauls[id]&&t>=s[id+'Due']&&s.dock.length+Object.keys(s.helperHauls).length<RAW_DOCK_MAX){
+  if(!s.helperHauls[id]&&t>=s[id+'Due']&&s.dock.length+Object.keys(s.helperHauls).length+(s.rodHaul?1:0)<RAW_DOCK_MAX){
    const h=helperPosts[id];
    s[id+'Due']=t+h.period;
    s.helperHauls[id]={value:h.value,until:t+1.08};ev.push(id);
