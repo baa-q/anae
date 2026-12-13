@@ -64,7 +64,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe080;outline-offset:2p
    Controls sit above it without turning the top and bottom into opaque bars. */
 @media (orientation:portrait) and (max-width:600px){
  .tower{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;width:100%;min-width:0;height:100vh;height:100dvh;min-height:410px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
- .tower>.scene{position:absolute;inset:0;z-index:0;min-height:0;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+ .tower>.scene{position:absolute;top:50%;left:50%;translate:-50% -50%;z-index:0;min-height:0;width:min(100%,calc(100dvh * var(--fit, .9335)));height:auto;aspect-ratio:var(--aspect,941 / 1008);border:0;border-radius:0;box-shadow:none}
  .tower-nav,.tower>.line,.tower>.note,.tower>.toolbar{position:relative;z-index:2;grid-column:1}
  .tower-nav{grid-row:1;margin:0;padding:5px max(8px,env(safe-area-inset-right)) 3px max(8px,env(safe-area-inset-left));pointer-events:none}
  .tower-nav a,.tower-nav button{pointer-events:auto}
@@ -79,3 +79,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffe080;outline-offset:2p
  .toolbar .key{pointer-events:auto}
  .toolbar>span{display:none}
 }
+
+/* The last golem takes the whole ledge, not a single ordinary enemy slot. */
+.floor.final-boss-floor{left:31%;width:48%;grid-template-columns:minmax(44px,1fr)}
+.final-boss-floor .target img{height:111%;max-width:100%;bottom:1%}
+.final-boss-floor .target span{left:79%;top:-7%;background:#694229f5;color:#fff1c5}
+.final-boss-floor .target[data-lock=true] img{filter:brightness(.8) saturate(.85) drop-shadow(0 3px 3px #130b0a)}

@@ -1,9 +1,11 @@
+import {attachPortraitArt} from './portrait-art.mjs?v=1';
 import {stages,startStage,play,available,valueLabel} from './tower-rules.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=2';
 import {makeMotion,motionFrame} from './tower-motion.mjs?v=2';
 import {freeCenter,attackSpot} from './tower-spacing.mjs?v=6';
 const $=id=>document.getElementById(id);
 const metrics=gameMetrics('tower'), floors=$('floors'), hero=$('hero'), note=$('note'), power=$('power'), spark=$('spark');
+const portraitArt=attachPortraitArt(document.querySelector('.tower'),$('scene'),document.querySelector('.portrait-edge'));
 const faces=Object.fromEntries(['run-a','run-b','jump','land','windup','slash','hurt'].map(key=>{
  const img=new Image();img.src='./tower-hero-'+key+'.webp?v=2';img.decode().catch(()=>{});return [key,img.src];
 }));
@@ -72,8 +74,9 @@ function audio(type){
 function reset(focus=false){
  for(const a of motions)a.cancel();
  const count=Math.max(...stages[level].nodes.map(n=>n.floor))+1, layout=layouts[count], scene=$('scene');
- lines=layout.lines;scene.style.setProperty('--room',layout.room);scene.style.setProperty('--aspect',layout.ratio);
+ lines=layout.lines;scene.style.setProperty('--room',layout.room);scene.style.setProperty('--aspect',layout.ratio);scene.style.setProperty('--fit',941/({3:1008,4:1273,5:1538}[count]));
  const paint=scene.querySelector('.backdrop');if(paint.dataset.count!==String(count)){paint.dataset.count=count;paint.src='./tower-stone-'+count+'.webp?v=1';}
+ portraitArt.use(paint);
  busy=false;previousFocus=null;state=startStage(stages[level]);position={x:29,y:lines[0]};place(hero,position);pose('idle');hero.style.setProperty('--face',1);hero.style.opacity='';spark.textContent='';hitFx.hidden=true;delete hero.dataset.combat;
  $('result').hidden=true;floors.inert=false;
  $('step').textContent=(level+1)+' / '+stages.length;
@@ -92,7 +95,9 @@ function rebuild(){
   for(const [column,n] of nodes.entries()){
    if(state.used.includes(n.id))continue;
    const on=available(state,n),btn=document.createElement('button'),badge=document.createElement('span'),im=document.createElement('img');
-   btn.type='button';btn.className='target';btn.dataset.id=n.id;btn.style.gridColumn=nodes.length===1?'2':String(column+1);btn.dataset.kind=n.kind;btn.dataset.lock=String(!on);btn.setAttribute('aria-disabled',String(!on));
+   const finalBoss=n.boss&&level===stages.length-1;
+   if(finalBoss)row.classList.add('final-boss-floor');
+   btn.type='button';btn.className='target';btn.dataset.id=n.id;btn.style.gridColumn=finalBoss?'1':nodes.length===1?'2':String(column+1);btn.dataset.kind=n.kind;btn.dataset.lock=String(!on);btn.setAttribute('aria-disabled',String(!on));
    const name=n.kind==='enemy'?(n.boss?'골렘':'고블린'):'보석';
    const prereq=n.requires.map(id=>s.nodes.find(it=>it.id===id)).filter(it=>!state.used.includes(it.id)).map(it=>valueLabel(it)).join(', ');
    btn.setAttribute('aria-label',(n.floor+1)+'층 '+name+' '+valueLabel(n)+(on?'':' 잠김, 먼저 '+prereq));
@@ -118,7 +123,7 @@ function result(phase,oldPower,n){
 }
 async function fight(n,btn,lost,target,approach,face){
  const enemy=btn.querySelector('img');
- const span=btn.getBoundingClientRect().width;
+ const span=Math.min(btn.getBoundingClientRect().width,$('scene').clientWidth*.19);
  // Enemy artwork faces left by default; mirror it to face a player on its right.
  const foe=(px=0,deg=0,zoom=1)=>'translateX(-50%) translateX('+(px*face)+'px) rotate('+(deg*face)+'deg) scale('+face+','+zoom+')';
  const player=(dx=0,dy=0,deg=0)=>'translateX(-50%) translate('+dx*face+'px,'+dy+'px) rotate('+deg*face+'deg)';

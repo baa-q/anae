@@ -1,3 +1,4 @@
+import {attachPortraitArt} from './portrait-art.mjs?v=1';
 import {ITEMS,ROOMS,freshHouse,chooseHouse,settleHouse,continueHouse,retryHouse,houseScore} from './house-rules.mjs?v=3';
 import {HOUSE_OPS_CONFIG} from './house-ops-config.mjs?v=3';
 import {attachSupport} from './house-ops.mjs?v=3';
@@ -5,6 +6,7 @@ import {gameMetrics} from './arcade-analytics.mjs?v=1';
 const metrics=gameMetrics('house'),hasDonation=attachSupport(HOUSE_OPS_CONFIG,metrics);
 const $=id=>document.getElementById(id);
 const scene=$('scene'),canvas=$('effects'),ctx=canvas.getContext('2d'),choices=$('choices'),next=$('advance');
+const portraitArt=attachPortraitArt($('house'),scene,$('house').querySelector('.portrait-edge'));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let state=freshHouse(),stamp=performance.now(),timer=0,reactTimer=0,audio,muted=false,raf=0,W=1,H=1;
 let noiseBuffer,reaction='none';
@@ -92,6 +94,7 @@ function render(){
   if(!el.hidden)el.style.backgroundPosition=pos[0]+'% '+pos[1]+'%';
  }
  scene.dataset.fx=fx??'';
+ portraitArt.use($('house-paint').querySelector('.house-frame.active'));
  scene.dataset.reaction=finished?'win':reaction;
  $('actions').dataset.mode=status;
  $('step').textContent=finished?'오두막 완성':(state.room+1)+' / '+ROOMS.length;

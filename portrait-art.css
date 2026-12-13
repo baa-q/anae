@@ -1,0 +1,14 @@
+/* Keep the original art and gameplay coordinates at their native aspect.
+   A short blend joins the image to a decorative ceiling/floor or sky/ground. */
+.portrait-edge{display:none}
+@media (orientation:portrait) and (max-width:600px){
+ .portrait-edge{display:block;position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;isolation:isolate;background:var(--edge-ambient)}
+ .portrait-edge::before,.portrait-edge::after{content:"";position:absolute;left:0;right:0;transform:scaleY(-1);background-image:var(--edge-art);background-repeat:repeat-x;background-size:var(--edge-width) var(--edge-stretch)}
+ .portrait-edge::before{top:0;height:calc(var(--edge-top,0px) + 1px);background-position:center top;--edge-stretch:var(--edge-stretch-top);--edge-mask:linear-gradient(#000 1px,transparent min(100%,25px));-webkit-mask-image:var(--edge-mask);mask-image:var(--edge-mask)}
+ .portrait-edge::after{bottom:0;height:calc(var(--edge-bottom,0px) + 1px);background-position:center bottom;--edge-stretch:var(--edge-stretch-bottom);--edge-mask:linear-gradient(to top,#000 1px,transparent min(100%,27px));-webkit-mask-image:var(--edge-mask);mask-image:var(--edge-mask)}
+ .house .portrait-edge{--edge-ambient:radial-gradient(ellipse at 36% 11%,#85614c8c,transparent 40%),radial-gradient(ellipse at 62% 100%,#9d735392,transparent 61%),linear-gradient(#4f382e,#68503e 55%,#594033)}
+ .house:not(:has(.fixed-wind)) .portrait-edge{filter:brightness(.84) saturate(.90)}
+ .tower .portrait-edge::before{background-size:var(--edge-width) var(--edge-sky-stretch)}
+ .house .portrait-edge::after{background-size:var(--edge-width) var(--edge-floor-stretch)}
+ .tower .portrait-edge{--edge-ambient:radial-gradient(ellipse 58% 15% at 2% 6%,#ccdfffab,transparent 56%),radial-gradient(ellipse 53% 12% at 99% 16%,#e4f4ffa8,transparent 71%),radial-gradient(ellipse 76% 19% at 30% 90%,#b2ca56,transparent 80%),radial-gradient(ellipse 56% 11% at 91% 96%,#779d3e,transparent 85%),linear-gradient(#4ca6f4,#5cb8ef 39%,#799c43 67%,#5c792b)}
+}
