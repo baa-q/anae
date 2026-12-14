@@ -1,5 +1,5 @@
 import * as T from './three.mjs';
-import {colors,center,lot,cameraBounds} from './park-rules.mjs?v=2';
+import {colors,center,lot,cameraBounds,curbSegments,GATE_HALF} from './park-rules.mjs?v=3';
 
 function texture(make,size=128){
  const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');make(ctx,size);
@@ -82,38 +82,34 @@ function surface(stage,holder){
   }
  },256);
  grit.wrapS=grit.wrapT=T.RepeatWrapping;grit.repeat.set(Math.ceil(stage.w/4),Math.ceil(stage.h/4));
- const grass=mat(GRASS),asphalt=mat(0x545660,{map:grit}),street=mat(0x4b4c55),edge=mat(CURB),mark=mat(PAINT),sidewalk=mat(0xb8b3a0),seam=mat(0x98917d),leafA=mat(0x536e35),leafB=mat(0x80944a);
- const b=lot(stage),w=b.right-b.left,h=b.bottom-b.top,mid=(b.top+b.bottom)/2;
- holder.userData.disposeSurface=()=>{grit.dispose();[grass,asphalt,street,edge,mark,sidewalk,seam,leafA,leafB].forEach(m=>m.dispose());};
- box(holder,grass,b.exit,-.16,mid,w+120,.23,h+100);
- box(holder,street,b.exit,-.054,b.bottom+2.65,w+80,.104,3.98);
- box(holder,asphalt,b.exit,-.05,mid,w,.10,h);
- const gate=2.24,side=(w-gate)/2;
- box(holder,asphalt,b.exit,-.046,b.bottom+.38,gate,.086,.85);
- box(holder,sidewalk,b.left+side/2-10,.006,b.bottom+.37,side+20,.075,.63);
- box(holder,sidewalk,b.right-side/2+10,.006,b.bottom+.37,side+20,.075,.63);
- function curb(x0,z0,x1,z1){
-  const len=Math.hypot(x1-x0,z1-z0),n=Math.ceil(len/1.07);
-  for(let i=0;i<n;i++){
-   const f=(i+.5)/n,span=len/n-.017;
-   box(holder,edge,x0+(x1-x0)*f,.087,z0+(z1-z0)*f,x0===x1?.21:span,.175,z0===z1?.21:span);
+ const grass=mat(GRASS),asphalt=mat(0x545660,{map:grit}),apron=mat(0x51545d),edge=mat(CURB),mark=mat(PAINT),sidewalk=mat(0xa6a293),leafA=mat(0x536e35),leafB=mat(0x80944a);
+ const b=lot(stage),w=b.right-b.left,h=b.bottom-b.top,cx=(b.left+b.right)/2,cz=(b.top+b.bottom)/2;
+ holder.userData.disposeSurface=()=>{grit.dispose();[grass,asphalt,apron,edge,mark,sidewalk,leafA,leafB].forEach(m=>m.dispose());};
+ box(holder,grass,cx,-.16,cz,w+120,.23,h+100);
+ box(holder,apron,cx,-.065,cz,w+2.44,.11,h+2.44);
+ box(holder,asphalt,cx,-.05,cz,w,.10,h);
+ for(const side of ['left','right','top','bottom']){
+  const vertical=side==='left'||side==='right',sign=side==='left'||side==='top'?-1:1,edgeAt=b[side];
+  for(const [lo,hi] of curbSegments(stage,side)){
+   const len=hi-lo,n=Math.max(1,Math.ceil(len/.82));
+   for(let i=0;i<n;i++){
+    const center=lo+(i+.5)*len/n,span=Math.max(.018,len/n-.014);
+    box(holder,edge,vertical?edgeAt:center,.083,vertical?center:edgeAt,vertical?.14:span,.162,vertical?span:.14);
+   }
+   // Light curb-side paint stays on the solid border, not across the gates.
+   if(len>.65){
+    const c=(lo+hi)/2,q=edgeAt-sign*.23;
+    box(holder,mark,vertical?q:c,.009,vertical?c:q,vertical?.066:Math.min(.25,len*.50),.013,vertical?Math.min(.25,len*.50):.066);
+   }
+  }
+  for(const g of stage.gates[side]){
+   // The gap carries through the apron: no text or directional arrows.
+   const near=edgeAt+sign*.62;
+   for(const offset of [-GATE_HALF+.042,GATE_HALF-.042])box(holder,mark,vertical?near:g+offset,.008,vertical?g+offset:near,vertical?.50:.026,.013,vertical?.026:.50);
   }
  }
- curb(b.left,b.top,b.right,b.top);
- curb(b.left,b.top,b.left,b.bottom);curb(b.right,b.top,b.right,b.bottom);
- curb(b.left,b.bottom,b.exit-gate/2,b.bottom);curb(b.exit+gate/2,b.bottom,b.right,b.bottom);
- for(let j=0;j<=stage.w;j+=2){
-  const x=j-.45;
-  if(x>b.right-.55)continue;
-  for(const z of [b.top+.29,b.bottom-.34]){
-   if(z>b.bottom-1&&Math.abs(x-b.exit)<gate/2+.34)continue;
-   box(holder,mark,x,.012,z,.041,.012,.35);
-   box(holder,mark,x,.012,z+(z<mid?.18:-.18),.25,.012,.041);
-  }
- }
- for(let k=-4;k<=4;k++)box(holder,mark,b.exit+k*2.08,.006,b.bottom+2.02,1.12,.012,.048);
  const shrub=new T.IcosahedronGeometry(.32,1);
- for(const x of [b.left-.39,b.right+.39])for(const z of [b.top+.49,b.bottom-1.17])for(let i=0;i<3;i++){
+ for(const x of [b.left-1.16,b.right+1.16])for(const z of [b.top-1.10,b.bottom+1.10])for(let i=0;i<3;i++){
   const o=new T.Mesh(shrub,i===1?leafB:leafA);o.position.set(x+(i%2)*.17,.18+i*.035,z+(i-1)*.33);
   o.scale.set(1+.22*rnd(),.82+.20*rnd(),1+.35*rnd());holder.add(o);
  }
@@ -161,7 +157,7 @@ export function createView(canvas){
    o.visible=!c.out||Boolean(a);
    if(!o.visible)continue;
    o.position.set(a?.x??cx,0,a?.z??cz);
-   o.rotation.y=a?.angle??(c.axis==='x'?Math.PI*.5:0);
+   o.rotation.y=c.axis==='x'?Math.PI*.5:0;
    for(const sig of o.userData.hazards)sig.visible=c.id===selected;
   }
   renderer.render(scene,camera);

@@ -1,4 +1,4 @@
-import {colors,center,lot,cameraBounds} from './park-rules.mjs?v=2';
+import {colors,center,lot,cameraBounds,curbSegments,GATE_HALF} from './park-rules.mjs?v=3';
 // A textured, resolution-capped fallback uses the same coordinates and input rules.
 export function createFallback(canvas){
  const ctx=canvas.getContext('2d');if(!ctx)return null;
@@ -15,25 +15,25 @@ export function createFallback(canvas){
  function frame(cars,poses,selected){
   ctx.setTransform(dpr,0,0,dpr,0,0);rect(0,0,w,h,'#75885f');
   ctx.translate(x0,y0);ctx.scale(s,s*ratio);
-  const b=lot(stage),gate=2.24,lotW=b.right-b.left,lotH=b.bottom-b.top,side=(lotW-gate)/2;
-  rect(b.left-20,b.bottom+.69,lotW+40,4,'#545562');
-  rect(b.left,b.top,lotW,lotH,'#62646e');
-  rect(b.exit-gate/2,b.bottom,gate,.83,'#62646e');
-  rect(b.left-20,b.bottom,side+20,.68,'#aeaa9b');rect(b.exit+gate/2,b.bottom,side+20,.68,'#aeaa9b');
+  const b=lot(stage),lotW=b.right-b.left,lotH=b.bottom-b.top;
+  rect(b.left-1.22,b.top-1.22,lotW+2.44,lotH+2.44,'#595d65');
+  rect(b.left,b.top,lotW,lotH,'#666874');
   const edge='#d5c6aa',paint='#e9e6db';
-  rect(b.left-.1,b.top-.1,lotW+.2,.21,edge);
-  rect(b.left-.1,b.top,.21,lotH,edge);rect(b.right-.1,b.top,.21,lotH,edge);
-  rect(b.left-.1,b.bottom-.1,side+.1,.21,edge);rect(b.exit+gate/2,b.bottom-.1,side+.1,.21,edge);
-  for(let i=0;i<=stage.w;i+=2)for(const q of [-1,1]){
-   const x=i-.45,y=q<0?b.top+.23:b.bottom-.44;
-   if(q>0&&Math.abs(x-b.exit)<gate/2+.34)continue;
-   rect(x,y,.042,.35,paint);rect(x-.10,y+.18,.25,.042,paint);
+  for(const side of ['left','right','top','bottom']){
+   const vertical=side==='left'||side==='right',sign=side==='left'||side==='top'?-1:1,q=b[side];
+   for(const [a,z] of curbSegments(stage,side)){
+    if(vertical)rect(q-.07,a,.14,z-a,edge);
+    else rect(a,q-.07,z-a,.14,edge);
+   }
+   for(const g of stage.gates[side])for(const offset of [-GATE_HALF+.042,GATE_HALF-.042]){
+    const near=q+sign*.62-.25;
+    if(vertical)rect(near,g+offset-.013,.50,.026,paint);else rect(g+offset-.013,near,.026,.50,paint);
+   }
   }
-  for(let i=-4;i<=4;i++)rect(b.exit+i*2.08-.56,b.bottom+2.02,1.12,.05,paint);
   for(const c of cars){
    const a=poses.get(c.id);if(c.out&&!a)continue;
    const [x,y]=center(c),n=c.length-.18,r=c.shape==='round'?.23:.085;
-   ctx.save();ctx.translate(a?.x??x,a?.z??y);ctx.rotate(-(a?.angle??(c.axis==='x'?Math.PI*.5:0)));ctx.scale(1.1,1);
+   ctx.save();ctx.translate(a?.x??x,a?.z??y);ctx.rotate(c.axis==='x'?-Math.PI*.5:0);ctx.scale(1.1,1);
 
    rounded(-.33,-n/2+.11,.84,n+.03,r,'#1c201f66');
    for(const vx of [-.39,.29])for(const vy of [-n/2+.15,n/2-.39])rounded(vx,vy,.10,.24,.024,'#232625');

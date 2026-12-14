@@ -1,6 +1,6 @@
-import {stages,move,dragLimit,apply,center,exitPoints,cameraBounds} from './park-rules.mjs?v=2';
-import {createView} from './park-view.mjs?v=2';
-import {createFallback} from './park-fallback.mjs?v=2';
+import {stages,move,dragLimit,apply,center,exitPoint,cameraBounds} from './park-rules.mjs?v=3';
+import {createView} from './park-view.mjs?v=3';
+import {createFallback} from './park-fallback.mjs?v=3';
 import {gameMetrics} from './arcade-analytics.mjs?v=5';
 const $=i=>document.getElementById(i),game=$('game'),metrics=gameMetrics('park');
 let canvas=$('board'),view,raf=0,index=0,s,cars=[],past=[],attempt=false,muted=false,audio;
@@ -8,7 +8,7 @@ let mag=1,panX=0,panZ=0,selected=null,press=null,busy=null,nudge=null,done=false
 const fingers=new Map();
 const poses=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(a,b,c)=>Math.min(c,Math.max(b,a));
-const mainNote='차를 앞뒤로 밀어 길을 열어요.';
+const mainNote='차를 앞뒤로 밀어 열린 틈으로 빼세요.';
 function sound(type){
  if(muted)return;
  try {
@@ -106,26 +106,10 @@ function clear(){
  $('more').hidden=!full;$('support').hidden=!full;$('result').hidden=false;
  $('result-title').focus({preventScroll:true});
 }
-// Round off the corners of the lane path, keeping the entry and exit tangents.
-function path(coords){
- const pts=coords.filter((p,i)=>!i||Math.hypot(p[0]-coords[i-1][0],p[1]-coords[i-1][1])>.001);
- if(pts.length<2)return {sample:()=>({x:pts[0][0],z:pts[0][1],angle:0})};
- const curved=[pts[0]];
- for(let i=1;i<pts.length-1;i++){
-  const [a,b,c]=[pts[i-1],pts[i],pts[i+1]];
-  const da=Math.hypot(a[0]-b[0],a[1]-b[1]),dc=Math.hypot(c[0]-b[0],c[1]-b[1]),r=Math.min(.70,da*.42,dc*.42);
-  const p=b.map((v,j)=>lerp(v,a[j],r/da)),q=b.map((v,j)=>lerp(v,c[j],r/dc));
-  for(let j=0;j<=7;j++){const t=j/7;curved.push(p.map((v,k)=>v*(1-t)**2+2*b[k]*t*(1-t)+q[k]*t*t));}
- }
- curved.push(pts.at(-1));
- const lens=[0];
- for(let i=1;i<curved.length;i++)lens.push(lens[i-1]+Math.hypot(curved[i][0]-curved[i-1][0],curved[i][1]-curved[i-1][1]));
- const len=lens.at(-1);
- return {sample(t){
-  const v=len*t;let i=1;while(i<lens.length-1&&lens[i]<v)i++;
-  const a=curved[i-1],b=curved[i],u=(v-lens[i-1])/(lens[i]-lens[i-1]||1);
-  return {x:lerp(a[0],b[0],u),z:lerp(a[1],b[1],u),angle:Math.atan2(a[0]-b[0],a[1]-b[1])};
- },len};
+// A car keeps its lane and heading even after crossing the curb.
+function straight([x,z],[ex,ez]){
+ const len=Math.hypot(ex-x,ez-z);
+ return {len,sample:t=>({x:lerp(x,ex,t),z:lerp(z,ez,t)})};
 }
 function elapsed(a,now){return clamp((now-a.start)/a.duration,0,1);}
 function request(){if(!raf&&!document.hidden)raf=requestAnimationFrame(paint);}
@@ -143,7 +127,7 @@ function paint(now){
  if(!view||!s)return;
  if(busy){
   const t=elapsed(busy,now),ease=t*t*(3-2*t);
-  const pos=busy.route.sample(busy.m.exit?t:ease); if(!busy.m.exit)delete pos.angle; else pos.angle+=busy.reverse; poses.set(busy.m.id,pos);
+  poses.set(busy.m.id,busy.route.sample(busy.m.exit?t:ease));
   if(t>=1)finishMotion();
  }
  if(nudge){
@@ -163,20 +147,19 @@ function commit(c,d,preview=null){
  select(c);
  if(!m.exit&&!m.steps){
   if(!attempt){metrics.attempt(index+1);attempt=true;}
-  sound('bump');toast='앞차나 턱이 막고 있어요. 다른 차부터 빼보세요.';
-  if(!reduced.matches)nudge={id:c.id,start:performance.now(),duration:155,bump:.068*Math.sign(d)};
+  sound('bump');toast=m.curb?'이쪽은 연석으로 막혀 있어요. 반대쪽 틈을 찾으세요.':'앞차가 막고 있어요. 다른 차부터 빼보세요.';
+  if(!reduced.matches&&!m.curb)nudge={id:c.id,start:performance.now(),duration:155,bump:.068*Math.sign(d)};
   formatUI();request();return;
  }
  if(nudge){poses.delete(nudge.id);nudge=null;}
  if(!attempt){attempt=true;metrics.attempt(index+1);}
  toast=m.blocked?'막힌 곳 앞까지 움직였어요.':'';
  past.push(cars);formatUI();sound(m.blocked?'bump':'slide');
- const from=preview??center(c),dest=center({...c,x:m.x,y:m.y}),points=[from,dest];
- if(m.exit)points.push(...exitPoints(s,c,m));
- const route=path(points),duration=reduced.matches?20:m.exit?clamp(260+route.len*23,430,1180):180+Math.abs(m.steps)*51;
- const reverse=m.sign>0;
- busy={m,route,duration,reverse:reverse?Math.PI:0,start:performance.now()};formatUI();request();
+ const from=preview??center(c),dest=m.exit?exitPoint(s,c,m):center({...c,x:m.x,y:m.y});
+ const route=straight(from,dest),duration=reduced.matches?20:m.exit?clamp(235+route.len*45,310,800):165+Math.abs(m.steps)*48;
+ busy={m,route,duration,start:performance.now()};formatUI();request();
 }
+
 function pair(){
  const [a,b]=[...fingers.values()];
  return a&&b?[Math.hypot(a[0]-b[0],a[1]-b[1]),(a[0]+b[0])/2,(a[1]+b[1])/2]:null;
