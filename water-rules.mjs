@@ -47,7 +47,7 @@ export function attemptTracker(metrics){
  return {
   enter(stage){metrics.enter(stage);},
   move(stage){if(!moved){moved=true;metrics.attempt(stage);}},
-  fail(stage){if(moved&&!reportedFail){reportedFail=true;metrics.fail(stage);}},
+  fail(stage,reason){if(moved&&!reportedFail){reportedFail=true;metrics.fail(stage,reason);}},
   clear(stage){if(moved)metrics.clear(stage);},
   reset(stage,restart=false){if(restart&&moved)metrics.retry(stage);moved=false;reportedFail=false;},
  };

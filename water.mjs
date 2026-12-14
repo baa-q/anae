@@ -1,4 +1,5 @@
-import {amount,attemptTracker,full,levels,poured,solved} from './water-rules.mjs?v=1';
+import {amount,attemptTracker,full,levels,poured,solved} from './water-rules.mjs?v=2';
+import {TIME_LIMITS,LOW_TIME,makeClock,clockLabel} from './water-clock.mjs?v=2';
 import {colorName,layout,renderGlass} from './water-art.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=3';
 const $=s=>document.getElementById(s),canvas=$('liquid'),scene=$('scene'),controls=$('tubes');
@@ -6,6 +7,8 @@ const ctx=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: re
 const metrics=gameMetrics('water'),attempts=attemptTracker(metrics);
 let idx=0,board=[],stage,selected=-1,prior=null,undoLeft=1,moves=0,pending=null,raf=0,view=null,W=0,H=0;
 let outcome='',muted=false,audio,waterNoise;
+let clock,clockJob=0;
+const timer=$('timer');
 const step=()=>idx+1;
 function sound(effect){
  if(muted)return;
@@ -63,7 +66,7 @@ function updateBtns(){
   const tube=board[i];btn.setAttribute('aria-pressed',String(selected===i));
   btn.setAttribute('aria-label',`${i+1}번 병. ${tube?'위에서부터 '+label(tube):'빈 병'}${full(tube)?'. 정리 완료':''}`);
  });
- $('undo').disabled=!prior||!undoLeft||Boolean(pending)||['clear','finish'].includes(outcome);
+ $('undo').disabled=!prior||!undoLeft||Boolean(pending)||['clear','finish','timeout'].includes(outcome);
  $('undo').querySelector('span').textContent=undoLeft;
  $('moves').textContent=moves+'번 붓기';
 }
@@ -76,19 +79,52 @@ function build(){
  updateBtns();
 }
 function say(text){$('note').textContent=text;}
+function drawClock(now=performance.now()){
+ clearTimeout(clockJob);clockJob=0;
+ if(!TIME_LIMITS[idx])return;
+ const ms=clock.remaining(now),secs=Math.ceil(ms/1000);
+ timer.textContent=clockLabel(secs);
+ const low=clock.started&&secs<=LOW_TIME;
+ timer.dataset.low=String(low);
+ if(clock.running&&!outcome&&!document.hidden){
+  if(ms<=0){expire(now);return;}
+  clockJob=setTimeout(drawClock,Math.max(16,ms-(secs-1)*1000));
+ }
+}
+function syncClock(now=performance.now()){
+ clock.sync(now,!document.hidden&&!outcome);
+ drawClock(now);
+}
+function expire(now){
+ if(outcome||!clock.started)return;
+ clock.stop(now);
+ if(pending){
+  // Finish any previously accepted non-winning move before showing the result.
+  cancelAnimationFrame(raf);raf=0;board=pending.after;pending=null;moves++;
+ }
+ selected=-1;paint();
+ attempts.fail(step(),'timeout');
+ show('timeout',now);
+ say('시간이 다 됐어요. 이 판부터 다시 할 수 있어요.');
+}
+function hasTime(now=performance.now()){
+ if(clock.started&&clock.remaining(now)<=0){expire(now);return false;}
+ return true;
+}
 function reset(restart=false){
- cancelAnimationFrame(raf);raf=0;pending=null;
+ cancelAnimationFrame(raf);raf=0;pending=null;clearTimeout(clockJob);clockJob=0;
  attempts.reset(step(),restart);stage=levels[idx];board=stage.tubes.slice();selected=-1;prior=null;undoLeft=1;moves=0;outcome='';
+ clock=makeClock(TIME_LIMITS[idx]);timer.hidden=!TIME_LIMITS[idx];drawClock();
  $('result').hidden=true;controls.inert=false;
  $('step').textContent=step()+' / '+levels.length;
  $('stage-title').textContent=stage.title;say(stage.hint);
  build();size();attempts.enter(step());
 }
-function show(type){
- outcome=type;
- $('result-title').textContent={failed:'여기서 막혔어요!',clear:'깔끔하게 정리했어요!',finish:'색깔물 정리 완료!'}[type];
- $('result-detail').textContent=type==='failed'?'지금 남은 색은 옮길 자리가 없어요. 붓는 순서를 바꿔 보세요.':type==='finish'?'여덟 판의 색을 모두 맞췄어요.':moves+'번 만에 모든 색을 모았어요.';
- $('result-main').textContent=type==='failed'?'이 판 다시':type==='finish'?'한 판 더':'다음 판';
+function show(type,now=performance.now()){
+ outcome=type;syncClock(now);
+ $('result-title').textContent={timeout:'시간이 다 됐어요!',failed:'여기서 막혔어요!',clear:'깔끔하게 정리했어요!',finish:'색깔물 정리 완료!'}[type];
+ $('result-detail').textContent=type==='timeout'?'순서를 바꿔 이 판만 다시 도전해 보세요.':type==='failed'?'지금 남은 색은 옮길 자리가 없어요. 붓는 순서를 바꿔 보세요.':type==='finish'?'여덟 판의 색을 모두 맞췄어요.':moves+'번 만에 모든 색을 모았어요.';
+ $('result-main').textContent=(type==='failed'||type==='timeout')?'이 판 다시':type==='finish'?'한 판 더':'다음 판';
  $('result-alt').textContent='한 수 되돌리기';
  $('result-alt').hidden=type!=='failed'||!undoLeft||!prior;
  $('result-lobby').hidden=type==='clear';$('support').hidden=type!=='finish';
@@ -110,13 +146,17 @@ function complete(m){
 }
 function pour(from,to,count){
  const after=poured(board,from,to,count),color=board[from].at(-1);
- if(!after)return;
+ const start=performance.now();
+ if(!after||!hasTime(start))return;
+ clock.start(start,!document.hidden);
+ if(solved(after))clock.stop(start); // A legal last pour before zero counts even if its animation runs longer.
+ drawClock(start);
  attempts.move(step());prior={board,from};selected=-1;sound('pour');
- const m={after,from,to,count,color,progress:0},start=performance.now();pending=m;updateBtns();
+ const m={after,from,to,count,color,progress:0};pending=m;updateBtns();
  if(reduce.matches){complete(m);return;}
  const duration=650+count*58;
  function draw(t){
-  if(pending!==m)return;
+  if(pending!==m||(!solved(m.after)&&!hasTime(t)))return;
   const progress=Math.max(0,Math.min(1,(t-start)/duration));
   if(progress===1){raf=0;complete(m);return;}
   m.progress=progress;paint({...m,t:progress});raf=requestAnimationFrame(draw);
@@ -124,7 +164,7 @@ function pour(from,to,count){
  raf=requestAnimationFrame(draw);
 }
 function tap(i){
- if(pending||outcome)return;
+ if(pending||outcome||!hasTime())return;
  if(selected===i){selected=-1;say(stage.hint);updateBtns();paint();return;}
  if(selected===-1){
   if(!board[i].length){say('먼저 물이 든 병을 골라 주세요.');return;}
@@ -139,15 +179,15 @@ function tap(i){
  }
 }
 function undo(){
- if(pending||!prior||!undoLeft||['clear','finish'].includes(outcome))return;
+ if(pending||!prior||!undoLeft||['clear','finish','timeout'].includes(outcome)||!hasTime())return;
  const from=prior.from;board=prior.board;prior=null;undoLeft=0;selected=-1;moves=Math.max(0,moves-1);outcome='';
- $('result').hidden=true;controls.inert=false;say('한 수 되돌렸어요. 다른 병을 골라 보세요.');sound('undo');updateBtns();paint();
+ $('result').hidden=true;controls.inert=false;syncClock();say('한 수 되돌렸어요. 다른 병을 골라 보세요.');sound('undo');updateBtns();paint();
  controls.querySelector('[data-tube="'+from+'"]')?.focus({preventScroll:true});
 }
 $('undo').addEventListener('click',undo);$('result-alt').addEventListener('click',undo);
 $('retry').addEventListener('click',()=>reset(true));
 $('result-main').addEventListener('click',()=>{
- if(outcome==='failed')reset(true);
+ if(outcome==='failed'||outcome==='timeout')reset(true);
  else if(outcome==='clear'){idx++;reset();}
  else if(outcome==='finish'){metrics.replay();idx=0;reset();}
  controls.firstElementChild?.focus({preventScroll:true});
@@ -156,5 +196,6 @@ $('sound').addEventListener('click',()=>{
  muted=!muted;const b=$('sound');b.textContent=muted?'🔇':'🔊';b.setAttribute('aria-pressed',String(muted));b.setAttribute('aria-label',muted?'효과음 켜기':'효과음 끄기');if(!muted)sound('select');
 });
 $('support').addEventListener('click',()=>metrics.donate());
+document.addEventListener('visibilitychange',()=>syncClock());
 window.addEventListener('pageshow',e=>{if(e.persisted){idx=0;metrics.reset();reset();}});
 reset();
