@@ -1,3 +1,4 @@
+import {createInkRecord} from './dog-ink-record.mjs?v=1';
 import {duckMusic} from './arcade-bgm.mjs?v=1';
 import {makeTimerBar} from './arcade-timer.mjs?v=1';
 import {W,H,ROUND,TICK,levels,extend,start,tick,length} from './dog-physics.mjs?v=4';
@@ -7,7 +8,8 @@ const $=id=>document.getElementById(id),board=$('board'),ctx=board.getContext('2
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 let idx=0,level=levels[0],stroke=[],round=null,phase='draw',pointer=null,guide=true;
 let boxScale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,carry=0,now=0,reaction=0,muted=false,audio;
-let inkLeft=level.ink;
+const inkRecord=createInkRecord();
+let inkLeft=level.ink,inkChange=0;
 let resultShown=false,oldTime='';
 const stage=()=>idx+1,bar=makeTimerBar({elapsed:true});
 function say(text){$('note').textContent=text;}
@@ -29,6 +31,12 @@ function showTime(t){
  bar(ROUND-t,ROUND);
  const value=Math.max(0,t).toFixed(1)+'초';if(value!==oldTime){$('time').textContent=value;oldTime=value;}
 }
+function showInkScore(){
+ const {saved,failed,score}=inkRecord.total;
+ for(const [id,value] of [['ink-saved',saved],['ink-failed','−'+failed],['ink-score',score]]){
+  const el=$(id);if(el)el.textContent=value;
+ }
+}
 function showInk(){
  const pct=inkLeft<=1e-6?0:Math.ceil(inkLeft/level.ink*100);
  $('ink').value=pct;
@@ -47,18 +55,32 @@ function fit(){
  board.width=Math.round(r.width*dpr);board.height=Math.round(r.height*dpr);paint();
 }
 function reset(retry=false){
+ if(retry&&phase==='win')return;
+ const abandoned=retry&&phase==='fly';
+ const cost=abandoned?inkRecord.settle('fail'):0;
  if(retry&&round)metrics.retry(stage());
  if(pointer!=null&&board.hasPointerCapture(pointer))board.releasePointerCapture(pointer);
  pointer=null;round=null;phase='draw';resultShown=false;carry=0;reaction=0;level=levels[idx];stroke=[];inkLeft=level.ink;showInk();
  $('result').hidden=true;$('step').textContent=stage()+' / '+levels.length;$('stage-title').textContent=level.title;
- showTime(ROUND);say(level.hint);paint();
+ $('retry').disabled=false;showInkScore();
+ showTime(ROUND);say(abandoned?'이번 도전을 그만둬서 잉크 '+cost+' 차감.':level.hint);paint();
 }
 function result(){
  if(resultShown)return;resultShown=true;
  const win=phase==='win',finished=win&&idx===levels.length-1;
  $('result').hidden=false;
  $('result-title').textContent=win?(finished?'강아지 구조 완료!':'5초 버텼어요!'):'앗, 혹 났다!';
- $('result-msg').textContent=win?(finished?'여덟 판에서 모두 지켜냈어요.':'이번엔 벌떼가 못 들어왔어요.'):'벌이 빠져나온 틈을 막아 보세요.';
+ $('result-msg').textContent=win?(finished?'여덟 판에서 모두 지켜냈어요.':'이번 판에 남긴 잉크 +'+inkChange+'!'):'이번에 쓴 잉크 '+inkChange+' 차감. 벌이 들어온 틈을 막아 보세요.';
+ const card=$('ink-finish');
+ if(card){
+  const {saved,failed,score,failures}=inkRecord.total;
+  card.hidden=!finished;
+  if(finished){
+   $('ink-final').textContent=score;
+   const v=document.querySelector('.release-meta b')?.textContent;
+   $('ink-breakdown').textContent='남긴 '+saved+' − 실패 차감 '+failed+' · 실패/포기 '+failures+'회'+(v?' · '+v:'');
+  }
+ }
  $('advance').textContent=win?(finished?'한 판 더':'다음 판'):'바로 다시';
  $('more').hidden=win&&!finished;$('support').hidden=!finished;
  $('result-title').focus({preventScroll:true});
@@ -71,6 +93,8 @@ function frame(ts){
   showTime(ROUND-round.time);
   if(round.phase!=='fly'){
    phase=round.phase;reaction=reduce.matches?.8:0;
+   inkChange=inkRecord.settle(phase);showInkScore();
+   if(phase==='win')$('retry').disabled=true;
    if(phase==='win'){
     metrics.clear(stage());if(idx===levels.length-1)metrics.finish();sound('clear');say('시바견을 지켰어요!');
    }else{metrics.fail(stage());sound('ouch');say('벌이 틈으로 들어왔어요!');}
@@ -108,6 +132,7 @@ board.addEventListener('pointerup',e=>{
  draw(e);pointer=null;
  if(stroke.length<4||length(stroke)<16){reset();say('한 번에 조금 더 길게 그려 보세요.');return;}
  const seed=4351+idx*71;
+ inkRecord.launch(level.ink,inkLeft);
  round=start(level,stroke,seed);phase='fly';carry=0;metrics.attempt(stage());sound('release');
  const launched=round;setTimeout(()=>{if(round===launched&&phase==='fly')sound('swarm');},160);
  say('벌떼를 5초만 막으면 성공!');
@@ -118,7 +143,7 @@ $('retry').addEventListener('click',()=>reset(true));
 $('advance').addEventListener('click',()=>{
  if(phase==='fail'){reset(true);return;}
  if(phase!=='win')return;
- if(idx===levels.length-1){idx=0;guide=true;metrics.replay();}else{idx++;metrics.enter(stage());}
+ if(idx===levels.length-1){idx=0;guide=true;inkRecord.reset();metrics.replay();}else{idx++;metrics.enter(stage());}
  reset();
 });
 $('support').addEventListener('click',()=>metrics.donate());

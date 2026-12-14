@@ -31,3 +31,13 @@ button{font:inherit;color:inherit}button,a{outline-offset:3px}
 .dog-ink{display:flex;align-items:center;gap:5px;color:#66462f;font-size:.68rem;font-weight:800}
 #ink{width:clamp(48px,16vw,78px);height:7px;accent-color:#9c5d2d}
 #ink.low{accent-color:#a13b2e}
+
+.dog-ink-score{grid-column:1/-1;flex:1 0 100%;display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:3px;font-size:clamp(10px,3.2vw,13px);font-variant-numeric:tabular-nums}
+.dog-ink-score span{padding:4px 7px;border-radius:8px;background:#f9ead0;border:1px solid #d1af83;color:#61412e;white-space:nowrap}
+.dog-ink-score span:nth-child(2){background:#fde6db;color:#8d302a}
+.dog-ink-score span:last-child{background:#563827;color:#fff1cc}
+.dog-ink-score b{margin-left:2px}
+.ink-finish{display:grid;justify-items:center;gap:2px;background:#562f21;color:#fff2c9;border-radius:10px;margin:5px auto 8px;padding:5px 8px 7px;max-width:280px;font-size:.74rem;font-weight:850}
+.ink-finish strong{font-size:clamp(1.72rem,7.7vw,2.25rem);line-height:1.1;font-variant-numeric:tabular-nums}
+.ink-finish small{font-size:.67rem}
+.dog-tools #retry:disabled{opacity:.55;cursor:default}
