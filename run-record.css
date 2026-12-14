@@ -1,0 +1,9 @@
+.run-record:not([hidden]){
+ display:grid;gap:0;justify-items:center;margin:8px auto 10px;padding:6px 10px 7px;
+ border:1px solid #ffe1a3;background:#17282e;color:#fff1c9;border-radius:12px;width:min(100%,235px);
+}
+.run-record .run-label{font-size:.68rem;letter-spacing:.02em;font-weight:800;color:#f4cc76}
+.run-record .run-value{font-size:clamp(1.38rem,7vw,2rem);line-height:1.1;font-weight:950;font-variant-numeric:tabular-nums}
+.run-record .run-detail{font-size:.67rem;color:#f7edce}
+@media(prefers-reduced-motion:no-preference){.run-record:not([hidden]){animation:run-reveal .28s ease-out both}}
+@keyframes run-reveal{from{opacity:.45;transform:scale(.92)}to{opacity:1;transform:scale(1)}}

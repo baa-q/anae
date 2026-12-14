@@ -1,6 +1,6 @@
 {
   "site": {
-    "version": "v63",
+    "version": "v64",
     "date": "2026-12-14"
   },
   "bridge": {
@@ -24,11 +24,11 @@
     "date": "2026-12-13"
   },
   "tower": {
-    "version": "v10",
+    "version": "v11",
     "date": "2026-12-14"
   },
   "water": {
-    "version": "v2",
+    "version": "v3",
     "date": "2026-12-14"
   },
   "dog": {
@@ -36,7 +36,7 @@
     "date": "2026-12-13"
   },
   "park": {
-    "version": "v3",
+    "version": "v4",
     "date": "2026-12-14"
   }
 }

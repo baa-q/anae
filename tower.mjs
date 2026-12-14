@@ -1,8 +1,10 @@
+import {createRunRecord,showRunRecord} from './run-record.mjs?v=1';
 import {attachPortraitArt} from './portrait-art.mjs?v=1';
 import {stages,startStage,play,available,valueLabel} from './tower-rules.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=2';
 import {makeMotion,motionFrame} from './tower-motion.mjs?v=2';
 import {freeCenter,attackSpot} from './tower-spacing.mjs?v=10';
+const runRecord=createRunRecord();
 const $=id=>document.getElementById(id);
 const metrics=gameMetrics('tower'), floors=$('floors'), hero=$('hero'), note=$('note'), power=$('power'), spark=$('spark');
 const portraitArt=attachPortraitArt(document.querySelector('.tower'),$('scene'),document.querySelector('.portrait-edge'));
@@ -116,6 +118,7 @@ function result(phase,oldPower,n){
  const end=phase==='clear'&&level===stages.length-1;
  $('result-title').textContent=phase==='fail'?'아깝다!':end?'숫자탑 정복!':'탑 한 층씩, 돌파!';
  $('result-detail').textContent=phase==='fail'?(oldPower===n.value?'같은 숫자도 패배예요.':'내 힘이 적보다 작았어요.')+'  내 힘 '+oldPower+' / 적 '+n.value:end?'8개 탑을 모두 정복했어요.':'이 판 클리어! 최종 힘 '+state.power;
+ if(end)showRunRecord($('run-record'),{kind:'time',record:runRecord});else $('run-record').hidden=true;
  $('continue').textContent=phase==='fail'?'다시 도전':end?'한 판 더':'다음 탑';
  $('support').hidden=!end;
  $('result').hidden=false;floors.inert=true;
@@ -184,6 +187,8 @@ async function move(n,btn){
  busy=true;previousFocus=btn===document.activeElement;
  metrics.attempt(level+1);
  const old=state, next=play(stages[level],old,n.id);
+ runRecord.start();
+ if(next.phase==='clear'&&level===stages.length-1)runRecord.finish();
  const scene=$('scene').getBoundingClientRect(),box=btn.getBoundingClientRect();
  const target=(box.left+box.width*.5-scene.left)/scene.width*100;
  const y=lines[n.floor];
@@ -220,13 +225,13 @@ async function move(n,btn){
  }
  busy=false;spark.textContent='';
 }
-function retry(){if(busy)return;metrics.retry(level+1);reset(true);}
+function retry(){if(busy)return;runRecord.retry();metrics.retry(level+1);reset(true);}
 $('retry').onclick=retry;
 $('continue').onclick=()=>{
  if(busy)return;
  if(state.phase==='fail'){retry();return;}
  if(state.phase!=='clear')return;
- if(level===stages.length-1){metrics.replay();level=0;}
+ if(level===stages.length-1){metrics.replay();runRecord.reset();level=0;}
  else{level++;metrics.enter(level+1);}
  reset(true);
 };

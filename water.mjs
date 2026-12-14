@@ -1,7 +1,9 @@
+import {createRunRecord,showRunRecord} from './run-record.mjs?v=1';
 import {amount,attemptTracker,full,levels,poured,solved} from './water-rules.mjs?v=2';
 import {TIME_LIMITS,LOW_TIME,makeClock,clockLabel} from './water-clock.mjs?v=2';
 import {colorName,layout,renderGlass} from './water-art.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=3';
+const runRecord=createRunRecord();
 const $=s=>document.getElementById(s),canvas=$('liquid'),scene=$('scene'),controls=$('tubes');
 const ctx=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const metrics=gameMetrics('water'),attempts=attemptTracker(metrics);
@@ -113,6 +115,7 @@ function hasTime(now=performance.now()){
 }
 function reset(restart=false){
  cancelAnimationFrame(raf);raf=0;pending=null;clearTimeout(clockJob);clockJob=0;
+ if(restart)runRecord.retry();
  attempts.reset(step(),restart);stage=levels[idx];board=stage.tubes.slice();selected=-1;prior=null;undoLeft=1;moves=0;outcome='';
  clock=makeClock(TIME_LIMITS[idx]);timer.hidden=!TIME_LIMITS[idx];drawClock();
  $('result').hidden=true;controls.inert=false;
@@ -124,6 +127,7 @@ function show(type,now=performance.now()){
  outcome=type;syncClock(now);
  $('result-title').textContent={timeout:'시간이 다 됐어요!',failed:'여기서 막혔어요!',clear:'깔끔하게 정리했어요!',finish:'색깔물 정리 완료!'}[type];
  $('result-detail').textContent=type==='timeout'?'순서를 바꿔 이 판만 다시 도전해 보세요.':type==='failed'?'지금 남은 색은 옮길 자리가 없어요. 붓는 순서를 바꿔 보세요.':type==='finish'?'여덟 판의 색을 모두 맞췄어요.':moves+'번 만에 모든 색을 모았어요.';
+ if(type==='finish')showRunRecord($('run-record'),{kind:'time',record:runRecord});else $('run-record').hidden=true;
  $('result-main').textContent=(type==='failed'||type==='timeout')?'이 판 다시':type==='finish'?'한 판 더':'다음 판';
  $('result-alt').textContent='한 수 되돌리기';
  $('result-alt').hidden=type!=='failed'||!undoLeft||!prior;
@@ -138,7 +142,7 @@ function complete(m){
  pending=null;board=m.after;moves++;paint();updateBtns();
  if(solved(board)){
   attempts.clear(step());sound('clear');
-  if(step()===levels.length){metrics.finish();show('finish');}else show('clear');
+  if(step()===levels.length){runRecord.finish(m.recordAt);metrics.finish();show('finish');}else show('clear');
   say('모든 물이 색깔별로 모였어요.');return;
  }
  if(stranded()){attempts.fail(step());show('failed');say('더 부을 수 있는 곳이 없어요.');}
@@ -148,11 +152,12 @@ function pour(from,to,count){
  const after=poured(board,from,to,count),color=board[from].at(-1);
  const start=performance.now();
  if(!after||!hasTime(start))return;
+ runRecord.start();
  clock.start(start,!document.hidden);
  if(solved(after))clock.stop(start); // A legal last pour before zero counts even if its animation runs longer.
  drawClock(start);
  attempts.move(step());prior={board,from};selected=-1;sound('pour');
- const m={after,from,to,count,color,progress:0};pending=m;updateBtns();
+ const m={after,from,to,count,color,progress:0,recordAt:Date.now()};pending=m;updateBtns();
  if(reduce.matches){complete(m);return;}
  const duration=650+count*58;
  function draw(t){
@@ -189,7 +194,7 @@ $('retry').addEventListener('click',()=>reset(true));
 $('result-main').addEventListener('click',()=>{
  if(outcome==='failed'||outcome==='timeout')reset(true);
  else if(outcome==='clear'){idx++;reset();}
- else if(outcome==='finish'){metrics.replay();idx=0;reset();}
+ else if(outcome==='finish'){metrics.replay();runRecord.reset();idx=0;reset();}
  controls.firstElementChild?.focus({preventScroll:true});
 });
 $('sound').addEventListener('click',()=>{
@@ -197,5 +202,5 @@ $('sound').addEventListener('click',()=>{
 });
 $('support').addEventListener('click',()=>metrics.donate());
 document.addEventListener('visibilitychange',()=>syncClock());
-window.addEventListener('pageshow',e=>{if(e.persisted){idx=0;metrics.reset();reset();}});
+window.addEventListener('pageshow',e=>{if(e.persisted){idx=0;runRecord.reset();metrics.reset();reset();}});
 reset();

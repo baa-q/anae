@@ -1,19 +1,19 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#55677b"><title>색깔물 정리 · 아!내가 한다</title>
-<link rel="stylesheet" href="./water.css?v=2"><link rel="stylesheet" href="./release-ui.css?v=32"></head>
+<link rel="stylesheet" href="./water.css?v=2"><link rel="stylesheet" href="./release-ui.css?v=32"><link rel="stylesheet" href="./run-record.css?v=1"></head>
 <body><main class="water">
-<header class="water-nav"><a class="key" href="./?v=63">‹ 게임 목록</a><h1>색깔물 정리<small>아니, 빈 병부터 쓰면 안 된다고!</small></h1><div class="release-tools"><button type="button" class="key sound" id="sound" aria-label="효과음 끄기" aria-pressed="false">🔊</button><!-- release:start --><span class="release-meta" data-release="water" aria-label="게임 버전 및 업데이트 날짜"><b>v2</b><time datetime="2026-12-14">2026.12.14</time></span><!-- release:end --></div></header>
+<header class="water-nav"><a class="key" href="./?v=64">‹ 게임 목록</a><h1>색깔물 정리<small>아니, 빈 병부터 쓰면 안 된다고!</small></h1><div class="release-tools"><button type="button" class="key sound" id="sound" aria-label="효과음 끄기" aria-pressed="false">🔊</button><!-- release:start --><span class="release-meta" data-release="water" aria-label="게임 버전 및 업데이트 날짜"><b>v3</b><time datetime="2026-12-14">2026.12.14</time></span><!-- release:end --></div></header>
 <div class="water-status"><span id="step"></span><h2 id="stage-title"></h2><div class="water-readout"><span id="moves">0번 붓기</span><span id="timer" role="timer" aria-label="남은 시간" hidden>0:00</span></div></div>
 <section class="water-stage" id="scene" aria-label="색깔물 시험관">
  <canvas id="liquid" aria-hidden="true"></canvas>
  <div id="tubes" class="tube-controls"></div>
  <section class="outcome" id="result" hidden aria-labelledby="result-title">
-  <h2 id="result-title" tabindex="-1"></h2><p id="result-detail"></p>
-  <div class="result-controls"><button id="result-main" type="button"></button><button id="result-alt" type="button" hidden></button><a href="./?v=63" id="result-lobby" hidden>다른 게임</a></div>
+  <h2 id="result-title" tabindex="-1"></h2><p id="result-detail"></p><div class="run-record" id="run-record" hidden><span class="run-label">쨔잔! 완주 시간</span><strong class="run-value"></strong><span class="run-detail"></span></div>
+  <div class="result-controls"><button id="result-main" type="button"></button><button id="result-alt" type="button" hidden></button><a href="./?v=64" id="result-lobby" hidden>다른 게임</a></div>
   <a id="support" href="https://toon.at/donate/anae" rel="noopener noreferrer" target="_blank" hidden>다음 게임 제작 응원하기</a>
  </section>
 </section>
 <p class="water-note" id="note" aria-live="polite"></p>
 <div class="water-controls"><button class="key" type="button" id="undo">↶ 되돌리기 <span>1</span></button><button class="key" type="button" id="retry">↻ 이 판 다시</button></div>
 <noscript>색깔물 정리를 하려면 자바스크립트가 필요해요.</noscript>
-</main><script type="module" src="./water.mjs?v=2"></script><script type="module" src="./game-nav.mjs?v=1"></script></body></html>
+</main><script type="module" src="./water.mjs?v=3"></script><script type="module" src="./game-nav.mjs?v=1"></script></body></html>
