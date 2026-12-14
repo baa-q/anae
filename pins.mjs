@@ -1,3 +1,5 @@
+import {duckMusic} from './arcade-bgm.mjs?v=1';
+function playEffect(...args){if(!audio.muted)duckMusic();audio.play(...args);}
 import {gameMetrics} from './arcade-analytics.mjs?v=1';
 const metrics=gameMetrics('pins');
 import {createPinSound} from './pin-sound.mjs?v=27';
@@ -19,7 +21,7 @@ soundButton.onclick=()=>{
  soundButton.textContent=muted?'🔇':'🔊';
  soundButton.setAttribute('aria-pressed',String(!muted));
  soundButton.setAttribute('aria-label',muted?'효과음 켜기':'효과음 끄기');
- if(!muted)audio.play('coin');
+ if(!muted)playEffect('coin');
 };
 const mark=(s)=>document.createElementNS('http://www.w3.org/2000/svg',s);
 const themes=['snow','hearth','greenhouse','workshop','dawn','snow'];
@@ -82,7 +84,7 @@ function play(id){
  if(state.phase!=='play'||handle.disabled||state.pins.has(id))return;
  if(!attempting){attempting=true;metrics.attempt(idx+1);}
  const focused=document.activeElement===handle||document.activeElement===document.body;
- audio.ready();audio.play('pin');
+ audio.ready();playEffect('pin');
  handle.disabled=true;
  pinBars.get(id).classList.add('is-pulled');
  $('pin-label-'+id)?.classList.add('is-unlatched');
@@ -184,7 +186,7 @@ function renderFrame(a){
  }
  if(previousHeat!==state.heat){previousHeat=state.heat;$('pin-stove')?.classList.toggle('is-cool',!state.heat);}
  if(previousScale!==state.scaleDown){previousScale=state.scaleDown;board.classList.toggle('scale-is-down',state.scaleDown);}
- for(const event of state.events.splice(0)){audio.play(event.type,event.speed);if(!reduced)burst(event);}
+ for(const event of state.events.splice(0)){playEffect(event.type,event.speed);if(!reduced)burst(event);}
  if(previousPhase!==state.phase){previousPhase=state.phase;finish();}
 }
 function burst(event){

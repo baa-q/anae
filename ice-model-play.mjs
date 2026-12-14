@@ -1,3 +1,4 @@
+import {makeTimerBar} from './arcade-timer.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=1';
 const metrics=gameMetrics('ice');
 import {BULK_ORDER,startBulkOrder,tickBulkOrder,handOffBulkOrder,stashMarketStock,openOrderStock,restoreMarketStock} from './ice-bulk-order.mjs?v=30';
@@ -246,12 +247,14 @@ function clearOrderAnimations(){
  for(const f of fxPool)f.born=-100;
  notice='';until=0;
 }
+const bulkTimeBar=makeTimerBar();
 function paintOrderPanel(){
  const active=bulk!==null;
  orderBanner.hidden=!active;
  reopenOrder.hidden=!completed||active||finishDialog.open;
  show(orderCrate,active);
- if(!active)return;
+ if(!active){bulkTimeBar(0,0);return;}
+ bulkTimeBar(bulk.remaining,BULK_ORDER.seconds);
  const sec=Math.ceil(bulk.remaining);
  write($('ice-bulk-count'),bulk.delivered+' / '+BULK_ORDER.target);
  write($('ice-bulk-clock'),Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));

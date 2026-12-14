@@ -1,3 +1,4 @@
+import {duckMusic} from './arcade-bgm.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=1';
 const metrics=gameMetrics('archer');
 import * as T from './three.mjs';
@@ -390,9 +391,10 @@ function cover(status){
  $('go').focus({preventScroll:true});
 }
 const sfx=makeArcherAudio();
+function playEffect(kind){if(!sfx.muted)duckMusic();sfx.play(kind);}
 function unlock(){sfx.unlock();}
 $('sound').onclick=()=>{
- const muted=sfx.mute(!sfx.muted);$('sound').textContent=muted?'🔇':'🔊';$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',muted?'효과음 켜기':'효과음 끄기');if(!muted)sfx.play('coin');
+ const muted=sfx.mute(!sfx.muted);$('sound').textContent=muted?'🔇':'🔊';$('sound').setAttribute('aria-pressed',String(!muted));$('sound').setAttribute('aria-label',muted?'효과음 켜기':'효과음 끄기');if(!muted)playEffect('coin');
 };
 let descriptions={},toastUntil=0;
 function checkUpgrades(){
@@ -442,9 +444,9 @@ function frame(now){
  const dt=last?Math.min(.048,(now-last)/1000):0;last=now;
  if(!document.hidden){
   anim+=dt;const before=s.status,d=input();moving={...d};step(s,dt,d);
-  for(const e of s.fx)if(e.id>seen){seen=e.id;sfx.play(e.type==='heroHit'?'hero-damage':e.type);}
-  for(const e of s.shots)if(e.id>shotSeen){shotSeen=e.id;if(!e.burstIndex)sfx.play('bow');}
-  if(s.wave>waveSeen&&s.hold===0){waveSeen=s.wave;if(waveSeen>3)sfx.play('wave');}
+  for(const e of s.fx)if(e.id>seen){seen=e.id;playEffect(e.type==='heroHit'?'hero-damage':e.type);}
+  for(const e of s.shots)if(e.id>shotSeen){shotSeen=e.id;if(!e.burstIndex)playEffect('bow');}
+  if(s.wave>waveSeen&&s.hold===0){waveSeen=s.wave;if(waveSeen>3)playEffect('wave');}
   if(trackWave&&s.wave>trackWave){
    metrics.clear(trackWave);trackWave=s.wave;metrics.attempt(trackWave);
   }

@@ -1,0 +1,10 @@
+.arcade-timer-rail{position:fixed;z-index:6;pointer-events:none;box-sizing:border-box;right:2px;top:37%;width:6px;height:clamp(65px,17dvh,136px);border:1px solid #ffffff92;background:#172630b8;border-radius:9px;overflow:hidden;box-shadow:0 1px 5px #14213255}
+.arcade-timer-rail[hidden]{display:none}
+.arcade-timer-rail i{position:absolute;inset:auto 0 0;height:0;background:#83d39b;border-radius:9px;transition:height .22s linear,background .2s}
+.arcade-timer-rail[data-direction=drain] i{bottom:0;transition:height .85s linear,background .2s}
+.arcade-timer-rail[data-urgency=warn] i{background:#ffbf56}
+.arcade-timer-rail[data-urgency=final] i{background:#ff6868}
+.arcade-timer-rail[data-urgency=final]{animation:arcade-time-nudge .58s ease-in-out infinite}
+@keyframes arcade-time-nudge{0%,100%{transform:translateY(0)}35%{transform:translateY(-1px)}65%{transform:translateY(1px)}}
+@media(prefers-reduced-motion:reduce){.arcade-timer-rail,.arcade-timer-rail i{animation:none!important;transition:none!important}}
+[data-bgm-toggle]{position:fixed;top:max(51px,calc(env(safe-area-inset-top) + 51px));right:8px;z-index:7;min-width:34px;min-height:34px;border-radius:9px;background:#16314be8;color:#fff;border:1px solid #8eaabb;font:16px system-ui;cursor:pointer}

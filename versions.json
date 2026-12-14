@@ -1,42 +1,42 @@
 {
   "site": {
-    "version": "v64",
+    "version": "v65",
     "date": "2026-12-14"
   },
   "bridge": {
-    "version": "v27",
-    "date": "2026-12-13"
+    "version": "v28",
+    "date": "2026-12-14"
   },
   "pins": {
-    "version": "v29",
-    "date": "2026-12-13"
+    "version": "v30",
+    "date": "2026-12-14"
   },
   "ice": {
-    "version": "v31",
-    "date": "2026-12-13"
+    "version": "v32",
+    "date": "2026-12-14"
   },
   "archer": {
-    "version": "v7",
-    "date": "2026-12-13"
+    "version": "v8",
+    "date": "2026-12-14"
   },
   "house": {
-    "version": "v9",
-    "date": "2026-12-13"
+    "version": "v10",
+    "date": "2026-12-14"
   },
   "tower": {
-    "version": "v11",
+    "version": "v12",
     "date": "2026-12-14"
   },
   "water": {
-    "version": "v3",
+    "version": "v4",
     "date": "2026-12-14"
   },
   "dog": {
-    "version": "v4",
-    "date": "2026-12-13"
+    "version": "v5",
+    "date": "2026-12-14"
   },
   "park": {
-    "version": "v4",
+    "version": "v5",
     "date": "2026-12-14"
   }
 }

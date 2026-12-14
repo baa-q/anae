@@ -1,3 +1,4 @@
+import {duckMusic} from './arcade-bgm.mjs?v=1';
 import {attachPortraitArt} from './portrait-art.mjs?v=1';
 import {ITEMS,ROOMS,freshHouse,chooseHouse,settleHouse,continueHouse,retryHouse,houseScore} from './house-rules.mjs?v=3';
 import {HOUSE_OPS_CONFIG} from './house-ops-config.mjs?v=3';
@@ -47,7 +48,7 @@ function unlock(){
  }catch{return false;}
 }
 function sound(fx,delay=0){
- if(muted||!audio||!noiseBuffer)return;
+ if(muted||!audio||!noiseBuffer)return;duckMusic(.48);
  const at=audio.currentTime+delay+.01;
  try{
   const tone=(frequency,end,length,vol,offset=0,type='sine')=>{

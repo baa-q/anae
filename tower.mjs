@@ -1,3 +1,4 @@
+import {duckMusic} from './arcade-bgm.mjs?v=1';
 import {createRunRecord,showRunRecord} from './run-record.mjs?v=1';
 import {attachPortraitArt} from './portrait-art.mjs?v=1';
 import {stages,startStage,play,available,valueLabel} from './tower-rules.mjs?v=1';
@@ -53,7 +54,7 @@ function effect(node,frames,ms){
  motions.push(a);return a.finished.catch(()=>{}).finally(()=>motions=motions.filter(it=>it!==a));
 }
 function unlockAudio(){
- if(muted)return;
+ if(muted)return;duckMusic();
  try{
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)return;

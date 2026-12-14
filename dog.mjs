@@ -1,3 +1,5 @@
+import {duckMusic} from './arcade-bgm.mjs?v=1';
+import {makeTimerBar} from './arcade-timer.mjs?v=1';
 import {W,H,ROUND,TICK,levels,extend,start,tick,length} from './dog-physics.mjs?v=4';
 import {art} from './dog-art.mjs?v=4';
 import {gameMetrics} from './arcade-analytics.mjs?v=4';
@@ -7,10 +9,10 @@ let idx=0,level=levels[0],stroke=[],round=null,phase='draw',pointer=null,guide=t
 let boxScale=1,offsetX=0,offsetY=0,dpr=1,raf=0,last=0,carry=0,now=0,reaction=0,muted=false,audio;
 let inkLeft=level.ink;
 let resultShown=false,oldTime='';
-const stage=()=>idx+1;
+const stage=()=>idx+1,bar=makeTimerBar({elapsed:true});
 function say(text){$('note').textContent=text;}
 function sound(kind){
- if(muted)return;
+ if(muted)return;duckMusic(kind==='swarm'?.85:.32);
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume().catch(()=>{});
@@ -24,6 +26,7 @@ function sound(kind){
  }catch{}
 }
 function showTime(t){
+ bar(ROUND-t,ROUND);
  const value=Math.max(0,t).toFixed(1)+'초';if(value!==oldTime){$('time').textContent=value;oldTime=value;}
 }
 function showInk(){

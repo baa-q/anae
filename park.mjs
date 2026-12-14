@@ -1,3 +1,4 @@
+import {duckMusic} from './arcade-bgm.mjs?v=1';
 import {createRunRecord,showRunRecord} from './run-record.mjs?v=1';
 import {stages,move,dragLimit,apply,center,exitPoint,cameraBounds} from './park-rules.mjs?v=3';
 import {createView} from './park-view.mjs?v=3';
@@ -12,7 +13,7 @@ const poses=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(a,b,c)=>Math.min(c,Math.max(b,a));
 const mainNote='차를 앞뒤로 밀어 열린 틈으로 빼세요.';
 function sound(type){
- if(muted)return;
+ if(muted)return;duckMusic();
  try {
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume().catch(()=>{});

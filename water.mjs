@@ -1,3 +1,5 @@
+import {duckMusic} from './arcade-bgm.mjs?v=1';
+import {makeTimerBar} from './arcade-timer.mjs?v=1';
 import {createRunRecord,showRunRecord} from './run-record.mjs?v=1';
 import {amount,attemptTracker,full,levels,poured,solved} from './water-rules.mjs?v=2';
 import {TIME_LIMITS,LOW_TIME,makeClock,clockLabel} from './water-clock.mjs?v=2';
@@ -10,10 +12,10 @@ const metrics=gameMetrics('water'),attempts=attemptTracker(metrics);
 let idx=0,board=[],stage,selected=-1,prior=null,undoLeft=1,moves=0,pending=null,raf=0,view=null,W=0,H=0;
 let outcome='',muted=false,audio,waterNoise;
 let clock,clockJob=0;
-const timer=$('timer');
+const timer=$('timer'),bar=makeTimerBar();
 const step=()=>idx+1;
 function sound(effect){
- if(muted)return;
+ if(muted)return;duckMusic();
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume();
@@ -85,7 +87,7 @@ function drawClock(now=performance.now()){
  clearTimeout(clockJob);clockJob=0;
  if(!TIME_LIMITS[idx])return;
  const ms=clock.remaining(now),secs=Math.ceil(ms/1000);
- timer.textContent=clockLabel(secs);
+ timer.textContent=clockLabel(secs);bar(ms/1000,TIME_LIMITS[idx],clock.started);
  const low=clock.started&&secs<=LOW_TIME;
  timer.dataset.low=String(low);
  if(clock.running&&!outcome&&!document.hidden){

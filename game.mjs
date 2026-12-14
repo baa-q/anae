@@ -1,3 +1,4 @@
+import {duckMusic} from './arcade-bgm.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=1';
 const metrics=gameMetrics('bridge');
 import * as T from './three.mjs';
@@ -281,7 +282,7 @@ function outcome(win,cause){
  tapTone(win?640:132,.22);
 }
 let sound=false,ac=null;
-function tapTone(freq,dur=.12){if(!sound)return;try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(freq,n);o.frequency.exponentialRampToValueAtTime(freq*.80,n+dur);g.gain.setValueAtTime(.07,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(ac.destination);o.start();o.stop(n+dur);}catch{}}
+function tapTone(freq,dur=.12){if(!sound)return;duckMusic();try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(freq,n);o.frequency.exponentialRampToValueAtTime(freq*.80,n+dur);g.gain.setValueAtTime(.07,n);g.gain.exponentialRampToValueAtTime(.001,n+dur);o.connect(g).connect(ac.destination);o.start();o.stop(n+dur);}catch{}}
 $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'🔊':'🔇';$('sound').setAttribute('aria-pressed',sound);$('sound').setAttribute('aria-label',sound?'소리 끄기':'소리 켜기');tapTone(440);};
 let pointer=null,origin=0,original=0;const keys=new Set();
 ui.addEventListener('pointerdown',e=>{if(phase!=='playing'||e.target.closest('button,a')||pointer!==null)return;pointer=e.pointerId;origin=e.clientX;original=aim;try{ui.setPointerCapture(e.pointerId);}catch{}});
