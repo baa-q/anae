@@ -1,6 +1,6 @@
 {
   "site": {
-    "version": "v65",
+    "version": "v66",
     "date": "2026-12-14"
   },
   "bridge": {
@@ -12,11 +12,11 @@
     "date": "2026-12-14"
   },
   "ice": {
-    "version": "v32",
+    "version": "v33",
     "date": "2026-12-14"
   },
   "archer": {
-    "version": "v8",
+    "version": "v9",
     "date": "2026-12-14"
   },
   "house": {
@@ -24,7 +24,7 @@
     "date": "2026-12-14"
   },
   "tower": {
-    "version": "v12",
+    "version": "v13",
     "date": "2026-12-14"
   },
   "water": {
@@ -36,7 +36,7 @@
     "date": "2026-12-14"
   },
   "park": {
-    "version": "v5",
+    "version": "v6",
     "date": "2026-12-14"
   }
 }

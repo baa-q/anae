@@ -220,3 +220,11 @@ test('ignoring all front plots makes an otherwise upgraded defense leak heavily'
  assert.equal(s.status,'won');assert.ok(s.life>0&&s.life<=10);
  assert.equal(s.level.westFront+s.level.northFront+s.level.eastFront,0);
 });
+test('cleared wave gives a short prep, not a fixed wait independent of enemies',()=>{
+ const s=fresh();play(s);run(s,60);
+ s.hold=0;s.spawnAt=99;s.clock=40;s.foes[0].hp=1000;
+ step(s,.026);assert.equal(s.wave,1);
+ s.foes.length=0;step(s,.026);
+ assert.equal(s.wave,2);assert.equal(s.hold,1.05);assert.equal(s.foes.length,0);
+ run(s,42);assert.ok(s.foes.length>0);
+});

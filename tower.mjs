@@ -1,5 +1,5 @@
 import {duckMusic} from './arcade-bgm.mjs?v=1';
-import {createRunRecord,showRunRecord} from './run-record.mjs?v=1';
+import {createRunRecord,showRunRecord,bindRunHud} from './run-record.mjs?v=2';
 import {attachPortraitArt} from './portrait-art.mjs?v=1';
 import {stages,startStage,play,available,valueLabel} from './tower-rules.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=2';
@@ -75,6 +75,7 @@ function audio(type){
  }catch{}
 }
 function reset(focus=false){
+ syncRun();
  for(const a of motions)a.cancel();
  const count=Math.max(...stages[level].nodes.map(n=>n.floor))+1, layout=layouts[count], scene=$('scene');
  lines=layout.lines;scene.style.setProperty('--room',layout.room);scene.style.setProperty('--aspect',layout.ratio);scene.style.setProperty('--fit',941/({3:1008,4:1273,5:1538}[count]));
@@ -190,6 +191,7 @@ async function move(n,btn){
  const old=state, next=play(stages[level],old,n.id);
  runRecord.start();
  if(next.phase==='clear'&&level===stages.length-1)runRecord.finish();
+ syncRun();
  const scene=$('scene').getBoundingClientRect(),box=btn.getBoundingClientRect();
  const target=(box.left+box.width*.5-scene.left)/scene.width*100;
  const y=lines[n.floor];
@@ -226,6 +228,7 @@ async function move(n,btn){
  }
  busy=false;spark.textContent='';
 }
+const syncRun=bindRunHud(runRecord,document.getElementById('run-clock'));
 function retry(){if(busy)return;runRecord.retry();metrics.retry(level+1);reset(true);}
 $('retry').onclick=retry;
 $('continue').onclick=()=>{

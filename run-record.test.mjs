@@ -19,3 +19,16 @@ test('replaying resets accumulated time, retries and moves without storage',()=>
  at=10000;r.start();r.finish(73008);
  assert.deepEqual(recordText(r.result,'time','v11'),{value:'1분 03초',detail:'8판 완주 · 재도전 0회 · v11'});
 });
+test('live counters cover waiting, retries and final freeze, then reset as one', async()=>{
+ const {clockText}=await import('./run-record.mjs');
+ let now=0; const run=createRunRecord(()=>now);
+ assert.equal(clockText(run.elapsed),'00:00');
+ assert.equal(run.active,false);
+ run.start();run.move();now=61650;run.retry();run.move();
+ assert.equal(clockText(run.elapsed),'01:01');assert.equal(run.moves,2);assert.ok(run.active);
+ run.finish();now+=4000;
+ assert.equal(clockText(run.elapsed),'01:01');assert.equal(run.active,false);
+ assert.deepEqual(recordText(run.result,'parking','v6'),{value:'1분 01초',detail:'8판 완주 · 이동 2회 · 재도전 1회 · v6'});
+ assert.equal(recordText(run.result,'time','v9','7차 방어 완료').detail,'7차 방어 완료 · v9');
+ run.reset();assert.equal(run.moves,0);assert.equal(run.elapsed,0);assert.equal(run.result,null);
+});

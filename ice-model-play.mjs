@@ -1,3 +1,4 @@
+import {createRunRecord,showRunRecord,bindRunHud} from './run-record.mjs?v=2';
 import {makeTimerBar} from './arcade-timer.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=1';
 const metrics=gameMetrics('ice');
@@ -212,7 +213,8 @@ el('path',{d:'M-9-4 8 4 M-14-1 3 7 M-4-7 13 1',stroke:'#af754a','stroke-width':.
 el('path',{d:'M-6 6v11l5 3V9Zm12-2v13l5-3V1Z',fill:'#b7eee9',stroke:'#62988d','stroke-width':.55},orderCrate);
 el('path',{d:'M0-19v12 M-4-17l8 8 M4-17l-8 8',stroke:'#d0fff4','stroke-width':1.7,'stroke-linecap':'round'},orderCrate);
 let completionAt=Infinity,completed=false,bulk=null,stash=null,bulkResultAt=Infinity,marketStarted=false,bulkAttempts=0;
-function trackMarket(){if(!marketStarted){marketStarted=true;metrics.attempt(1);}}
+const runRecord=createRunRecord(),syncRun=bindRunHud(runRecord,$('run-clock'));
+function trackMarket(){if(!marketStarted){marketStarted=true;runRecord.start();syncRun();metrics.attempt(1);}}
 const cargo=makeCargoMotion();
 const bases={
  dock:()=>({...spots.raw,z:spots.raw.y+8}),tray:()=>({...spots.packed,z:spots.packed.y+7}),
@@ -272,6 +274,8 @@ function showOrderDialog(kind){
  }[kind];
  write($('ice-order-deco'),ui[0]);write($('ice-complete-title'),ui[1]);write($('ice-order-copy'),ui[2]);
  write($('ice-order-go'),ui[3]);write($('ice-market-return'),kind==='intro'?'어시장에서 더 낚시하기':'어시장으로 돌아가기');
+ if(kind==='intro')showRunRecord($('run-record'),{kind:'time',record:runRecord,summary:'어시장 업그레이드 완료'});
+ else $('run-record').hidden=true;
  finishDialog.showModal();paintOrderPanel();
 }
 function enterBulkOrder(){
@@ -437,7 +441,7 @@ function perform(){
     const q=stations[at];
     ship('cash',from,1,{x:q.x,y:q.y-2},0,1);
     if(!reduce)effect('payment',q.x,q.y,.37);
-    if(built){if(buildingKeys.every(k=>s.bought[k])&&!completed)completionAt=t+.64;build=null;if(['rod','belt','sellBelt'].includes(at))rebuildWalkway();addFx(q.x,q.y,'설치!', '#c3ff9b');say(q.title+' 가동!',1.3);}
+    if(built){if(buildingKeys.every(k=>s.bought[k])&&!completed){runRecord.finish();syncRun();completionAt=t+.64;}build=null;if(['rod','belt','sellBelt'].includes(at))rebuildWalkway();addFx(q.x,q.y,'설치!', '#c3ff9b');say(q.title+' 가동!',1.3);}
    }
   }
  }else build=null;

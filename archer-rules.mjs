@@ -199,7 +199,7 @@ export function step(s,dt,input={x:0,z:0}){
  if(!s.wave){if(!s.hold){s.wave=1;s.clock=0;s.spawnAt=0;}return;}
  if(!s.hold&&s.spawnAt>=current.length&&!s.foes.length){
   if(s.wave===WAVE_COUNT){s.status='won';return;}
-  s.wave++;s.clock=0;s.hold=4.2;s.spawnAt=0;
+  s.wave++;s.clock=0;s.hold=1.05;s.spawnAt=0;
  }
 }
 export function ally(s,i){

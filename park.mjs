@@ -1,11 +1,12 @@
 import {duckMusic} from './arcade-bgm.mjs?v=1';
-import {createRunRecord,showRunRecord} from './run-record.mjs?v=1';
+import {createRunRecord,showRunRecord,bindRunHud} from './run-record.mjs?v=2';
 import {stages,move,dragLimit,apply,center,exitPoint,cameraBounds} from './park-rules.mjs?v=3';
 import {createView} from './park-view.mjs?v=3';
 import {createFallback} from './park-fallback.mjs?v=3';
 import {gameMetrics} from './arcade-analytics.mjs?v=5';
 const runRecord=createRunRecord();
 const $=i=>document.getElementById(i),game=$('game'),metrics=gameMetrics('park');
+const syncRun=bindRunHud(runRecord,$('run-clock'),$('run-moves'));
 let canvas=$('board'),view,raf=0,index=0,s,cars=[],past=[],attempt=false,muted=false,audio;
 let mag=1,panX=0,panZ=0,selected=null,press=null,busy=null,nudge=null,done=false,toast='',contextLost=false,blinkUntil=0,pinch=null;
 const fingers=new Map();
@@ -27,6 +28,7 @@ function sound(type){
  }catch{}
 }
 function formatUI(){
+ syncRun();
  $('stage').textContent=(index+1)+' / '+stages.length;
  $('stage-title').textContent=s.title;
  $('count').textContent='남은 차 '+cars.filter(c=>!c.out).length+' / '+s.count;
@@ -101,7 +103,7 @@ function pick(px,py){
 function clear(){
  done=true;selected=null;formatUI();sound('clear');metrics.clear(index+1);
  const full=index===stages.length-1;
- if(full){metrics.finish();runRecord.finish();showRunRecord($('run-record'),{kind:'moves',record:runRecord});}else $('run-record').hidden=true;
+ if(full){metrics.finish();runRecord.finish();syncRun();showRunRecord($('run-record'),{kind:'parking',record:runRecord});}else $('run-record').hidden=true;
  $('result-count').textContent=s.count+'대 전부 출차';
  $('result-title').textContent=full?'56대 대탈출 성공!':'주차장이 비었어요!';
  $('result-msg').textContent=full?'8판 모두 깼어요. 한 판 더 할까요?':'다음 주차장에는 차가 더 많아요.';
@@ -147,6 +149,7 @@ function paint(now){
 function commit(c,d,preview=null){
  const m=move(s,cars,c.id,d);
  if(!m)return;
+ runRecord.start();
  select(c);
  if(!m.exit&&!m.steps){
   if(!attempt){metrics.attempt(index+1);attempt=true;}
@@ -157,7 +160,7 @@ function commit(c,d,preview=null){
  if(nudge){poses.delete(nudge.id);nudge=null;}
  if(!attempt){attempt=true;metrics.attempt(index+1);}
  toast=m.blocked?'막힌 곳 앞까지 움직였어요.':'';
- runRecord.start();runRecord.move();past.push(cars);formatUI();sound(m.blocked?'bump':'slide');
+ runRecord.move();past.push(cars);formatUI();sound(m.blocked?'bump':'slide');
  const from=preview??center(c),dest=m.exit?exitPoint(s,c,m):center({...c,x:m.x,y:m.y});
  const route=straight(from,dest),duration=reduced.matches?20:m.exit?clamp(235+route.len*45,310,800):165+Math.abs(m.steps)*48;
  busy={m,route,duration,start:performance.now()};formatUI();request();

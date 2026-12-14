@@ -7,3 +7,11 @@
 .run-record .run-detail{font-size:.67rem;color:#f7edce}
 @media(prefers-reduced-motion:no-preference){.run-record:not([hidden]){animation:run-reveal .28s ease-out both}}
 @keyframes run-reveal{from{opacity:.45;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+
+.run-clock{display:inline-flex;align-items:center;gap:.28em;padding:3px 6px;border:1px solid #eff6c66b;border-radius:7px;background:#142c29ed;color:#ffebae;font-weight:800;font-size:.75rem;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.run-clock time{min-width:5ch;text-align:right}
+.park-run-stats{grid-column:1/-1;display:flex;gap:4px;justify-content:flex-end}
+.tower-run-stats{display:flex;align-items:flex-start;flex-direction:column;gap:2px}
+.tower-run-stats .run-clock{font-size:clamp(.62rem,2.9vw,.75rem)}
+.archer-run-stats{flex:0 0 100%;display:flex;justify-content:center;pointer-events:none}
+.ice-run-stats{grid-column:1/-1;grid-row:3;justify-self:center;margin-top:-4px}

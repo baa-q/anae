@@ -1,11 +1,13 @@
+import {createRunRecord,showRunRecord,bindRunHud} from './run-record.mjs?v=2';
 import {duckMusic} from './arcade-bgm.mjs?v=1';
 import {gameMetrics} from './arcade-analytics.mjs?v=1';
 const metrics=gameMetrics('archer');
 import * as T from './three.mjs';
-import {fresh,play,step,paths,pads,ally,roadTower,WAVE_COUNT} from './archer-rules.mjs?v=5';
+import {fresh,play,step,paths,pads,ally,roadTower,WAVE_COUNT} from './archer-rules.mjs?v=6';
 import {makeArcherAudio} from './archer-audio.mjs?v=4';
 import {angle,frameTarget,frameSize,fieldZoom,followFactor} from './archer-view.mjs?v=5';
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('field'),vr=(x,y,z)=>new T.Vector3(x,y,z);
+const runRecord=createRunRecord(),syncRun=bindRunHud(runRecord,$('run-clock'));
 const view=new T.OrthographicCamera(-8,8,14,-14,.1,130);
 const target=vr(0,0,-3.25),origin=vr(angle.x,angle.y,angle.z),proj=vr(0,0,0),right=vr(0,0,0),down=vr(0,0,0);
 let s=fresh(),width=390,height=800,renderer=null,ctx=null,moving={x:0,z:0},zoomNow=1;
@@ -387,6 +389,8 @@ function cover(status){
  const pathName=['왼쪽','가운데','오른쪽'][s.lossReason==='hero'?s.lastHitLane:s.lastGateLane];
  const recap=status==='won'?'7차 모두 방어':(s.wave||1)+'차 '+(pathName?pathName+' 길 · ':'')+(s.lossReason==='hero'?'궁수 체력 소진':'성문 내구도 소진');
  $('cover-copy').textContent=`${recap} · 막은 적 ${s.total}명`;
+ if(status==='won')showRunRecord($('run-record'),{kind:'time',record:runRecord,summary:'7차 방어 완료'});
+ else $('run-record').hidden=true;
  $('go').textContent='다시 하기';$('exit').hidden=false;
  $('go').focus({preventScroll:true});
 }
@@ -434,7 +438,7 @@ function release(){touch=null;keys.clear();$('stick').hidden=true;$('stick').fir
 for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(touch?.id===e.pointerId)release();});
 window.addEventListener('blur',release);
 document.addEventListener('visibilitychange',release);
-$('go').onclick=()=>{unlock();metrics.replay();trackWave=0;s=fresh();camFresh=true;seen=0;shotSeen=0;waveSeen=0;descriptions={};toastUntil=0;release();play(s);cover('playing');};
+$('go').onclick=()=>{unlock();metrics.replay();trackWave=0;s=fresh();camFresh=true;seen=0;shotSeen=0;waveSeen=0;descriptions={};toastUntil=0;release();startRound();};
 let last=0,anim=0,seen=0,shotSeen=0,waveSeen=0,trackWave=0;
 function trackArcher(){
  const wave=s.wave||1;if(trackWave!==0)return;
@@ -452,10 +456,12 @@ function frame(now){
   }
   if(trackWave&&before!==s.status&&s.status==='won'){metrics.clear(trackWave);metrics.finish();}
   if(trackWave&&before!==s.status&&s.status==='lost'){metrics.fail(trackWave,s.lossReason);metrics.gameFail(s.lossReason);}
+  if(before!==s.status&&(s.status==='won'||s.status==='lost')){runRecord.finish();syncRun();}
   checkUpgrades();
   if(before!==s.status){release();cover(s.status);}
   paint(anim,dt);
  }
  requestAnimationFrame(frame);
 }
-play(s);cover('playing');poseCamera();paint(0);requestAnimationFrame(frame);
+function startRound(){runRecord.reset();runRecord.start();syncRun();play(s);cover('playing');}
+startRound();poseCamera();paint(0);requestAnimationFrame(frame);

@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#dfeaf1"><title>눈꽃 어시장 · 아!내가 한다</title>
-<link rel="stylesheet" href="./ice-river.css?v=11"><link rel="stylesheet" href="./ice-model-pad.css?v=30"><link rel="stylesheet" href="./release-ui.css?v=32"><link rel="stylesheet" href="./arcade-av.css?v=1"></head>
+<link rel="stylesheet" href="./ice-river.css?v=11"><link rel="stylesheet" href="./ice-model-pad.css?v=30"><link rel="stylesheet" href="./release-ui.css?v=32"><link rel="stylesheet" href="./arcade-av.css?v=1"><link rel="stylesheet" href="./run-record.css?v=2"></head>
 <body data-bgm="ice">
 <main id="ice" aria-label="눈꽃 어시장 게임">
  <div class="ice-stage" id="ice-stage"><div id="ice-camera" class="ice-camera">
@@ -9,9 +9,9 @@
   <div id="river-actions" aria-label="걸어갈 장소"></div></div>
  </div>
  <canvas id="ice-actor-canvas" class="ice-actors-canvas" aria-hidden="true"></canvas>
- <header class="release-ice"><a class="ice-chip ice-back" href="./?v=36">‹ 게임 목록</a><div class="ice-chip ice-title">눈꽃 어시장<small>눈꽃 어시장</small></div>
- <!-- release:start --><span class="release-meta" data-release="ice" aria-label="게임 버전 및 업데이트 날짜"><b>v32</b><time datetime="2026-12-14">2026.12.14</time></span><!-- release:end -->
- <div class="ice-hud"><span aria-label="현금">💵 <b id="ice-cash">0</b></span><span aria-label="생선">🐟 <b id="ice-bag">0/12</b></span><span aria-label="들고 있는 손질 생선"><img class="ice-fillet-icon" src="./ice-cargo-fillet-24.webp" alt=""> <b id="ice-ready">0</b></span></div></header>
+ <header class="release-ice"><a class="ice-chip ice-back" href="./?v=66">‹ 게임 목록</a><div class="ice-chip ice-title">눈꽃 어시장<small>눈꽃 어시장</small></div>
+ <!-- release:start --><span class="release-meta" data-release="ice" aria-label="게임 버전 및 업데이트 날짜"><b>v33</b><time datetime="2026-12-14">2026.12.14</time></span><!-- release:end -->
+ <div class="ice-hud"><span aria-label="현금">💵 <b id="ice-cash">0</b></span><span aria-label="생선">🐟 <b id="ice-bag">0/12</b></span><span aria-label="들고 있는 손질 생선"><img class="ice-fillet-icon" src="./ice-cargo-fillet-24.webp" alt=""> <b id="ice-ready">0</b></span></div><div class="ice-run-stats"><span class="run-clock" id="live-record">경과 <time id="run-clock">00:00</time></span></div></header>
  <aside id="ice-bulk-banner" class="ice-chip ice-bulk-banner" aria-label="특급 주문 현황" hidden>
   <div class="ice-bulk-row"><strong>❄ 특급 주문</strong><span><b id="ice-bulk-count">0 / 72</b> 납품</span><time id="ice-bulk-clock">1:06</time></div>
   <progress id="ice-bulk-progress" max="72" value="0" aria-label="특급 주문 납품 진행"></progress>
@@ -24,10 +24,11 @@
  <div class="ice-finish-deco" id="ice-order-deco" aria-hidden="true">🎣</div>
  <h2 id="ice-complete-title">어시장 완성!</h2>
  <p id="ice-order-copy">마지막 도전은 눈꽃 어시장의 특급 주문이에요.</p>
+ <div class="run-record" id="run-record" hidden><span class="run-label">쨔잔! 완주 시간</span><strong class="run-value"></strong><span class="run-detail"></span></div>
  <div class="ice-finish-actions">
   <button id="ice-order-go" type="button" class="ice-order-go">특급 주문 시작</button>
-  <a href="./ice.html?v=30">처음부터 다시</a><a href="./?v=36">다른 게임 고르기</a>
+  <a href="./ice.html?v=33">처음부터 다시</a><a href="./?v=66">다른 게임 고르기</a>
  </div>
  <button id="ice-market-return" type="button">어시장에서 더 낚시하기</button>
 </dialog>
-<script type="module" src="./ice-model-play.mjs?v=32"></script><script type="module" src="./game-nav.mjs?v=7"></script><script type="module" src="./arcade-bgm.mjs?v=1"></script></body></html>
+<script type="module" src="./ice-model-play.mjs?v=33"></script><script type="module" src="./game-nav.mjs?v=7"></script><script type="module" src="./arcade-bgm.mjs?v=1"></script></body></html>
